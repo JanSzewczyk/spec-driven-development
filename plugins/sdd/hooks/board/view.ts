@@ -391,7 +391,9 @@ function waitingCommand(ctx: Ctx): string | null {
 
 function doneCard(el: any, ctx: Ctx) {
   const { Box, Text, Button } = el
-  const rv = reviewOf(ctx)
+  // The record of the review that made the feature done: review.md, also while /sdd:review still runs
+  // its publish step (the live view drops the verdict while a review runs).
+  const rv = ctx.current ? reviewView(ctx.current, null, null) : null
   return Box({
     key: 'done-card', borderStyle: 'round', borderColor: 'success', padding: 'md', flexDirection: 'column', rowGap: 1,
     children: [

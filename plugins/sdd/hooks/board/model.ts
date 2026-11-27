@@ -440,6 +440,8 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
   const d = f.reviewDetail ?? null
   // Running: this turn runs /sdd:review, or review agents still work in the background after it.
   const isRunning = (!!live?.turn && /^\/sdd:review\b/.test(running ?? '')) || (live?.agents ?? []).some((a) => a.status === 'working' && isReviewAgent(a.type, flow))
+  // Not reviewed yet (no review.md): every check waits for the first run, nothing is missing from a result.
+  const isFirst = !isRunning && d === null
   const since = live?.turn && /^\/sdd:review\b/.test(running ?? '') ? live.turn.since : 0
   const agents = (live?.agents ?? []).filter((a) => a.since >= since)
   const projects = reviewProjects(f, flow)
@@ -471,6 +473,7 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
   for (const p of projects) {
     const c = { key: 'tests:' + p, stage: 1 as const, name: 'tests · ' + p, source: 'review.tests: ' + flow.tests + (flow.commands[p] ? ' · ' + flow.commands[p] : '') }
     if (flow.tests === 'skip') add(c, 'skipped', 'review.tests: skip')
+    else if (isFirst) add(c, 'queued')
     else if (isRunning) {
       const cmd = flow.commands[p]
       const now = live?.tool?.tool === 'Bash' && !!cmd && live.tool.detail.includes(cmd)
@@ -485,7 +488,8 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
     if (isRunning) {
       const [st, at] = agentState((a) => /spec-verifier$/.test(a.type))
       add({ ...c, since: at }, st)
-    } else if (d?.ac) add(c, d.ac.met >= d.ac.total ? 'pass' : 'fail', d.ac.met + '/' + d.ac.total + ' AC met')
+    } else if (isFirst) add(c, 'queued')
+    else if (d?.ac) add(c, d.ac.met >= d.ac.total ? 'pass' : 'fail', d.ac.met + '/' + d.ac.total + ' AC met')
     else add(c, 'unknown', 'not in review.md')
   }
   flow.checks.forEach((v, i) => {
@@ -494,7 +498,8 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
     if (isRunning) {
       const [st, at] = agentState((a) => sameAgent(a.type, v))
       add({ ...c, since: at }, st)
-    } else add(c, ...fromAudit(auditOf(v)))
+    } else if (isFirst) add(c, 'queued')
+    else add(c, ...fromAudit(auditOf(v)))
   })
   for (const p of projects) {
     const v = flowOf(p)
@@ -503,7 +508,8 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
     if (isRunning) {
       const [st, at] = agentState((a) => sameAgent(a.type, v))
       add({ ...c, since: at }, st)
-    } else add(c, ...fromAudit(auditOf(v, p)))
+    } else if (isFirst) add(c, 'queued')
+    else add(c, ...fromAudit(auditOf(v, p)))
   }
 
   // The reviewer agent: constitution rules and the skill audits.
@@ -511,6 +517,7 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
   {
     const c = { key: 'rules', stage: 2 as const, name: 'constitution rules', source: 'constitution §5 · WHAT NOT TO DO', since: revAt }
     if (isRunning) add(c, revState)
+    else if (isFirst) add(c, 'queued')
     else if (d && (d.rules.respected || d.rules.violated.length)) add(c, d.rules.violated.length ? 'warn' : 'pass', d.rules.respected + ' respected · ' + d.rules.violated.length + ' violated', d.rules.violated)
     else add(c, 'unknown', 'not in review.md')
   }
@@ -519,6 +526,7 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
     const c = { key: 'skills', stage: 2 as const, name: 'skill audits', source: skills.length ? skills.join(', ') : 'none: every audit is an agent', since: revAt }
     const rest = (d?.audits ?? []).filter((_, i) => !usedAudits.has(i))
     if (isRunning) add(c, skills.length ? revState : 'skipped')
+    else if (isFirst) add(c, skills.length ? 'queued' : 'skipped', skills.length ? '' : 'none configured')
     else if (!skills.length && !rest.length) add(c, 'skipped', 'none configured')
     else if (!rest.length) add(c, 'unknown', 'not in review.md')
     else {
@@ -534,7 +542,7 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
     if (isRunning) add(c, 'queued')
     else if (d?.verdict === 'READY') add(c, flow.publish === 'off' ? 'skipped' : 'pass', flow.publish === 'off' ? 'review.publish: off' : 'after READY')
     else if (d?.verdict === 'NOT READY') add(c, 'skipped', 'not run: NOT READY')
-    else add(c, 'queued', 'after READY')
+    else add(c, 'queued')
   }
   return { checks, isRunning, verdict: isRunning ? null : (d?.verdict ?? null), blockers: isRunning ? [] : (d?.blockers ?? []), accepted: d?.accepted ?? [], at: f.reviewAt, commitsSince: f.reviewCommits, fixed: f.fixedSince ?? [] }
 }

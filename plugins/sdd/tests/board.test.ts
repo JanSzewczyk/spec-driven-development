@@ -4,6 +4,7 @@ import { blockedBy, clock, currentSlug, derive, freshness, gate, implFlow, isRev
 import { hasTaskTrailer, mergeState, prList, prNumber, prStates, taskBranchBase, taskOfBranch, taskPrs, worktreeOf } from '../core/merges.ts'
 import { emptyLive, isActive, lanesOf, onCommand, onReport, onSpawn, onTool, onTurnComplete, onTurnStart, toolDetail } from '../hooks/board/live.ts'
 import { stripesSvg } from '../hooks/board/svg.ts'
+import { renderPane } from '../hooks/board/view.ts'
 import type { Feature, ReviewFlow } from '../hooks/board/model.ts'
 
 const SPEC = `# Feature: User Login
@@ -249,6 +250,31 @@ test('review agents still working after the turn keep the review card live', () 
   expect(v.checks.find((c) => c.key === 'check:0')!.state).toBe('running')
   // Without review agents at work, the card shows review.md again.
   expect(reviewView(f, onReport(live, 'b', 'completed', 1500), null)!.isRunning).toBe(false)
+})
+
+test('before the first review every check waits for it, with its source from the configuration', () => {
+  const tasks = parseTasks(TASKS).map((t) => ({ ...t, status: 'review' }))
+  const v = reviewView(feature({ tasks, reviewFlow: FLOW }), null, null)!
+  expect(v.verdict).toBeNull()
+  expect(v.checks.map((c) => c.state)).toEqual(Array(9).fill('queued'))
+  // No summary: the row shows where the check comes from.
+  expect(v.checks.every((c) => c.summary === '')).toBe(true)
+  expect(reviewView(feature({ tasks, reviewFlow: { ...FLOW, default: 'agent:x:auditor' } }), null, null)!.checks.find((c) => c.key === 'skills')!.state).toBe('skipped')
+})
+
+test('the done card keeps the review record while /sdd:review still runs its publish step', () => {
+  const mk = (type: string) => (props: any) => ({ type, props })
+  const el = { Box: mk('Box'), Text: mk('Text'), Button: mk('Button'), Svg: mk('Svg'), Select: mk('Select') }
+  const keys = (n: any): string[] => (n && typeof n === 'object' ? [n.props?.key, ...(n.props?.children ?? []).flatMap(keys)].filter(Boolean) : [])
+  const tasks = parseTasks(TASKS).map((t) => ({ ...t, status: 'done' }))
+  const f = feature({ tasks, review: 'READY', reviewDetail: parseReviewDetail(REVIEW_MD.replace('**Verdict:** NOT READY', '**Verdict:** READY')), reviewFlow: FLOW })
+  const live = onTool(onTurnStart(onCommand(emptyLive(), '/sdd:review'), 't', 1000), 'AskUserQuestion', 'commit the rest and open the PR?', undefined, 1100)
+  const noop = () => {}
+  const ctx: any = { surface: 'desktop', cols: 48, tab: 'current', features: [f], current: f, branch: 'feat/user-login', running: '/sdd:review', filter: 'all', hasSpecs: true, now: 2000, session: { kind: 'main' }, live, lanes: [], open: [], actions: { tab: noop, fill: noop, run: noop, pin: noop, doc: noop, filter: noop, config: noop } }
+  const drawn = keys(renderPane(el, ctx))
+  expect(drawn).toContain('done-card')
+  expect(drawn).toContain('rv-bar')
+  expect(drawn).toContain('rv-tally')
 })
 
 test('derive walks the pipeline', () => {
