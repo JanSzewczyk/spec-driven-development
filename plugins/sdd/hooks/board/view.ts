@@ -301,7 +301,7 @@ function laneRow(el: any, ctx: Ctx, l: Lane) {
     ? Box({
         flexDirection: 'column', paddingLeft: isRich ? 3 : 2,
         children: [
-          Box({ flexDirection: 'row', columnGap: 1, alignItems: 'center', children: [pill(el, isRich, l.kind === 'pr' ? 'pr' : l.kind === 'agent' ? 'agent' : 'task', l.kind === 'pr' ? 'accent' : l.kind === 'agent' ? 'pro' : 'warning'), Text({ mono: true, size: 'footnote', wrap: 'truncate-end', children: [l.who.replace(/^agent:/, '')] })] }),
+          Box({ flexDirection: 'row', columnGap: 1, alignItems: 'center', children: [pill(el, isRich, l.kind === 'pr' ? 'pr' : l.kind === 'agent' ? 'agent' : 'task', l.kind === 'task' ? 'pro' : 'accent'), Text({ mono: true, size: 'footnote', wrap: 'truncate-end', children: [l.who.replace(/^agent:/, '')] })] }),
           Text({ size: 'footnote', dimColor: true, wrap: 'wrap', children: [l.where] }),
           ...l.steps.slice(-3).map((s, i) =>
             Box({
@@ -448,10 +448,13 @@ function checkRow(el: any, ctx: Ctx, c: ReviewCheck) {
   const { Box, Text, Button } = el
   const isRich = rich(ctx.surface)
   const key = 'rv-' + c.key
-  const isOpen = (ctx.open ?? []).includes(key)
+  // Only a row with findings, or a result that hides the check's source, has more to show.
+  const canOpen = c.findings.length > 0 || !!c.summary
+  const isOpen = canOpen && (ctx.open ?? []).includes(key)
   const status = c.state === 'running' ? (c.since ? clock(ctx.now - c.since) : 'running') : c.state === 'queued' ? (c.stage === 1 ? 'next' : c.stage === 2 ? 'after step 1' : 'after READY') : c.state === 'ran' ? 'finished' : c.state === 'unknown' ? '—' : c.state.toUpperCase()
   const color = { pass: 'success', fail: 'error', warn: 'warning', running: 'warning' }[c.state as string]
   const toggle = () => ctx.actions.toggle?.(key)
+  const name = Text({ mono: true, size: 'footnote', weight: 'medium', dimColor: c.state === 'queued' || c.state === 'skipped', wrap: 'truncate-end', children: [c.name] })
   const details = isOpen
     ? Box({
         key: key + '-details', flexDirection: 'column', paddingLeft: isRich ? 3 : 2,
@@ -473,14 +476,13 @@ function checkRow(el: any, ctx: Ctx, c: ReviewCheck) {
       Box({
         flexDirection: 'row', columnGap: 1, alignItems: 'center',
         children: [
-          Button({ key: key + '-chevron', plain: true, dimColor: true, label: isOpen ? '▾' : '▸', onPress: toggle }),
           checkGlyph(el, ctx, c.state),
-          Box({ ...SHRINK, children: [Button({ key, plain: true, onPress: toggle, children: [Text({ mono: true, size: 'footnote', weight: 'medium', dimColor: c.state === 'queued' || c.state === 'skipped', wrap: 'truncate-end', children: [c.name] })] })] }),
+          Box({ ...SHRINK, children: [canOpen ? Button({ key, plain: true, onPress: toggle, children: [name] }) : name] }),
           Text({ size: 'caption', tabular: true, weight: color && c.state !== 'running' ? 'semibold' : undefined, color, dimColor: !color, children: [status] }),
         ],
       }),
       // The result when there is one, else where the check comes from in the configuration.
-      Box({ paddingLeft: isRich ? 5 : 4, flexDirection: 'row', minWidth: 0, children: [Text({ size: 'caption', dimColor: true, wrap: 'truncate-end', children: [c.summary || c.source] })] }),
+      Box({ paddingLeft: isRich ? 3 : 2, flexDirection: 'row', minWidth: 0, children: [Text({ size: 'caption', dimColor: true, wrap: 'truncate-end', children: [c.summary || c.source] })] }),
       details,
     ].filter(Boolean),
   })
@@ -910,6 +912,14 @@ export function renderDoc(el: any, doc: { slug: string; kind: string; text: stri
   })
 }
 
+// What a spec card says next to its phase: task progress, else what still holds the spec or plan back.
+function specNote(f: Feature, c: Record<string, number>): string {
+  if (c.total) return c.done + c.review + '/' + c.total + ' tasks'
+  if (f.spec.openQuestions) return f.spec.openQuestions + ' open question' + (f.spec.openQuestions === 1 ? '' : 's')
+  if (f.planStatus === 'draft') return 'plan in draft'
+  return ''
+}
+
 export function renderAll(el: any, ctx: Ctx) {
   const { Box, Text, Button, Select } = el
   if (ctx.features.length === 0) return emptyState(el, ctx)
@@ -933,7 +943,7 @@ export function renderAll(el: any, ctx: Ctx) {
           flexDirection: 'row', columnGap: 1, alignItems: 'center',
           children: [
             isRich ? el.Svg({ alt: 'Phase: ' + label, width: mini.width, height: mini.height, source: mini.source }) : Text({ children: [d.steps.map((s) => (s.state === 'done' ? '●' : s.state === 'current' ? '◉' : '○')).join('')] }),
-            Text({ size: 'footnote', dimColor: true, wrap: 'truncate-end', children: [label + (c.total ? ' · ' + (c.done + c.review) + '/' + c.total + ' tasks' : '') + (f.modified ? ' · ' + ago(f.modified, ctx.now) : '')] }),
+            Text({ size: 'footnote', dimColor: true, wrap: 'truncate-end', children: [label + ' · ' + [specNote(f, c), f.modified ? ago(f.modified, ctx.now) : ''].filter(Boolean).join(' · ')] }),
           ],
         }),
         Box({
