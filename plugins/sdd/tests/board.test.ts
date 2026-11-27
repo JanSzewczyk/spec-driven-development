@@ -277,6 +277,30 @@ test('the done card keeps the review record while /sdd:review still runs its pub
   expect(drawn).toContain('rv-tally')
 })
 
+test('a review row opens only when it has more than its source to show', () => {
+  const mk = (type: string) => (props: any) => ({ type, props })
+  const el = { Box: mk('Box'), Text: mk('Text'), Button: mk('Button'), Svg: mk('Svg'), Select: mk('Select') }
+  const all = (n: any): any[] => (n && typeof n === 'object' ? [n, ...(n.props?.children ?? []).flatMap(all)] : [])
+  const noop = () => {}
+  const tasks = parseTasks(TASKS).map((t) => ({ ...t, status: 'review' }))
+  const draw = (f: Feature) => all(renderPane(el, { surface: 'terminal', cols: 48, tab: 'current', features: [f], current: f, branch: 'feat/user-login', running: null, filter: 'all', hasSpecs: true, now: 2000, session: { kind: 'main' }, live: emptyLive(), lanes: [], open: [], actions: { tab: noop, fill: noop, run: noop, pin: noop, doc: noop, filter: noop, config: noop } } as any))
+  const buttons = (f: Feature) => draw(f).filter((n) => n.type === 'Button').map((n) => n.props.key)
+  // Before the first review a row shows its source already: nothing to open.
+  expect(buttons(feature({ tasks, reviewFlow: FLOW })).filter((k) => /^rv-(tests|spec|check|audit)/.test(k))).toEqual([])
+  // With review.md, a row with a result or findings opens.
+  expect(buttons(feature({ tasks, review: 'NOT READY', reviewDetail: parseReviewDetail(REVIEW_MD), reviewFlow: FLOW }))).toContain('rv-audit:web')
+})
+
+test('a spec card without tasks says what holds it back', async ($, on) => {
+  const mk = (type: string) => (props: any) => ({ type, props })
+  const el = { Box: mk('Box'), Text: mk('Text'), Button: mk('Button'), Svg: mk('Svg'), Select: mk('Select') }
+  const texts = (n: any): string[] => (n && typeof n === 'object' ? [...(n.type === 'Text' ? n.props.children.filter((c: any) => typeof c === 'string') : []), ...(n.props?.children ?? []).flatMap(texts)] : [])
+  const noop = () => {}
+  const f = feature({ slug: 'invites', spec: { ...parseSpec(SPEC), status: 'draft', openQuestions: 2 } })
+  const drawn = texts(renderPane(el, { surface: 'terminal', cols: 48, tab: 'all', features: [f], current: null, branch: 'main', running: null, filter: 'all', hasSpecs: true, now: 2000, actions: { tab: noop, fill: noop, run: noop, pin: noop, doc: noop, filter: noop, config: noop } } as any))
+  expect(drawn.some((t) => t.includes('2 open questions'))).toBe(true)
+})
+
 test('derive walks the pipeline', () => {
   expect(derive(feature({ spec: { ...parseSpec(SPEC), status: 'draft' } })).next?.command).toBe('/sdd:clarify')
   expect(derive(feature({ spec: { ...parseSpec(SPEC), status: 'clarified' } })).next?.command).toBe('/sdd:plan')
