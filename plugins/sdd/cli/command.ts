@@ -45,6 +45,16 @@ export const noFeature = (ctx: Ctx): Result =>
     features: ctx.features().filter((f) => f.spec !== null).map((f) => ({ slug: f.slug, branch: parseSpec(f.spec!).branch })),
   })
 
+// The feature a command works on: `--feature <slug>`, else the one whose `**Branch:**` is the current branch.
+export function featureFor(ctx: Ctx, flags: Flags): FeatureFiles | Result {
+  if (typeof flags.feature === 'string') {
+    const slug = flags.feature.replace(/^specs\//, '').replace(/\/.*$/, '')
+    return ctx.features().find((f) => f.slug === slug) ?? fail(2, `"${flags.feature}" is not a feature under specs/.`)
+  }
+  return ctx.feature() ?? noFeature(ctx)
+}
+export const isResult = (v: unknown): v is Result => typeof v === 'object' && v !== null && 'ok' in v
+
 // The output of a git or gh call, or the error that says why it failed.
 export function git(ctx: Ctx, argv: string[], cwd?: string): { ok: true; out: string } | { ok: false; error: string } {
   const r = ctx.run(argv, cwd)

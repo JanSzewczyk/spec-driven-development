@@ -23,14 +23,16 @@ export async function main(argv: string[], cwd: string): Promise<{ code: number;
     const known = group && group !== 'help' ? commands.some((c) => c.group === group) : true
     return { code: known ? 0 : 1, out: known ? help(commands, group && group !== 'help' ? group : undefined) : JSON.stringify({ error: `unknown group "${group}"; run \`sdd help\`` }) }
   }
-  const cmd = commands.find((c) => c.group === group && c.action === action)
+  // A group with action '*' takes the word after it as its first argument (`sdd context implement`).
+  const cmd = commands.find((c) => c.group === group && c.action === action) ?? commands.find((c) => c.group === group && c.action === '*')
   if (!cmd) return { code: 1, out: JSON.stringify({ error: `unknown command "${[group, action].filter(Boolean).join(' ')}"; run \`sdd help\`` }) }
   if (flags.help) return { code: 0, out: help([cmd]) }
+  const cmdArgs = cmd.action === '*' && action !== undefined ? [action, ...args] : args
 
   const ctx = new Context(cwd)
   let r: Result
   try {
-    r = await cmd.run(ctx, args, flags)
+    r = await cmd.run(ctx, cmdArgs, flags)
   } catch (error) {
     r = { ok: false, code: 2, error: String((error as Error).message ?? error) }
   }
