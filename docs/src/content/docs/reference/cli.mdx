@@ -5,35 +5,65 @@ description: The sdd command the skills use to read and edit SDD files.
 
 import { Aside } from '@astrojs/starlight/components';
 
-`sdd` reads and edits the SDD files of the repository it runs in, so the skills do not parse or hand-edit them. It ships in the `sdd` plugin (`bin/sdd`) and is on the Bash `PATH` while the plugin is enabled. It needs **Node.js 22.18+**.
+`sdd` reads and edits the SDD files of the repository it runs in, so the skills do not search, parse or hand-edit them. Every skill starts with `sdd context <skill>`, which prints in one call what the skill needs: the feature, its statuses and acceptance criteria, the configuration it uses, the constitution §2 commands, the references to read for this configuration, or why it must stop. It ships in the `sdd` plugin (`bin/sdd`) and is on the Bash `PATH` while the plugin is enabled. It needs **Node.js 22.18+**.
 
 ```bash
 sdd help
-sdd task next              # open tasks of the current branch's feature, in dependency order
+sdd context implement T2           # what /sdd:implement reads first
+sdd task brief T2                  # the brief handed to the implementer
 sdd task status T2 in-progress --branch feat/x--ULOG-T2
-sdd config set implementation.isolation.worktree.merge auto
+sdd config set review.checks --add agent:qa
 ```
 
-## Commands
+## Read
 
 | Command | What it does |
 |---|---|
-| `sdd task next [<id> \| all]` | The feature of the current branch, its epic and isolation mode, and the open tasks in dependency order with `ready`, `blockedBy` and the flow that implements each. Read-only. |
-| `sdd task show <id>` | One task's fields and its full id `<EPIC>-T<n>`. Read-only. |
-| `sdd task status <id> <status> [--branch <b>] [--pr <url>]` | Moves a task forward in `tasks.md`. The first `in-progress` also moves `spec.md` and `plan.md`; `review` removes `branch:` and `pr:`. |
-| `sdd config get [<key>]` | The value a key of `specs/capabilities.yml` has, set or default. Without a key: every key and the projects. |
-| `sdd config set <key> <value>` | Changes one value by dotted key, keeping comments and order. Refused when [`/sdd:doctor check`](/spec-driven-development/commands/doctor/) would flag the result. |
+| `sdd context <skill> [<arg>]` | The feature of the current branch (or the one named), its statuses, acceptance criteria and tasks, the configuration and §2 commands the skill uses, what to run first and the references to read now. A skill that must stop gets a `**STOP:**` line. |
+| `sdd feature diff [--by-project \| --by-task]` | The feature diff per repository: merge base with the default branch, changed, uncommitted and untracked files with their project and task, generated globs left out, the `git diff` command for the patch. |
+| `sdd task next [<id> \| all]` | The open tasks in dependency order with `ready`, `blockedBy` and the flow that implements each. |
+| `sdd task show <id>` | One task's fields and its full id `<EPIC>-T<n>`. |
+| `sdd task brief <id> [--worktree]` | The brief `/sdd:implement` hands over: the task, the AC texts, the spec's summary and edge cases, the plan sections it names, the §2 checks, the §5 rules, what done means; `--worktree` adds the task-branch rules. |
+| `sdd task check` | `tasks.md` against `spec.md`: an AC with no task, a task with no AC, an unknown AC, a missing dependency, a cycle, overlapping files. |
+| `sdd task check-branch <id>` | A task branch that reported back: it contains the SDD branch, every commit has the `Task:` trailer, the diff stays inside the task's files. |
+| `sdd task prs [<id>…]` | The state of the task pull requests, asked once. |
+| `sdd task new-id` / `sdd spec ac-next` | The next task id; the next AC id, never one the spec used before. |
+| `sdd review show` | `review.md`: verdict, tests, violated rules, failed audits, numbered blockers, accepted items; on READY the files to stage and the commit and PR text. |
+| `sdd constitution show [--section 2\|5\|6]` | §2 commands, §5 WHAT NOT TO DO rules, §6 testing and coverage targets. |
+| `sdd epic suggest [<slug>]` | The Epic id from the slug, unique across specs. |
+| `sdd capabilities candidates` | Skills and agents of installed plugins (enabled or not), `~/.claude` and `.claude`. |
+| `sdd doctor check [--offline]` | The 7 readiness checks, as the report [`/sdd:doctor check`](/spec-driven-development/commands/doctor/) shows. |
+| `sdd config get [<key>]` | The value a key of `specs/capabilities.yml` has, set or default. |
+
+## Write
+
+| Command | What it does |
+|---|---|
+| `sdd config set <key> <value>` | Changes one value by dotted key, keeping comments and order; `review.checks` takes `--add` / `--remove` or a list. Refused when [`/sdd:doctor check`](/spec-driven-development/commands/doctor/) would flag the result. |
+| `sdd config migrate` | Brings capabilities to the current format: `capabilities.md` → `.yml`, misplaced keys moved, missing keys added, `format` and the `$schema` pin raised. |
+| `sdd task status <id>[,…] <status> [--branch] [--pr] [--reopen]` | Moves tasks forward in `tasks.md`. The first `in-progress` also moves `spec.md` and `plan.md`, the last `done` closes them; `review` removes `branch:` and `pr:`; `--reopen` for the two documented moves back. |
+| `sdd doc status <spec\|plan> <status>` | `**Status:**` of `spec.md` or `plan.md`, only forward. |
+| `sdd task graph` | Rewrites `## Flow` and the `Order:` line of `tasks.md` from `depends_on`. |
+| `sdd task reconcile [--apply]` | Which isolated tasks were merged, closed or still wait; `--apply` sets merged ones to `review` and removes their worktree and branch. |
+| `sdd task land <id>` | `merge: auto`: rebase the task branch, fast-forward the SDD branch, set `review`, clean up. |
+| `sdd spec new <type> <description>` | `specs/<slug>/spec.md` from the template for the current branch. |
+| `sdd spec ac-tick <ids> [--untick <ids>]` | The acceptance criteria checkboxes. |
+| `sdd review accept <n,…> \| --all --reason "<why>"` | Moves acceptable blockers to `## Accepted`; none left → READY. |
+| `sdd constitution add-rule --title --why [--incident]` | Appends a `### DO NOT` entry to §5. |
+| `sdd git trailer <Task\|Epic> [<id>]` / `sdd git commit-docs` | The commit trailer, amended in when missing; the documentation commit of `specs/<slug>/`. |
+| `sdd repo prepare <project>` | A sibling repository on the feature branch. |
+| `sdd init settings` / `sdd init workflow [--pr-only]` | Sibling paths in `.claude/settings.json`; the `sdd-check` workflow pinned to this version. |
 
 ## Output
 
-One JSON object on stdout. A command that writes adds `changed`, the files it wrote.
+Markdown for what a model reads (`context`, `feature diff`, `task brief`, `review show` …), one JSON object for the rest; `--json` gives JSON everywhere. A command that writes adds `changed`, the files it wrote.
 
 | Exit | Meaning |
 |---|---|
 | `0` | done |
 | `1` | wrong usage (`sdd help`) |
 | `2` | refused by the files or a rule; `error` says what to do |
-| `127` | Node.js 22.18+ missing; the skill does the step by hand |
+| `127` | Node.js 22.18+ missing; the skill reads `references/manual.md` and does the steps by hand |
 
 <Aside type="tip">
 A new operation is one file in `plugins/sdd/cli/commands/` with its logic in `plugins/sdd/core/`; `sdd help` lists it without other changes. See `plugins/sdd/cli/README.md`.
