@@ -186,7 +186,7 @@ export type ReviewAudit = { name: string; label: string; result: 'PASS' | 'FAIL'
 export type Blocker = { mustFix: boolean; text: string; check: string; task: string }
 export type ReviewDetail = {
   verdict: Verdict | null
-  ac: { met: number; total: number } | null
+  ac: { met: number; total: number; note: string } | null
   tests: ReviewTest[]
   rules: { respected: number; violated: Finding[] }
   audits: ReviewAudit[]
@@ -194,11 +194,16 @@ export type ReviewDetail = {
   accepted: string[]
 }
 
+// What the spec line says after `N/M AC met` (`— AC-3 has no test; 1 drift`), as ' · '-separated words.
+function acNote(rest: string): string {
+  return rest.replace(/`/g, '').replace(/^[\s.,:;—–-]+|[\s.]+$/g, '').replace(/^\((.*)\)$/, '$1').split(/\s*[;,]\s*|\s+[—–]\s+/).filter(Boolean).join(' · ')
+}
+
 const AT = /`([^`\s]+:\d[\d,\-–]*)`/ // `file:line` inside a finding
 
 export function parseReviewDetail(text: string): ReviewDetail {
   const top = (title: string) => section(text, title).filter((l) => /^[-*]\s/.test(l)).map((l) => l.replace(/^[-*]\s+/, '').trim())
-  const ac = section(text, 'Spec compliance').join('\n').match(/(\d+)\s*\/\s*(\d+)\s+AC\b/)
+  const ac = section(text, 'Spec compliance').join('\n').match(/(\d+)\s*\/\s*(\d+)\s+AC\b(?:\s+met\b)?([^\n]*)/)
   const tests = top('Tests').flatMap((t) => {
     const m = t.match(/^`?([^`:]+?)`?:\s*(.+)$/)
     if (!m || /<[^>]+>/.test(t)) return []
@@ -235,5 +240,5 @@ export function parseReviewDetail(text: string): ReviewDetail {
     return m ? [{ mustFix: m[1].toLowerCase() === 'must fix', text: m[2].trim(), check: (m[3] ?? '').trim(), task: m[4] && m[4].toLowerCase() !== 'none' ? m[4] : '' }] : []
   })
   const accepted = top('Accepted').filter((a) => !/<[^>]+>/.test(a))
-  return { verdict: parseReview(text), ac: ac ? { met: Number(ac[1]), total: Number(ac[2]) } : null, tests, rules, audits, blockers, accepted }
+  return { verdict: parseReview(text), ac: ac ? { met: Number(ac[1]), total: Number(ac[2]), note: acNote(ac[3]) } : null, tests, rules, audits, blockers, accepted }
 }

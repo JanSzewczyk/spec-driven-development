@@ -185,21 +185,6 @@ export function checkStateSvg(state: string): string {
   }
 }
 
-// A pull request's icon in GitHub's colors for its state: open (green branch with an arrow), merged
-// (purple merge), closed (red branch with a cross); unknown state (gh not asked) in a mid tone.
-export function prIconSvg(state: 'OPEN' | 'MERGED' | 'CLOSED' | null): string {
-  const color = state === 'OPEN' ? FILL.success : state === 'MERGED' ? FILL.pro : state === 'CLOSED' ? FILL.danger : MID
-  const s = ' fill="none" stroke="' + color + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'
-  const dot = (x: number, y: number) => '<circle cx="' + x + '" cy="' + y + '" r="1.9"' + s + '/>'
-  const body =
-    state === 'MERGED'
-      ? dot(4, 3.5) + dot(4, 12.5) + dot(12, 9) + '<path d="M4 5.4v5.2M4 5.4c0 2.6 2.4 3.6 6.1 3.6"' + s + '/>'
-      : state === 'CLOSED'
-        ? dot(4, 3.5) + dot(4, 12.5) + dot(12, 12.5) + '<path d="M4 5.4v5.2M12 7.5v3.1M10.2 2.2l3.6 3.6M13.8 2.2l-3.6 3.6"' + s + '/>'
-        : dot(4, 3.5) + dot(4, 12.5) + dot(12, 12.5) + '<path d="M4 5.4v5.2M12 10.6V6.5c0-1.7-1-2.9-2.9-2.9H7.4M8.9 1.9L7.2 3.6l1.7 1.7"' + s + '/>'
-  return svgDoc(16, 16, body)
-}
-
 // The bars (phase, progress, lanes) are rows of Boxes, so the layout gives them the pane's width; a
 // drawing only gives a Box its height, or stripes the Box clips at its edge.
 // A bar's rounded end in `color`: half of a pill as wide as half the bar is high.

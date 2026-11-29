@@ -39,7 +39,7 @@ export function prNumber(pr: string): number | null {
   return m ? Number(m[1]) : null
 }
 
-export type PrInfo = { state: PrState; url: string }
+export type PrInfo = { state: PrState; url: string; number?: number; createdAt?: number; endedAt?: number }
 
 // `gh pr list --json number,state,url` output → state and link by PR number. Throws on output that is not that list.
 export function prList(json: string): Map<number, PrInfo> {
@@ -48,7 +48,14 @@ export function prList(json: string): Map<number, PrInfo> {
   const out = new Map<number, PrInfo>()
   for (const pr of list) {
     const state = String(pr?.state ?? '').toUpperCase()
-    if (typeof pr?.number === 'number' && (state === 'OPEN' || state === 'MERGED' || state === 'CLOSED')) out.set(pr.number, { state, url: typeof pr?.url === 'string' ? pr.url : '' })
+    if (typeof pr?.number !== 'number' || !(state === 'OPEN' || state === 'MERGED' || state === 'CLOSED')) continue
+    const time = (v: unknown) => (typeof v === 'string' && Date.parse(v) ? Date.parse(v) : undefined)
+    const info: PrInfo = { state, url: typeof pr?.url === 'string' ? pr.url : '', number: pr.number }
+    const createdAt = time(pr?.createdAt)
+    const endedAt = time(pr?.mergedAt) ?? time(pr?.closedAt)
+    if (createdAt) info.createdAt = createdAt
+    if (endedAt && state !== 'OPEN') info.endedAt = endedAt
+    out.set(pr.number, info)
   }
   return out
 }
@@ -59,7 +66,7 @@ export function prStates(json: string): Map<number, PrState> {
 }
 
 // A task's pull request as the board shows it: number, state and link, each null while unknown.
-export type TaskPr = { number: number | null; state: PrState | null; url: string | null }
+export type TaskPr = { number: number | null; state: PrState | null; url: string | null; createdAt?: number; endedAt?: number }
 
 // Every task with `pr:`, whatever its status, joined with what GitHub said; a `pr:` written as a URL is its own link.
 export function taskPrs(tasks: Task[], list: Map<number, PrInfo> | null): Record<string, TaskPr> {
@@ -69,7 +76,7 @@ export function taskPrs(tasks: Task[], list: Map<number, PrInfo> | null): Record
     const n = prNumber(t.pr)
     const info = n === null || list === null ? undefined : list.get(n)
     const own = /^https?:\/\//.test(t.pr.trim()) ? t.pr.trim() : null
-    out[t.id] = { number: n, state: info?.state ?? null, url: info?.url || own }
+    out[t.id] = { number: n, state: info?.state ?? null, url: info?.url || own, ...(info?.createdAt ? { createdAt: info.createdAt } : {}), ...(info?.endedAt ? { endedAt: info.endedAt } : {}) }
   }
   return out
 }

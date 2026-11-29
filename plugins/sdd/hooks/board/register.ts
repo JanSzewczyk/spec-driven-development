@@ -10,7 +10,7 @@ import type { MergeState, PrInfo, PrState } from '../../core/merges.ts'
 import { ioOf } from '../io.ts'
 import { emptyLive, isActive, lanesOf, onCommand, onReport, onSpawn, onTool, onTurnComplete, onTurnStart, prune, toolDetail } from './live.ts'
 import type { Commit, Live } from './live.ts'
-import { currentSlug, freshness, implFlow, reviewFlow, sessionOf, sortFeatures, featureFrom } from './model.ts'
+import { currentSlug, derive, freshness, implFlow, projectFlow, reviewFlow, sessionOf, sortFeatures, featureFrom } from './model.ts'
 import type { Feature } from './model.ts'
 import { renderConfig, renderDoc, renderPane } from './view.ts'
 import type { Tab } from './view.ts'
@@ -30,6 +30,8 @@ let hasSpecs = false
 let hasScanned = false // a scan finished since this module loaded: until then the panel cannot say specs/ is missing
 let branch = ''
 let source: string | null = null // spec branch whose checkout specs/ is read from, when not this one
+let sourcePath: string | null = null // that checkout, from this session's directory ('../user-login')
+let behind: number | null = null // in a task session: commits on the spec branch this branch does not have
 let specsRoot: string | null = null // the checkout specs/ is read from: the project root, or the spec branch's
 let startRoot: string | null = null // the session's directory at start, when $.session.root() cannot answer
 let mainTurns: string[] = [] // ids of the main loop's turns that started and have not ended
@@ -123,12 +125,12 @@ async function runCommand($: any, command: string, args: string): Promise<void> 
 
 // The state and link of the pull requests into `base`, from a cache of PR_TTL; null when GitHub cannot be
 // asked. Asked only while the panel is drawn, one `gh pr list` per spec branch.
-async function prListOf(io: Io, base: string, isForced: boolean, at: number): Promise<Map<number, PrInfo> | null> {
-  const cached = prCache.get(base)
+async function prListOf(io: Io, base: string, isForced: boolean, at: number, by: '--base' | '--head' = '--base'): Promise<Map<number, PrInfo> | null> {
+  const cached = prCache.get(by + ' ' + base)
   if (!isPolling) return cached?.prs ?? null
   if (cached && !isForced && at - cached.at < PR_TTL) return cached.prs
   if (at < ghRetryAt) return cached?.prs ?? null
-  const r = await io.run(['gh', 'pr', 'list', '--base', base, '--state', 'all', '--limit', '100', '--json', 'number,state,url'])
+  const r = await io.run(['gh', 'pr', 'list', by, base, '--state', 'all', '--limit', '100', '--json', 'number,state,url,createdAt,mergedAt,closedAt'])
   let prs: Map<number, PrInfo> | null = null
   try {
     if (r && r.exitCode === 0) prs = prList(r.stdout)
@@ -139,7 +141,7 @@ async function prListOf(io: Io, base: string, isForced: boolean, at: number): Pr
     ghRetryAt = at + GH_BACKOFF
     return cached?.prs ?? null
   }
-  prCache.set(base, { at, prs })
+  prCache.set(by + ' ' + base, { at, prs })
   checkedAt = at
   return prs
 }
@@ -168,14 +170,39 @@ async function mergesOf(io: Io, f: Feature, prs: Map<number, PrInfo> | null): Pr
   return Object.keys(out).length ? out : undefined
 }
 
-// The last commit of each task branch still running (in-progress, not merged), for the live strip.
-async function commitsOf(io: Io, f: Feature | null): Promise<Record<string, Commit>> {
+// The path of `to` from `from`, both absolute: '../user-login'.
+function relPath(from: string, to: string): string {
+  const a = from.split('/').filter(Boolean)
+  const b = to.split('/').filter(Boolean)
+  let i = 0
+  while (i < a.length && i < b.length && a[i] === b[i]) i++
+  return [...a.slice(i).map(() => '..'), ...b.slice(i)].join('/') || '.'
+}
+
+// Each task branch still running (in-progress, not merged), for the live strip: its last commit, when the
+// branch was made (the first entry of its reflog), and the uncommitted files in its worktree.
+async function commitsOf(io: Io, f: Feature | null, from: string | null): Promise<Record<string, Commit>> {
   const out: Record<string, Commit> = {}
   const running = (f?.tasks ?? []).filter((t) => t.status === 'in-progress' && t.branch).slice(0, 8)
+  if (running.length === 0) return out
+  const list = await io.run(['git', 'worktree', 'list', '--porcelain'])
+  const porcelain = list && list.exitCode === 0 ? String(list.stdout) : ''
   for (const t of running) {
     const r = await io.run(['git', 'log', '-1', '--format=%ct%x09%s', t.branch])
     const m = r && r.exitCode === 0 ? /^(\d+)\t(.*)$/.exec(String(r.stdout).trim()) : null
-    if (m) out[t.id] = { at: Number(m[1]) * 1000, subject: m[2] }
+    if (!m) continue
+    const c: Commit = { at: Number(m[1]) * 1000, subject: m[2] }
+    // The entry's own time (`<branch>@{<unix>}`), not the date of the commit it points to.
+    const log = await io.run(['git', 'reflog', 'show', '--date=unix', '--format=%gd', 'refs/heads/' + t.branch])
+    const first = log && log.exitCode === 0 ? /@\{(\d+)\}/.exec(String(log.stdout).trim().split('\n').pop() ?? '') : null
+    if (first) c.since = Number(first[1]) * 1000
+    const wt = porcelain ? worktreeOf(porcelain, t.branch) : null
+    if (wt) {
+      c.worktree = from ? relPath(from, wt) : wt
+      const st = await io.run(['git', '-C', wt, 'status', '--porcelain'])
+      if (st && st.exitCode === 0) c.files = String(st.stdout).split('\n').filter((l) => l.trim()).length
+    }
+    out[t.id] = c
   }
   return out
 }
@@ -274,14 +301,32 @@ async function scanOnce($: any, isForced: boolean): Promise<boolean> {
       }
     }
   }
-  const last = await commitsOf(io, shown)
-  const sig = JSON.stringify([any, next, root, found, cfg, last])
+  // A finished feature names its own pull request (the spec branch into main).
+  if (shown && shown.spec.branch && derive(shown).phase === 'done') {
+    const own = await prListOf(io, shown.spec.branch, isForced, at, '--head')
+    const pick = own ? [...own.values()].sort((a, b) => Number(b.state === 'OPEN') - Number(a.state === 'OPEN') || (b.number ?? 0) - (a.number ?? 0))[0] : undefined
+    if (pick) shown.pr = { number: pick.number ?? null, state: pick.state, url: pick.url || null }
+  }
+  const last = await commitsOf(io, shown, home)
+  // A task session: how far its branch is behind the spec branch.
+  let lag: number | null = null
+  if (base) {
+    try {
+      const r = await $.process.run(['git', 'rev-list', '--count', 'HEAD..' + base], inHome)
+      if (r.exitCode === 0 && /^\d+$/.test(String(r.stdout).trim())) lag = Number(String(r.stdout).trim())
+    } catch {
+      // unknown
+    }
+  }
+  const sig = JSON.stringify([any, next, root, found, cfg, last, lag])
   const isChanged = sig !== signature
   signature = sig
   hasSpecs = any
   hasScanned = true
   branch = next
   source = root === null ? null : base
+  sourcePath = root === null ? null : home ? relPath(home, root) : root
+  behind = lag
   features = found
   config = cfg
   commits = last
@@ -339,6 +384,11 @@ export function registerBoard(on) {
     if (e.pluginName === 'sdd') {
       running = '/sdd:' + String(e.skill).replace(/^sdd:/, '')
       live = onCommand(live, running)
+      $.ui.invalidate('ui.render')
+    } else if (live.command === null && e.skill) {
+      // Another plugin's skill (a task session runs its implementation flow): shown as what runs now.
+      const name = String(e.skill)
+      live = onCommand(live, 'skill:' + (name.includes(':') || !e.pluginName ? name : e.pluginName + ':' + name))
       $.ui.invalidate('ui.render')
     }
     return next(e)
@@ -483,7 +533,7 @@ export function registerBoard(on) {
       ticketShownFor = branch
       tab = 'ticket'
     }
-    const lanes = lanesOf(live, current?.tasks ?? null, current?.epic ?? '', current?.merges, commits, session.kind === 'task' ? session.taskId : null)
+    const lanes = lanesOf(live, current?.tasks ?? null, current?.epic ?? '', current?.merges, commits, session.kind === 'task' ? session.taskId : null, { prs: current?.prs, base: current?.spec.branch, flowOf: (p) => projectFlow(config, p) })
     const actions = {
       tab: (t) => {
         tab = t
@@ -551,6 +601,8 @@ export function registerBoard(on) {
       now: at,
       freshness: drawnFreshness,
       source,
+      sourcePath,
+      behind,
       session,
       live,
       lanes,
