@@ -39,7 +39,13 @@ import { command as initSettings } from '../cli/commands/init-settings.ts'
 import { command as initWorkflow } from '../cli/commands/init-workflow.ts'
 
 const READ = [context, featureDiff, taskBrief, taskCheck, taskCheckBranch, taskPrs, taskNewId, specAcNext, reviewShow, constitutionShow, epicSuggest, capabilitiesCandidates, doctorCheck]
-const EDIT = [docStatus, taskGraph, specNew, specAcTick, reviewAccept, constitutionAddRule, configMigrate, initSettings, initWorkflow]
+import { command as taskReconcile } from '../cli/commands/task-reconcile.ts'
+import { command as taskLand } from '../cli/commands/task-land.ts'
+import { command as gitTrailer } from '../cli/commands/git-trailer.ts'
+import { command as gitCommitDocs } from '../cli/commands/git-commit-docs.ts'
+import { command as repoPrepare } from '../cli/commands/repo-prepare.ts'
+
+const EDIT = [docStatus, taskGraph, specNew, specAcTick, reviewAccept, constitutionAddRule, configMigrate, initSettings, initWorkflow, taskReconcile, taskLand, gitTrailer, gitCommitDocs, repoPrepare]
 
 const SPEC = `# Feature: User login
 **Branch:** feat/user-login
@@ -279,6 +285,7 @@ test('every command follows the contract and shows in help', () => {
     'context *', 'feature diff', 'task brief', 'task check', 'task check-branch', 'task prs', 'task new-id',
     'spec ac-next', 'review show', 'constitution show', 'epic suggest', 'capabilities candidates', 'doctor check',
     'doc status', 'task graph', 'spec new', 'spec ac-tick', 'review accept', 'constitution add-rule', 'config migrate', 'init settings', 'init workflow',
+    'task reconcile', 'task land', 'git trailer', 'git commit-docs', 'repo prepare',
   ])
   for (const c of READ) expect(c.readOnly).toBe(true)
   for (const c of EDIT) expect(c.readOnly).toBe(false)
