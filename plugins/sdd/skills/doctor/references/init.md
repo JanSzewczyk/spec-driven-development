@@ -5,10 +5,13 @@ templates from `${CLAUDE_PLUGIN_ROOT}/skills/doctor/templates/`. Print one statu
 artifact (created / skipped / merged). Never overwrite an existing `specs/constitution.md`,
 `specs/template.md`; never touch the root `CLAUDE.md`.
 
+`sdd` is the SDD CLI (`sdd help`); it reads the templates and the plugin version itself. Exit `127`
+(no Node.js 22.18+) → do its step by hand as written next to it.
+
 ## 0. Confirm roots and read the findings
 `pwd`; verify the templates directory is readable, else stop — the plugin looks broken.
 
-When `specs/` already exists, call `mcp__sdd__doctor_check` first (fallback: SKILL.md). Every
+When `specs/` already exists, call `mcp__sdd__doctor_check` first (fallback: `sdd doctor check`, then SKILL.md). Every
 finding with `fix: "init"` is repaired by the steps below; the others (`fix` absent) are the user's.
 `init` is therefore also the **update** path: after a plugin upgrade it brings an older project to
 the current artifact format.
@@ -61,11 +64,13 @@ included. Keys and values: [capabilities.md](${CLAUDE_PLUGIN_ROOT}/references/ca
   `{{sdd_version}}` with `<version>`, then write `projects`.
 - **`projects`** → one entry per project from step 1: `name`, `kind`, `path` (`.` for the root),
   `stack`, and `repo: true` for a sibling repository. Replace only this key's block.
-- **Existing file** → keep it; add a missing top-level key from the template, in the template's
-  order. Raise `format` to the template's number only after this run's migrations (steps 3 and 5);
-  never lower it. Point the `$schema` comment at `v<version>`.
-- **Migration from `specs/capabilities.md`** (format 2, only when the `.yml` is absent): start from
-  the template and move every value the user set:
+- **Existing file** → `sdd config migrate`: adds a missing top-level key from the template in the
+  template's order, moves misplaced keys (below), raises `format` (never lowers it) and points the
+  `$schema` comment at `v<version>`; it reports what it moved, added and dropped. By hand: the same,
+  raising `format` only after this run's migrations (steps 3 and 5).
+- **Migration from `specs/capabilities.md`** (format 2, only when the `.yml` is absent) →
+  `sdd config migrate`: it starts from the template and moves every value the user set, reports what
+  it moved and dropped, and names the files to delete. By hand, the mapping:
 
   | Format 2 | Format 3 |
   |---|---|
@@ -92,7 +97,8 @@ Idempotency: a second run with no other change writes an identical file. Two-spa
 
 ## 4. Sibling repositories only
 Only when projects live in sibling repositories (without this Claude cannot edit files there);
-otherwise do not touch `.claude/settings.json`. Make the one edit:
+otherwise do not touch `.claude/settings.json`. `sdd init settings` makes the one edit (paths from the
+`repo: true` projects; malformed JSON → it refuses, tell the user what it says). By hand:
 
 1. Read `<repo root>/.claude/settings.json`; missing or empty → start from
    `{ "$schema": "https://json.schemastore.org/claude-code-settings" }`.
@@ -103,9 +109,9 @@ otherwise do not touch `.claude/settings.json`. Make the one edit:
 4. Write with 2-space indent and a trailing newline.
 
 ## 5. Epic ids in existing specs
-Each `specs/*/tasks.md` without a `**Epic:**` line gets one, built exactly as in step 3 of
-`/sdd:tasks` (capital letters from the slug, unique across specs), inserted under the `**Spec:** … **Plan:** …`
-line. Leave everything else in the file as it is. Mention in the report that old commits carry no
+Each `specs/*/tasks.md` without a `**Epic:**` line gets one: `sdd epic suggest <slug>` (capital
+letters from the slug, unique across specs, as in step 3 of `/sdd:tasks`), inserted under the
+`**Spec:** … **Plan:** …` line. Leave everything else in the file as it is. Mention in the report that old commits carry no
 `Task:` trailers.
 
 ## 6. CI workflow
@@ -114,15 +120,16 @@ Ask with `AskUserQuestion`, unless `review.ci` is already `on` or `off`, whether
 default branch and weekly, and prints a short report of what is missing and what to repair with
 `/sdd:doctor init`. Options: "PR, push and weekly (Recommended)", "Pull requests only", "No".
 
-- Yes → `mkdir -p .github/workflows`, `cp` [sdd-check.yml.template](../templates/sdd-check.yml.template)
-  to `.github/workflows/sdd-check.yml`, replace `{{sdd_version}}` with `<version>` (for "Pull requests
-  only" delete the `push:` and `schedule:` blocks), set `review.ci: on`. The file exists with an older
-  `# sdd-workflow: <n>` or another `sdd--v` / `v` pin → replace it with the template, keeping the user's
-  trigger choice, and show the diff first.
-- No → set `review.ci: off`; write no workflow.
+- Yes → `sdd init workflow` (`--pr-only` for "Pull requests only"), then `sdd config set review.ci on`.
+  It writes `.github/workflows/sdd-check.yml` from the template pinned to `<version>`; an existing
+  file keeps the user's trigger choice — show the diff (`git diff`) after replacing one. By hand:
+  `mkdir -p .github/workflows`, `cp` [sdd-check.yml.template](../templates/sdd-check.yml.template),
+  replace `{{sdd_version}}` with `<version>`, for "Pull requests only" delete the `push:` and
+  `schedule:` blocks.
+- No → `sdd config set review.ci off`; write no workflow.
 
 The workflow is the only file `init` writes outside `specs/` and `.claude/`.
 
 ## 7. Re-check
-Run `check` (the `mcp__sdd__doctor_check` tool, or the fallback in SKILL.md) and show the report.
+Run `check` (the `mcp__sdd__doctor_check` tool, else `sdd doctor check`, else the fallback in SKILL.md) and show the report.
 Every `fix: "init"` finding must be gone; list the ones that remain with what the user has to do.

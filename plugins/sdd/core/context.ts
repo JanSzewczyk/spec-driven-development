@@ -161,7 +161,7 @@ export function skillContext(input: ContextInput): ContextResult | { error: stri
       if (!out.feature.epic) out.notes.push('No **Epic:** id yet: `sdd epic suggest` gives one.')
       break
     case 'implement': {
-      const next = nextTasks({ branch: feature === named ? out.feature.branch : input.branch, features: input.features, capabilities: input.capabilities, legacyCapabilities: input.legacyCapabilities, arg: input.arg })
+      const next = nextTasks({ branch: input.branch, features: input.features, capabilities: input.capabilities, legacyCapabilities: input.legacyCapabilities, arg: input.arg })
       if ('stop' in next) return { ...stop(next.stop), ...(next.features ? { features: next.features } : {}) }
       out.next = next
       if (next.isolation.mode === 'worktree') {
@@ -169,7 +169,8 @@ export function skillContext(input: ContextInput): ContextResult | { error: stri
         if (next.tasks.length > 1) out.load.push(ref('skills/implement/references/worktree-all.md'))
       }
       if (next.reconcile.length > 0) out.notes.push(`Tasks ${next.reconcile.join(', ')} have a branch or PR: run \`sdd task reconcile --apply\`, then \`sdd context implement\` again.`)
-      if (next.tasks.some((t) => t.repo)) out.load.push(ref('references/sibling-repos.md'))
+      const siblings = [...new Set(next.tasks.filter((t) => t.repo).map((t) => t.project))]
+      if (siblings.length) out.notes.push(`Before the first edit in a sibling repository: \`sdd repo prepare <project>\` (${siblings.join(', ')}).`)
       break
     }
     case 'review': {
@@ -177,7 +178,7 @@ export function skillContext(input: ContextInput): ContextResult | { error: stri
       if (waiting.length > 0) out.notes.push(`Tasks ${waiting.join(', ')} have a branch or PR: run \`sdd task reconcile --apply\` first; a PR still open → STOP "Waiting for merge".`)
       const open = tasks.filter((t) => t.status !== 'review' && t.status !== 'done' && !t.branch && !t.pr).map((t) => `${t.id} (${t.status})`)
       if (open.length > 0) return stop(`Not every task is review or done: ${open.join(', ')}. Run \`/sdd:implement\` first.`)
-      if (repos.length > 0) out.load.push(ref('references/sibling-repos.md'))
+      if (repos.length > 0) out.notes.push(`Sibling repositories (${repos.map((p) => p.name).join(', ')}): \`sdd feature diff\` covers each one on the feature branch; publish commits and opens a PR in every touched repo.`)
       break
     }
     case 'retro':

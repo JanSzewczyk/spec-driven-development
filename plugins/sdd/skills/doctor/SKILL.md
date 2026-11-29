@@ -18,7 +18,7 @@ argument-hint: "check | init"
 
 Mode comes from the user message: `check` (default; "audit", "is ready") reports only;
 `init` ("setup", "create", "fix") creates or repairs artifacts, then runs `check`.
-`init`: follow [references/init.md](references/init.md) — load it only for `init`, and start with a task list of its steps (roots and findings, discover, seed, capabilities, sibling repos, epic ids, CI workflow, re-check) kept current. Seed files it copies: [constitution](templates/constitution.md.template), [capabilities](templates/capabilities.yml.template), [spec template](templates/specs/template.md), [sdd-check workflow](templates/sdd-check.yml.template).
+`init`: follow [references/init.md](references/init.md) (`sdd context doctor init` names it) — load it only for `init`, and start with a task list of its steps (roots and findings, discover, seed, capabilities, sibling repos, epic ids, CI workflow, re-check) kept current. Seed files it copies: [constitution](templates/constitution.md.template), [capabilities](templates/capabilities.yml.template), [spec template](templates/specs/template.md), [sdd-check workflow](templates/sdd-check.yml.template).
 
 ## `check`
 
@@ -28,8 +28,10 @@ findings: [{level, text, fix?}]}]}` for the 7 checks of [references/formats.md](
 Render it as the report below.
 
 Tool not available (mods are off: `--safe-mode`, `disableAllHooks`, WSL, Claude Code older than
-2.1.287) → run the same 7 checks yourself from that reference, batching the shell probes (git, gh,
-`which`) into one or two Bash calls, and say in the report that the check ran without the tool.
+2.1.287) → `sdd doctor check` (`--offline` likewise) runs the same rules and prints the report below
+ready to show; add the note that the check ran without the tool. `sdd` exits `127` too (no Node.js
+22.18+) → run the 7 checks yourself from that reference, batching the shell probes (git, gh, `which`)
+into one or two Bash calls.
 
 ### Report
 
