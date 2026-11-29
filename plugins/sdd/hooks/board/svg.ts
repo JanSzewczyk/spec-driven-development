@@ -2,6 +2,7 @@
 // theme keys to, read from the Claude Desktop bundle. Desktop draws an Svg in its own frame without the
 // app's CSS variables, so each drawing carries a light and a dark value and switches with
 // prefers-color-scheme. The attribute on each shape is the fallback when a style is not applied.
+// Design source of truth: the SDD Board Redesign mock (https://claude.ai/artifact/1ffratWvTm6vTAUvE6xuzW), same CDS and FILL values.
 import type { Role, Step, TaskLook } from './model.ts'
 
 type Pair = [light: string, dark: string]
