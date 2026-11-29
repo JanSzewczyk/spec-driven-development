@@ -174,10 +174,10 @@ export function skillContext(input: ContextInput): ContextResult | { error: stri
       break
     }
     case 'review': {
-      const waiting = tasks.filter((t) => t.branch || t.pr).map((t) => t.id)
-      if (waiting.length > 0) out.notes.push(`Tasks ${waiting.join(', ')} have a branch or PR: run \`sdd task reconcile --apply\` first; a PR still open → STOP "Waiting for merge".`)
-      const open = tasks.filter((t) => t.status !== 'review' && t.status !== 'done' && !t.branch && !t.pr).map((t) => `${t.id} (${t.status})`)
-      if (open.length > 0) return stop(`Not every task is review or done: ${open.join(', ')}. Run \`/sdd:implement\` first.`)
+      const open = tasks.filter((t) => t.status !== 'review' && t.status !== 'done')
+      const waiting = open.filter((t) => t.branch || t.pr)
+      if (waiting.length > 0) return stop(`Waiting for merge: ${waiting.map((t) => `${t.id} (${t.pr ? 'PR ' + t.pr : t.branch})`).join(', ')}. Run \`sdd task reconcile --apply\`; a PR still open → wait for its merge.`)
+      if (open.length > 0) return stop(`Not every task is review or done: ${open.map((t) => `${t.id} (${t.status})`).join(', ')}. Run \`/sdd:implement\` first.`)
       if (repos.length > 0) out.notes.push(`Sibling repositories (${repos.map((p) => p.name).join(', ')}): \`sdd feature diff\` covers each one on the feature branch; publish commits and opens a PR in every touched repo.`)
       break
     }

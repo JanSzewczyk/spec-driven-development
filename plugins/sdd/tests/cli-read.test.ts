@@ -210,6 +210,15 @@ test('context: review stops while a task is not review or done', () => {
   expect(renderContext(r)).toContain('**STOP:**')
 })
 
+test('context: review waits while a task PR or branch is not merged', () => {
+  const tasks = TASKS.replace('status: in-progress', 'status: in-progress\npr: 14').replace('status: draft', 'status: review')
+  const r = skillContext(ctxInput({ features: [{ slug: 'user-login', spec: SPEC, plan: PLAN, tasks, review: REVIEW }] }))
+  if ('error' in r) throw new Error(r.error)
+  expect(r.stop).toBe('Waiting for merge: T1 (PR 14). Run `sdd task reconcile --apply`; a PR still open → wait for its merge.')
+  const done = skillContext(ctxInput({ features: [{ slug: 'user-login', spec: SPEC, plan: PLAN, tasks: TASKS.replace(/status: (in-progress|draft)/g, 'status: review'), review: REVIEW }] }))
+  expect(!('error' in done) && done.stop).toBe(undefined)
+})
+
 test('context: plan gets the feature, criteria, projects and §2 commands', () => {
   const r = skillContext(ctxInput({ skill: 'plan' }))
   if ('error' in r) throw new Error(r.error)
@@ -362,10 +371,10 @@ test('review show reads blockers; READY adds the publish plan', () => {
   expect(r.text).toContain('1. must fix: AC4 has no test')
   expect(r.data.publish).toBe(null)
   const ready = { ...files(), 'specs/user-login/review.md': REVIEW.replace('NOT READY', 'READY') }
-  const st = ' M specs/user-login/tasks.md\n M apps/api/login.py\n?? .env\n'
+  const st = ' M specs/user-login/tasks.md\n M apps/api/login.py\n M README.md\n?? .env\n'
   const p = reviewShow.run(fakeCtx(ready, 'feat/user-login', { 'git status --porcelain --untracked-files=all': { stdout: st } }), [], {}) as any
   expect(p.data.publish.stage).toEqual(['specs/user-login/tasks.md', 'apps/api/login.py'])
-  expect(p.data.publish.other).toEqual(['.env'])
+  expect(p.data.publish.other).toEqual(['README.md', '.env'])
   expect(p.data.publish.commitTitle).toBe('feat(user-login): users sign in with email and password')
   expect(p.data.publish.trailer).toBe('Epic: ULOG')
 })
@@ -402,6 +411,7 @@ test('candidates from installed plugins, enabled state and frontmatter', () => {
   expect(installedFromRegistry('{"plugins":{"git-workflow@szum":[{"installPath":"/p/gw"}]}}')).toEqual([{ key: 'git-workflow@szum', name: 'git-workflow', path: '/p/gw' }])
   expect(enabledPlugins('{"enabledPlugins":{"a@m":true,"b@m":false}}', 'nope').get('b@m')).toBe(false)
   expect(frontmatter('---\nname: x\ndescription: "does y"\n---\nbody')).toEqual({ name: 'x', description: 'does y' })
+  expect(frontmatter('---\nname: x\ndescription: >\n  one\n  two\ntools: a\n---')).toEqual({ name: 'x', description: 'one two' })
   const fs = {
     '/home/.claude/plugins/installed_plugins.json': '{"plugins":{"gw@m":[{"installPath":"/p/gw"}]}}',
     '/home/.claude/settings.json': '{"enabledPlugins":{"gw@m":false}}',

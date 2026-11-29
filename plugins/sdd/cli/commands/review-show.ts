@@ -1,7 +1,7 @@
 // `sdd review show`: the verdict, blockers and accepted items of review.md, and on READY what to publish.
 import { generatedPaths, loadCapabilities } from '../../core/capabilities.ts'
-import { matchesAny } from '../../core/glob.ts'
-import { parseEpicId, parseReviewDetail } from '../../core/parse.ts'
+import { fileList, matchesAny } from '../../core/glob.ts'
+import { parseEpicId, parseReviewDetail, parseTasks } from '../../core/parse.ts'
 import { publishPlan, renderReview } from '../../core/review.ts'
 import { featureFor, fail, git, isResult } from '../command.ts'
 import type { Command } from '../command.ts'
@@ -24,8 +24,14 @@ export const command: Command = {
       const c = ctx.capabilities()
       const caps = loadCapabilities(c.yml, c.md)
       const gen = caps ? generatedPaths(caps) : []
-      // Task files left uncommitted: tracked files with changes that are not generated.
-      const changed = st.out.split('\n').filter((l) => /^( M|M |MM|A |AM| D|D )/.test(l)).map((l) => l.slice(3)).filter((p) => !p.startsWith('specs/') && !matchesAny(p, gen))
+      // Task files left uncommitted: changed tracked files inside some task's `files:`, not generated.
+      // Any other change is the user's and goes to `other`.
+      const taskGlobs = feature.tasks ? parseTasks(feature.tasks).flatMap((t) => fileList(t.files)) : []
+      const changed = st.out
+        .split('\n')
+        .filter((l) => /^( M|M |MM|A |AM| D|D )/.test(l))
+        .map((l) => l.slice(3))
+        .filter((p) => !p.startsWith('specs/') && !matchesAny(p, gen) && matchesAny(p, taskGlobs))
       publish = publishPlan({ slug: feature.slug, epic: feature.tasks ? parseEpicId(feature.tasks) : '', spec: feature.spec, plan: feature.plan, porcelain: st.out, changedByTasks: changed, detail })
     }
     return { ok: true, data: { ...detail, publish }, text: renderReview(detail, publish) }

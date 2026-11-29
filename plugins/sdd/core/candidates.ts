@@ -42,9 +42,19 @@ export function enabledPlugins(...settings: (string | null)[]): Map<string, bool
 export function frontmatter(text: string): { name: string; description: string } | null {
   const m = text.match(/^---\n([\s\S]*?)\n---/)
   if (!m) return null
+  const lines = m[1].split('\n')
   const field = (k: string) => {
-    const line = m[1].match(new RegExp('^' + k + ':\\s*(.*)$', 'm'))?.[1]?.trim() ?? ''
-    return line.replace(/^["']|["']$/g, '').replace(/^[>|]-?\s*$/, '')
+    const at = lines.findIndex((l) => new RegExp('^' + k + ':').test(l))
+    if (at < 0) return ''
+    const value = lines[at].slice(k.length + 1).trim()
+    if (value !== '' && !/^[>|][-+]?$/.test(value)) return value.replace(/^["']|["']$/g, '')
+    // A block scalar (`>`, `|`) or a value on the next lines: the indented lines that follow.
+    const body: string[] = []
+    for (const l of lines.slice(at + 1)) {
+      if (!/^\s+\S/.test(l)) break
+      body.push(l.trim())
+    }
+    return body.join(' ')
   }
   const name = field('name')
   return name ? { name, description: field('description') } : null
