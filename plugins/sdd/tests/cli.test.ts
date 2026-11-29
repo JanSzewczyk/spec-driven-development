@@ -28,7 +28,18 @@ import { command as epicSuggest } from '../cli/commands/epic-suggest.ts'
 import { command as capabilitiesCandidates } from '../cli/commands/capabilities-candidates.ts'
 import { command as doctorCheck } from '../cli/commands/doctor-check.ts'
 
+import { command as docStatus } from '../cli/commands/doc-status.ts'
+import { command as taskGraph } from '../cli/commands/task-graph.ts'
+import { command as specNew } from '../cli/commands/spec-new.ts'
+import { command as specAcTick } from '../cli/commands/spec-ac-tick.ts'
+import { command as reviewAccept } from '../cli/commands/review-accept.ts'
+import { command as constitutionAddRule } from '../cli/commands/constitution-add-rule.ts'
+import { command as configMigrate } from '../cli/commands/config-migrate.ts'
+import { command as initSettings } from '../cli/commands/init-settings.ts'
+import { command as initWorkflow } from '../cli/commands/init-workflow.ts'
+
 const READ = [context, featureDiff, taskBrief, taskCheck, taskCheckBranch, taskPrs, taskNewId, specAcNext, reviewShow, constitutionShow, epicSuggest, capabilitiesCandidates, doctorCheck]
+const EDIT = [docStatus, taskGraph, specNew, specAcTick, reviewAccept, constitutionAddRule, configMigrate, initSettings, initWorkflow]
 
 const SPEC = `# Feature: User login
 **Branch:** feat/user-login
@@ -242,7 +253,8 @@ test('config set refuses what the doctor would flag, lists and init-owned keys',
   const project = setConfigValue(CAPS, 'implementation.projects.mobile', 'in-session')
   expect(!project.ok && project.error).toContain('not a listed project')
   expect(setConfigValue(CAPS, 'projects', 'x').ok).toBe(false)
-  expect(setConfigValue(CAPS, 'review.checks', 'agent:qa').ok).toBe(false)
+  const list = setConfigValue(CAPS, 'review.checks', 'agent:qa')
+  expect(!list.ok && list.error).toContain('--add')
   expect(setConfigValue(CAPS, 'review.tests.deep', 'x').ok).toBe(false)
 })
 
@@ -261,12 +273,15 @@ test('parseArgs reads positional arguments and flags', () => {
 })
 
 test('every command follows the contract and shows in help', () => {
-  const commands = [configGet, configSet, taskNext, taskShow, taskStatus, ...READ]
+  const commands = [configGet, configSet, taskNext, taskShow, taskStatus, ...READ, ...EDIT]
   expect(commands.map((c) => `${c.group} ${c.action}`)).toEqual([
     'config get', 'config set', 'task next', 'task show', 'task status',
     'context *', 'feature diff', 'task brief', 'task check', 'task check-branch', 'task prs', 'task new-id',
     'spec ac-next', 'review show', 'constitution show', 'epic suggest', 'capabilities candidates', 'doctor check',
+    'doc status', 'task graph', 'spec new', 'spec ac-tick', 'review accept', 'constitution add-rule', 'config migrate', 'init settings', 'init workflow',
   ])
+  for (const c of READ) expect(c.readOnly).toBe(true)
+  for (const c of EDIT) expect(c.readOnly).toBe(false)
   for (const c of commands) {
     expect(typeof c.run).toBe('function')
     expect(c.summary.length > 0).toBe(true)

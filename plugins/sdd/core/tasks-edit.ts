@@ -90,17 +90,32 @@ export type StatusResult =
   | { ok: true; tasks: string; spec: string | null; plan: string | null; from: string; to: string }
   | { ok: false; error: string }
 
-// What `/sdd:implement` writes when a task moves: the task's status (only forward), its `branch:` /
-// `pr:` while it runs in a worktree (removed at `review`), and `in-progress` on spec.md and plan.md
-// when the first task starts. Moving backwards is `/sdd:review`'s and `/sdd:tasks`' job, not this one's.
-export function applyTaskStatus(input: StatusInput, rawId: string, to: string, opts: { branch?: string; pr?: string } = {}): StatusResult {
+// `**Status:**` of spec.md or plan.md, only forward.
+export function applyDocStatus(text: string, kind: 'spec' | 'plan', to: string): { ok: true; text: string; from: string } | { ok: false; error: string } {
+  const order = kind === 'spec' ? SPEC_STATUSES : PLAN_STATUSES
+  if (!order.includes(to)) return { ok: false, error: `"${to}" is not a ${kind} status (${order.join(' | ')})` }
+  const from = kind === 'spec' ? parseSpec(text).status : parsePlanStatus(text)
+  if (order.includes(from) && later(order, to, from)) return { ok: false, error: `${kind}.md is ${from}; a status moves only forward (${order.join(' → ')})` }
+  if (!/^\*\*Status:\*\*/m.test(text)) return { ok: false, error: `${kind}.md has no **Status:** line` }
+  return { ok: true, text: setDocStatus(text, to), from }
+}
+
+// What `/sdd:implement` and `/sdd:review` write when a task moves: the task's status (only forward),
+// its `branch:` / `pr:` while it runs in a worktree (removed at `review`), `in-progress` on spec.md and
+// plan.md when the first task starts, and `done` on both when the last task is done. `reopen` allows
+// the two moves back: `/sdd:review` sets a task with unmet AC to `in-progress`, a `/sdd:tasks` re-run
+// sets a started task to `draft`.
+export function applyTaskStatus(input: StatusInput, rawId: string, to: string, opts: { branch?: string; pr?: string; reopen?: boolean } = {}): StatusResult {
   const id = taskIdOf(rawId)
   if (!id) return { ok: false, error: `"${rawId}" is not a task id (T<n> or <EPIC>-T<n>)` }
   if (!TASK_STATUSES.includes(to)) return { ok: false, error: `"${to}" is not a task status (${TASK_STATUSES.join(' | ')})` }
   const task = parseTasks(input.tasks).find((t) => t.id === id)
   if (!task) return { ok: false, error: `task ${id} is not in tasks.md` }
   const from = TASK_STATUSES.includes(task.status) ? task.status : 'draft'
-  if (later(TASK_STATUSES, to, from)) return { ok: false, error: `${id} is ${from}; a status moves only forward (${TASK_STATUSES.join(' → ')})` }
+  if (opts.reopen) {
+    if (to !== 'draft' && to !== 'in-progress') return { ok: false, error: '--reopen moves a task back to in-progress (unmet AC) or draft (tasks re-run)' }
+    if (to === 'in-progress' && from !== 'review' && from !== 'done') return { ok: false, error: `${id} is ${from}; --reopen to in-progress is for a review or done task` }
+  } else if (later(TASK_STATUSES, to, from)) return { ok: false, error: `${id} is ${from}; a status moves only forward (${TASK_STATUSES.join(' → ')}); --reopen for the two moves back` }
   if ((opts.branch || opts.pr) && to !== 'in-progress') return { ok: false, error: '--branch and --pr go with in-progress' }
 
   let tasks = setTaskField(input.tasks, id, 'status', to)
@@ -109,9 +124,10 @@ export function applyTaskStatus(input: StatusInput, rawId: string, to: string, o
   if (to === 'review' || to === 'done') tasks = removeTaskField(removeTaskField(tasks, id, 'branch'), id, 'pr')
 
   let { spec, plan } = input
-  if (to === 'in-progress') {
-    if (spec !== null && later(SPEC_STATUSES, parseSpec(spec).status, 'in-progress')) spec = setDocStatus(spec, 'in-progress')
-    if (plan !== null && later(PLAN_STATUSES, parsePlanStatus(plan), 'in-progress')) plan = setDocStatus(plan, 'in-progress')
+  const docs = to === 'in-progress' && !opts.reopen ? 'in-progress' : to === 'done' && parseTasks(tasks).every((t) => t.status === 'done') ? 'done' : null
+  if (docs) {
+    if (spec !== null && later(SPEC_STATUSES, parseSpec(spec).status, docs)) spec = setDocStatus(spec, docs)
+    if (plan !== null && later(PLAN_STATUSES, parsePlanStatus(plan), docs)) plan = setDocStatus(plan, docs)
   }
   return { ok: true, tasks, spec, plan, from, to }
 }

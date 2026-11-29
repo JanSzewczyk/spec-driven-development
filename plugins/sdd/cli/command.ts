@@ -55,6 +55,15 @@ export function featureFor(ctx: Ctx, flags: Flags): FeatureFiles | Result {
 }
 export const isResult = (v: unknown): v is Result => typeof v === 'object' && v !== null && 'ok' in v
 
+// `version` of the sdd plugin.json; null when unreadable.
+export function pluginVersion(ctx: Ctx): string | null {
+  try {
+    return JSON.parse(ctx.readAbs(ctx.pluginRoot + '/.claude-plugin/plugin.json') ?? '').version ?? null
+  } catch {
+    return null
+  }
+}
+
 // The output of a git or gh call, or the error that says why it failed.
 export function git(ctx: Ctx, argv: string[], cwd?: string): { ok: true; out: string } | { ok: false; error: string } {
   const r = ctx.run(argv, cwd)
