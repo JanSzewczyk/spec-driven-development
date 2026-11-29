@@ -34,8 +34,14 @@ export function numberedSection(text: string, n: number): Section | null {
 }
 
 // Body text without HTML comments and with no runs of blank lines.
+// Trailing `---` rules are dropped line by line (a regex over the whole tail can backtrack exponentially).
 export function tidy(body: string): string {
-  return stripComments(body).replace(/(\n\s*---\s*)+$/, '').replace(/\n{3,}/g, '\n\n').trim()
+  const lines = stripComments(body).trimEnd().split('\n')
+  while (lines.length > 1 && lines[lines.length - 1].trim() === '---') {
+    lines.pop()
+    while (lines.length > 1 && lines[lines.length - 1].trim() === '') lines.pop()
+  }
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 // Bullets of a body that are not template placeholders (`?`, `...`, `<role>`).
