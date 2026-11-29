@@ -6,8 +6,9 @@ import { renderScalar, setYamlScalar } from '../core/yaml-edit.ts'
 import { configValues, setConfigValue } from '../core/config-edit.ts'
 import { parseCapabilities } from '../core/capabilities.ts'
 import { parseSpec, parsePlanStatus, parseTasks } from '../core/parse.ts'
-import { help, parseArgs } from '../cli/args.ts'
-import type { Ctx } from '../cli/command.ts'
+import { help, parseArgs, render } from '../cli/args.ts'
+import { git } from '../cli/command.ts'
+import { fakeCtx } from './fake-ctx.ts'
 import { command as configGet } from '../cli/commands/config-get.ts'
 import { command as configSet } from '../cli/commands/config-set.ts'
 import { command as taskNext } from '../cli/commands/task-next.ts'
@@ -255,23 +256,19 @@ test('every command follows the contract and shows in help', () => {
   for (const c of commands) expect(text).toContain(`sdd ${c.group} ${c.action}`)
 })
 
-// An in-memory repository for the commands.
-function fakeCtx(files: Record<string, string>, branch = 'feat/user-login'): Ctx {
-  const ctx: Ctx = {
-    root: '/repo',
-    changed: [],
-    read: (rel) => files[rel] ?? null,
-    write(rel, text) {
-      files[rel] = text
-      if (!ctx.changed.includes(rel)) ctx.changed.push(rel)
-    },
-    branch: () => branch,
-    capabilities: () => ({ yml: files['specs/capabilities.yml'] ?? null, md: files['specs/capabilities.md'] ?? null }),
-    features: () => [{ slug: 'user-login', spec: files['specs/user-login/spec.md'] ?? null, plan: files['specs/user-login/plan.md'] ?? null, tasks: files['specs/user-login/tasks.md'] ?? null, review: null }],
-    feature: () => (branch === 'feat/user-login' ? ctx.features()[0] : null),
-  }
-  return ctx
-}
+test('render prints Markdown unless --json, and JSON for errors', () => {
+  expect(render({ ok: true, data: { a: 1 }, text: '# T\n' }, [], false)).toEqual({ code: 0, out: '# T' })
+  expect(render({ ok: true, data: { a: 1 }, text: '# T' }, ['x.md'], true)).toEqual({ code: 0, out: '{"a":1,"changed":["x.md"]}' })
+  expect(render({ ok: true, data: { a: 1 }, text: '# T' }, ['x.md'], false).out).toBe('# T\n\nChanged: x.md')
+  expect(render({ ok: false, code: 2, error: 'no' }, [], false)).toEqual({ code: 2, out: '{"error":"no"}' })
+})
+
+test('git() reports a failed or missing command with its output', () => {
+  const ctx = fakeCtx({}, 'main', { 'git status --porcelain': { stdout: ' M a\n' }, 'git rev-parse x': { exitCode: 128, stderr: 'bad ref' } })
+  expect(git(ctx, ['git', 'status', '--porcelain'])).toEqual({ ok: true, out: ' M a\n' })
+  expect(git(ctx, ['git', 'rev-parse', 'x'])).toEqual({ ok: false, error: 'git rev-parse x: bad ref' })
+})
+
 const repo = () => ({ 'specs/capabilities.yml': CAPS, 'specs/user-login/spec.md': SPEC, 'specs/user-login/plan.md': PLAN, 'specs/user-login/tasks.md': TASKS })
 
 test('task status writes tasks, spec and plan and reports them', () => {

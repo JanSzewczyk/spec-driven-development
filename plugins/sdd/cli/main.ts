@@ -5,7 +5,7 @@ import { readdirSync, realpathSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { Context } from './context.ts'
 import type { Command, Result } from './command.ts'
-import { help, parseArgs } from './args.ts'
+import { help, parseArgs, render } from './args.ts'
 
 export async function loadCommands(): Promise<Command[]> {
   const dir = new URL('./commands/', import.meta.url)
@@ -30,12 +30,11 @@ export async function main(argv: string[], cwd: string): Promise<{ code: number;
   const ctx = new Context(cwd)
   let r: Result
   try {
-    r = cmd.run(ctx, args, flags)
+    r = await cmd.run(ctx, args, flags)
   } catch (error) {
     r = { ok: false, code: 2, error: String((error as Error).message ?? error) }
   }
-  if (r.ok) return { code: 0, out: JSON.stringify(ctx.changed.length ? { ...r.data, changed: ctx.changed } : r.data) }
-  return { code: r.code, out: JSON.stringify({ error: r.error, ...(r.data ?? {}) }) }
+  return render(r, ctx.changed, flags.json === true)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
