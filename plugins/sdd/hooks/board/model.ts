@@ -307,6 +307,13 @@ export function specBranch(branch: string): string {
   return taskBranchBase(branch) ?? branch
 }
 
+// The spec this checkout belongs to: the one whose **Branch:** is this branch, or the spec branch of
+// this task branch. Its session does not start another spec.
+export function branchSpec(list: Feature[], branch: string): Feature | null {
+  const base = specBranch(branch)
+  return list.find((f) => !!f.spec.branch && f.spec.branch === base) ?? null
+}
+
 export function ago(ms: number, now: number): string {
   if (!ms) return ''
   return elapsed(now - ms)

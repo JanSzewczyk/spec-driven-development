@@ -1,6 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 import { parseEpicId, parsePlan, parseReview, parseReviewDetail, parseSpec, parseTasks } from '../core/parse.ts'
-import { blockedBy, clock, currentSlug, derive, freshness, gate, implFlow, isReviewAgent, reviewView, sessionOf, taskLook, taskWaves, warnings } from '../hooks/board/model.ts'
+import { blockedBy, branchSpec, clock, currentSlug, derive, freshness, gate, implFlow, isReviewAgent, reviewView, sessionOf, taskLook, taskWaves, warnings } from '../hooks/board/model.ts'
 import { hasTaskTrailer, mergeState, prList, prNumber, prStates, taskBranchBase, taskOfBranch, taskPrs, worktreeOf } from '../core/merges.ts'
 import { emptyLive, isActive, lanesOf, onCommand, onReport, onSpawn, onTool, onTurnComplete, onTurnStart, toolDetail } from '../hooks/board/live.ts'
 import { stripesSvg } from '../hooks/board/svg.ts'
@@ -727,6 +727,55 @@ test('on a branch without a spec, finished features are not current: offer a new
   await ui.unmount()
 })
 
+test('a spec branch offers no new spec, also once its feature is done', async ($, on) => {
+  const filled = stubProject($, on, true, { files: DONE })
+  await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect(await ui.find({ type: 'Text', text: 'Feature done · review ready' })).toBeDefined()
+    expect(await ui.find({ key: 'fill-empty' })).toBeUndefined()
+    await ui.press({ key: 'tab-all' })
+    expect(await ui.find({ key: 'new-spec' })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: 'New spec is offered on a branch with no spec.' })).toBeDefined()
+    await ui.press({ key: 'tab-current' })
+    await ui.unmount()
+  }
+  expect(filled).toEqual([])
+})
+
+test('branchSpec finds the spec of a spec branch or of its task branch', () => {
+  const login = feature({ slug: 'user-login' })
+  const other = feature({ slug: 'other', spec: { ...parseSpec(SPEC), branch: 'feat/other' } })
+  expect(branchSpec([login, other], 'feat/user-login')?.slug).toBe('user-login')
+  expect(branchSpec([login, other], 'feat/user-login--ULOG-T2')?.slug).toBe('user-login')
+  expect(branchSpec([login, other], 'feat/other')?.slug).toBe('other')
+  expect(branchSpec([login, other], 'main')).toBeNull()
+  expect(branchSpec([login, other], 'feat/unrelated')).toBeNull()
+  expect(branchSpec([feature({ spec: { ...parseSpec(SPEC), branch: '' } })], '')).toBeNull()
+})
+
+test('no new spec on a spec or task branch, whatever spec is shown and whatever the filter', () => {
+  const mk = (type: string) => (props: any) => ({ type, props })
+  const el = { Box: mk('Box'), Text: mk('Text'), Button: mk('Button'), Svg: mk('Svg'), Select: mk('Select'), Client: mk('Client') }
+  const keys = (n: any): string[] => (n && typeof n === 'object' ? [n.props?.key, ...(n.props?.children ?? []).flatMap(keys)].filter(Boolean) : [])
+  const tasks = parseTasks(TASKS).map((t) => ({ ...t, status: 'done' }))
+  const login = feature({ slug: 'user-login', tasks, review: 'READY' })
+  const other = feature({ slug: 'other', spec: { ...parseSpec(SPEC), branch: 'feat/other' }, tasks, review: 'READY' })
+  const noop = () => {}
+  const base: any = { surface: 'desktop', cols: 48, features: [login, other], running: null, hasSpecs: true, now: 2000, live: emptyLive(), lanes: [], open: [], actions: { tab: noop, fill: noop, run: noop, pin: noop, doc: noop, filter: noop, config: noop, toggle: noop } }
+  for (const branch of ['feat/user-login', 'feat/user-login--ULOG-T2']) {
+    // The pinned spec is another feature: this checkout still belongs to user-login.
+    for (const current of [login, other]) {
+      const session = sessionOf(current, branch)
+      expect(keys(renderPane(el, { ...base, branch, current, session, tab: 'current', filter: 'all' }))).not.toContain('fill-empty')
+      for (const filter of ['all', 'active', 'done']) expect(keys(renderPane(el, { ...base, branch, current, session, tab: 'all', filter }))).not.toContain('new-spec')
+    }
+  }
+  // On main the same board offers it.
+  expect(keys(renderPane(el, { ...base, branch: 'main', current: login, session: { kind: 'none' }, tab: 'current', filter: 'all' }))).toContain('fill-empty')
+  expect(keys(renderPane(el, { ...base, branch: 'main', current: null, session: { kind: 'none' }, tab: 'all', filter: 'all' }))).toContain('new-spec')
+})
+
 test('documents open in their own pane', async ($, on) => {
   stubProject($, on, true)
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
@@ -738,7 +787,7 @@ test('documents open in their own pane', async ($, on) => {
   await ui.unmount()
 })
 
-test('New spec sits in the All tab, offered only on a session with no feature in progress', async ($, on) => {
+test('New spec sits in the All tab, offered only on a branch with no spec', async ($, on) => {
   const filled = stubProject($, on, true, { branch: 'main' })
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
   for (const surface of ['terminal', 'desktop'] as const) {
