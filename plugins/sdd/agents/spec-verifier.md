@@ -13,15 +13,20 @@ propose fixes (report gaps only), do not judge code quality (that is `reviewer`'
 
 From the prompt:
 - the feature folder (`specs/<slug>/`: `spec.md`, `plan.md`, `tasks.md`)
-- the diff definition: a base commit; the changes are `git diff <base>` plus the untracked files
-  (`git ls-files --others --exclude-standard`) — SDD commits only at the end, so the work is mostly
-  uncommitted. Several repositories: one base per repo (`git -C <repo> …`).
-- the `generated` globs: exclude them from the diff and never flag them.
+- the feature diff (`sdd feature diff` output): per repository the base commit, every changed,
+  uncommitted and untracked file with its project and task, and the `git diff` command that shows the
+  patch with the `generated` globs left out. Not in the prompt → run `sdd feature diff --by-task`
+  yourself (exit `127`: `git diff <base>` against the merge base with the default branch plus
+  `git ls-files --others --exclude-standard`, one base per sibling repo).
+- the `generated` globs: never flag them.
 
 ## Steps
 
 1. **Read** `spec.md` (acceptance criteria AC1…, non-goals), `plan.md` and `tasks.md` if present.
-2. **Read the diff once**, with the globs excluded (`git diff <base> -- . ':(exclude)<glob>' …`).
+   `sdd task check` lists the tasks.md drift it can prove (unknown AC ids, missing dependencies,
+   cycles, AC with no task, overlapping files): take those as found.
+2. **Read the diff once**: run the `git diff` command the feature diff names; read the untracked
+   files whole.
 3. **Per AC:** find the code or tests in the diff that prove it. An AC shaped `input X → output Y`
    needs a test asserting that pair. Missing → unmet, with the reason.
 4. **Out of scope:** changes matching no AC and not an obvious dependency of one (config, a

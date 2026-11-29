@@ -11,81 +11,83 @@ The **Review** phase of SDD: the only verification gate. It judges the implement
 acceptance criteria and the project's rules, writes `review.md` with a READY / NOT READY verdict,
 and — on READY — commits what is left and opens the PR. It never implements anything.
 
+`sdd` is the SDD CLI (`sdd help`). Exit `2` → act on its `error`. Exit `127` (no Node.js 22.18+) →
+read [manual.md](${CLAUDE_PLUGIN_ROOT}/references/manual.md) once and do every `sdd` step by hand.
+
 ## The feature diff
 
-Compute it as in [feature-diff.md](${CLAUDE_PLUGIN_ROOT}/references/feature-diff.md): the commits
-`/sdd:implement` made per task, uncommitted changes and untracked files against the merge base, generated globs excluded, one diff
-per sibling repository on the feature branch. Every step and every agent uses that definition.
+`sdd feature diff --by-project` prints it: per repository (the spec repo, and each sibling repository
+on the feature branch) the merge base, the changed, uncommitted and untracked files with their project
+and task, the generated globs left out, and the `git diff` command that shows the patch. Every step
+and every agent uses that definition; agents may run `sdd feature diff` themselves.
 
 ## Steps
 
 ### 1. Pre-flight and configuration
 
-- Branch ≠ default branch. The feature is the `specs/*/spec.md` whose `**Branch:**` equals the
-  current branch (`specs/<current>/`). A task with `branch:` or `pr:` → run
-  [Reconcile isolated tasks](${CLAUDE_PLUGIN_ROOT}/references/status-lifecycle.md#reconcile-isolated-tasks)
-  first; a PR still open → STOP: "Waiting for merge: <PR list>". Then every task in its `tasks.md`
-  is `review` or `done`.
-- Read `projects`, `review` and `actions` from `specs/capabilities.yml` (keys and defaults:
-  [capabilities.md](${CLAUDE_PLUGIN_ROOT}/references/capabilities.md); an unknown key such as the old
-  `ui:` is ignored). Only the old `specs/capabilities.md` exists → STOP: "Run `/sdd:doctor init` to migrate it."
+- Branch ≠ default branch. Run `sdd context review`: the feature, its acceptance criteria, `projects`,
+  the `review` and `actions` configuration and the §2 commands. **STOP:** → stop with it (also when a
+  task is not `review|done`); a feature list → show it and ask which one.
+- **First** names tasks with `branch:` or `pr:` → `sdd task reconcile --apply` first; a PR still
+  open → STOP: "Waiting for merge: <PR list>". Then `sdd context review` again.
 
 ### 2. Verify — in parallel
 
 Start everything that does not depend on another result **in one message** and wait for all of it:
 
-- **Tests** (`tests: run`): for each project the diff touches, its `coverage` command from
-  `specs/constitution.md` §2 (else `test`); independent projects together. Keep the result per
-  project — counts, coverage, failing test names. `tests: skip` → "skipped".
-- **`spec-verifier`** (Agent tool): the feature folder, the diff definition, the generated globs.
-  Returns the JSON with AC status, non-goal violations, out-of-scope, drift and per-task status.
+- **Tests** (`tests: run`): for each project the diff touches, its `coverage` command from §2 (else
+  `test`); independent projects together. Keep the result per project — counts, coverage, failing
+  test names. `tests: skip` → "skipped".
+- **`spec-verifier`** (Agent tool): the feature folder, the `sdd feature diff` output, the generated
+  globs. Returns the JSON with AC status, non-goal violations, out-of-scope, drift and per-task status.
 - **Extra checks and audit agents** from `review` that are `agent:<name>` — `review.checks` entries
   (e.g. a QA agent that runs the app and tests the functionality against the acceptance criteria)
   and `agent:` audit values (`review.default`, `review.projects`) for the touched projects. Brief each with the spec's AC, the touched
-  projects, how to start the app (`dev` in constitution §2) and the diff definition. A check returns
+  projects, how to start the app (`dev` in §2) and the diff. A check returns
   `PASS | FAIL | SKIPPED` with findings. `skill:` entries are not run here: pass them to the reviewer.
 
 ### 3. Reviewer
 
-Invoke `reviewer` (Agent tool) once with: the feature folder and `review.md` path, the diff definition
-and changed files per project (kind, stack), every result from step 2, and the skill audits to run
-(`skill:` values from `review`, or `auto`), and the `## Accepted` list of the previous `review.md`
-if there is one. It checks the constitution's rules, runs the skill audits, writes `review.md` and
-returns `{verdict, blockers, warnings}`; each blocker says whether the user may accept it.
+Invoke `reviewer` (Agent tool) once with: the feature folder and `review.md` path, the
+`sdd feature diff --by-project` output (changed files per project, with kind and stack from
+`projects`), every result from step 2, and the skill audits to run (`skill:` values from `review`, or
+`auto`), and the `## Accepted` list of the previous `review.md` (`sdd review show`) if there is one.
+It checks the constitution's rules, runs the skill audits, writes `review.md` and returns
+`{verdict, blockers, warnings}`; each blocker says whether the user may accept it.
 
-**Accepting blockers.** NOT_READY and every blocker `acceptable` (an out-of-scope change, a
-constitution rule, a non-critical audit finding) → ask once with
-`AskUserQuestion`, listing them: "Fix them" (Recommended) / "Accept all and continue". Accepted →
-move each from `## Blockers` to `## Accepted` in `review.md` with the user's reason, set its verdict to READY and go
-on as READY. Failing tests, unmet AC, non-goal violations, failed checks and critical
-security/accessibility findings are never acceptable.
+**Accepting blockers.** `sdd review show` numbers the blockers. NOT READY and every blocker
+`acceptable` (an out-of-scope change, a constitution rule, a non-critical audit finding) → ask once
+with `AskUserQuestion`, listing them: "Fix them" (Recommended) / "Accept all and continue". Accepted →
+`sdd review accept --all --reason "<the user's reason>"` (moves them to `## Accepted`, sets READY) and
+go on as READY. Failing tests, unmet AC, non-goal violations, failed checks and critical
+security/accessibility findings are never acceptable; the command refuses must-fix blockers.
 
 ### 4. Record the outcome
 
 From the `spec-verifier` result, whatever the verdict:
-- `spec.md`: tick `- [x]` the met acceptance criteria and untick the unmet ones.
-- `tasks.md`: a task with unmet AC goes back to `in-progress`; complete tasks stay `review`.
+- `sdd spec ac-tick <met ids> --untick <unmet ids>`.
+- A task with unmet AC goes back: `sdd task status <ids> in-progress --reopen`; complete tasks stay `review`.
 
 ### 5. READY → publish
 
-Set the complete tasks to `done` and `**Status:**` in `spec.md` and `plan.md` to `done` (so the
-commit carries it; see [status-lifecycle.md](${CLAUDE_PLUGIN_ROOT}/references/status-lifecycle.md)). Then, per `publish:`:
+`sdd task status <complete ids> done` (the last one also sets spec and plan to `done`, so the commit
+carries it). Then `sdd review show`: it adds the files to stage (uncommitted `specs/<slug>/`,
+`review.md` and task files `/sdd:implement` did not commit), the files that are not the feature's, the
+commit and PR titles and the PR body. Per `publish:`:
 
 - `off` → stop; report the verdict and `review.md`.
 - `ask` (default) → show the commit title (when something is left to commit), the PR title and the
-  exact list of files you will stage (what is still uncommitted: `specs/<slug>/` with the statuses,
-  `review.md`, and any task files `/sdd:implement` did not commit), via `AskUserQuestion`
-  ("Commit and open PR" (Recommended), "Commit only", "Stop here"). Never stage anything else —
-  never `git add -A` (it sweeps in untracked files such as `.env*`).
+  exact list of files to stage, via `AskUserQuestion` ("Commit and open PR" (Recommended),
+  "Commit only", "Stop here"). Never stage anything else — never `git add -A` (it sweeps in untracked
+  files such as `.env*`).
 
 Commit what is left with `actions.commit` and open the PR with `actions.pr`
-(`skill:` / `agent:` / `command:`). Unset → do it yourself: `git add -- <confirmed files>`, a
-Conventional Commits message (`<type>(<slug>): <Summary of spec.md>`, trailer `Epic: <EPIC>`; nothing
-left → no commit), `gh pr create` with a body
-holding the summary, the changes from `plan.md`, the test results and a link to `spec.md`.
+(`skill:` / `agent:` / `command:`). Unset → do it yourself: `git add -- <confirmed files>`,
+`git commit` with the title and the trailer `Epic: <EPIC>` (nothing left → no commit), `gh pr create`
+with the body from `sdd review show`. After `actions.commit` → `sdd git trailer Epic`.
 
-**Several repositories:** confirm once for all, then publish per touched repo as in
-[sibling-repos.md](${CLAUDE_PLUGIN_ROOT}/references/sibling-repos.md).
+**Several repositories:** confirm once for all, then commit and open a PR in every touched repo (the
+spec repo's PR also carries `specs/<slug>/`) and add a "Related PRs" list to every PR body.
 
 ### 6. NOT READY
 

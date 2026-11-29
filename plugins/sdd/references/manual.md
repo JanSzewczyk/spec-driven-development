@@ -1,0 +1,175 @@
+# By hand: what each `sdd` command does
+
+Read this only when `sdd` exits `127` (no Node.js 22.18+). Every skill step that names an `sdd`
+command is done as written here instead. Same rules, same results.
+
+## `sdd context <skill> [<argument>]`
+
+- **Feature:** the `specs/*/spec.md` whose `**Branch:**` equals `git branch --show-current`, or the one
+  `<argument>` names (a slug or a path under `specs/<slug>/`). None → list the specs with their
+  branches and ask which one; never guess by modification time.
+- **Stops:** only `specs/capabilities.md` exists → "Run `/sdd:doctor init` to migrate
+  specs/capabilities.md." `capabilities.yml` does not parse → name the line. `spec` without
+  `specs/template.md`, `constitution`/`capabilities` without their file, `retro` without `review.md`
+  or the constitution, `tasks` without `plan.md` → "Run `/sdd:doctor init` first" (or the missing
+  step). `review` while a task is not `review|done` → name them.
+- **Configuration:** values from `specs/capabilities.yml`; defaults in
+  [capabilities.md](capabilities.md). The flow of a task: `implementation.projects.<project>`, else
+  `implementation.default`, else `in-session`.
+- **Commands:** the constitution §2 table, one row per project.
+- **Load:** `implement` with `isolation: worktree:` → `skills/implement/references/worktree.md`, and
+  `worktree-all.md` with more than one task; `doctor init` → `skills/doctor/references/init.md`;
+  `capabilities` → `references/capabilities.md`.
+
+## `sdd task next [<id>|all]`
+
+The open tasks (not `review|done`) of `tasks.md` in dependency order; a task is ready when every
+`depends_on` is `review|done`. One task id whose dependencies are not done → STOP and name them. A task
+named explicitly runs even when it is `review`. No `**Epic:**` → "Run `/sdd:tasks` (or `/sdd:doctor
+init`) to assign an epic id."
+
+## Statuses: `sdd task status`, `sdd doc status`
+
+| File | Status |
+|---|---|
+| `spec.md` `**Status:**` | `draft` → `clarified` → `planned` → `in-progress` → `done` |
+| `plan.md` `**Status:**` | `draft` → `tasks-ready` → `in-progress` → `done` |
+| task `status:` | `draft` → `in-progress` → `review` → `done` |
+
+Only forward, never over a later status (a later one stays). The first task to `in-progress` also
+moves spec and plan to `in-progress`; the last task to `done` moves both to `done`. `in-progress` with
+a worktree adds `branch: <spec-branch>--<EPIC>-T<n>` (and `pr: <url>` under `merge: pr`) after
+`status:`; `review` and `done` remove both lines. Two moves go back (`--reopen`): `/sdd:review` sets a
+task with unmet AC to `in-progress`; a `/sdd:tasks` re-run sets a started task to `draft`.
+
+## `sdd task reconcile [--apply]`
+
+For every task not `review|done` that has `branch:` or `pr:`:
+- `pr:` → `gh pr view <pr> --json state`. `MERGED` → merged. `CLOSED` → report; it stays
+  `in-progress`. `OPEN` → waiting.
+- only `branch:` → merged when `git merge-base --is-ancestor <branch> <spec-branch>` succeeds **and**
+  `git log -1 --format=%B <branch>` has `Task: <EPIC>-T<n>`. A branch with no task commit yet is an
+  ancestor too and is not merged.
+
+`--apply` (on the SDD branch): a merged PR → `git pull --ff-only`; every merged task → status
+`review`; remove its worktree (`git worktree remove <path>`) and branch (`git branch -d`, `-D` after a
+merged PR). Report the moved tasks in one line. It checks once and never waits.
+
+## `sdd task land <id>` (`merge: auto`)
+
+`git -C <worktree> rebase <spec-branch>`, then on the SDD branch `git merge --ff-only <branch>`. A
+conflict → `git rebase --abort`, leave the task `in-progress` with its `branch:`. Then status
+`review`, `git worktree remove <path>`, `git branch -d <branch>`.
+
+## `sdd task check-branch <id>`
+
+The branch contains the SDD branch (`git merge-base --is-ancestor <spec-branch> <branch>`), every
+commit of `<spec-branch>..<branch>` has `Task: <EPIC>-T<n>`, `git diff --name-only
+<spec-branch>...<branch>` stays inside the task's `files:` and touches nothing under `specs/`.
+
+## `sdd task brief <id> [--worktree]`
+
+Inline: the task (scope, files, notes), its `project` with path and stack (`repo: true` → the
+sibling repo); the text of the spec ACs it lists, the spec's Summary, edge cases and non-goals; the
+plan sections named in `plan:` plus *Testing*; the project's `test`, `coverage`, `typecheck`, `lint`
+from constitution §2 and the §5 rules. Done means: every listed AC is met and has a test, the checks
+pass, only the task's files changed; return the changed files, the test result and any unmet AC;
+never edit `specs/`. `--worktree` adds first: `HEAD` is not `<branch>` → `git switch -C <branch>
+<spec-branch>`; work only there; `git merge-base --is-ancestor <spec-branch> HEAD` must hold; every
+commit has `Task: <EPIC>-T<n>`; `merge: pr` → push and `gh pr create --base <spec-branch>` titled
+`<EPIC>-T<n>: <title>`, return the URL; `merge: auto` → do not push.
+
+## `sdd task check`
+
+Fix before committing: an AC with no task, a task with no AC, an `acceptance` id not in the spec, a
+`depends_on` on a missing task, a cycle, two independent tasks with overlapping `files`.
+
+## `sdd task graph`
+
+`## Flow` (above the tasks): a Mermaid `flowchart LR`, one node per task `T<n>["T<n> <title, ≤5
+words>"]`, one edge `A --> B` per `depends_on` (B depends on A), unlinked tasks as bare nodes.
+Last line: `Order: T1 → T2 ∥ T3 → T4` (each wave holds the tasks whose dependencies are in earlier
+waves). Rewrite both on every run.
+
+## `sdd task new-id`, `sdd spec ac-next`
+
+A new task takes the number after the highest `T<n>`. A new AC takes the number after the highest
+`AC<n>` ever used in `spec.md` (also in `git log -p -- spec.md`); template placeholder lines do not count.
+
+## `sdd epic suggest`
+
+Keep an existing `**Epic:**`. Otherwise from the slug: the first letter of each word, at most 5
+(one word → its first 4 letters), uppercased, letters only, at least 2. Another `specs/*/tasks.md`
+has it → append the next letter of the slug's last word until unique, at most 8; still taken → ask.
+
+## `sdd feature diff`
+
+```bash
+base=$(git merge-base HEAD <default-branch>)
+git diff "$base" -- . ':(exclude,glob)<glob>' …   # committed + uncommitted changes
+git ls-files --others --exclude-standard          # new files, part of the feature too
+```
+
+`<glob>` = the `generated` globs of `capabilities.yml`, applied to the untracked list too; never flag
+a path that matches one. Projects with `repo: true`: the same in each sibling repo that is on the
+feature branch (`git -C <repo> …`), one base per repo.
+
+## `sdd spec new <type> <description>`
+
+`slug` = the branch name after its first `/`, lowercased, `[a-z0-9-]`. Copy `specs/template.md` to
+`specs/<slug>/spec.md` with `{{feature_title}}` (Title Case), `{{feature_slug}}`, `{{type}}`,
+`{{author}}` (`git config user.name`), `{{date}}` (today) and the `**Branch:**` line set to the branch.
+
+## `sdd spec ac-tick`
+
+`- [x]` for met acceptance criteria, `- [ ]` for unmet ones.
+
+## `sdd review show`, `sdd review accept`
+
+`review.md` holds `**Verdict:**`, `## Blockers` (`- must fix: …` / `- acceptable: …`) and
+`## Accepted`. Accepting moves each acceptable blocker to `## Accepted` with the user's reason; no
+blocker left → `**Verdict:** READY`. Must-fix blockers cannot be accepted. To publish: stage only the
+uncommitted files of `specs/<slug>/` and the task files; commit `<type>(<slug>): <Summary>` with
+trailer `Epic: <EPIC>`; PR body: summary, the plan's approach, test results, a link to `spec.md`.
+
+## `sdd constitution show`, `sdd constitution add-rule`
+
+§2 is the commands table, §5 the `### DO NOT …` entries (the template's example does not count), §6
+the testing philosophy with the coverage targets. A new §5 entry goes after the last one:
+
+```markdown
+### DO NOT <what>
+
+**Why:** <reason>
+
+**Incident:** <slug> — <date> — <what happened>
+```
+
+## `sdd git trailer <Task|Epic> <id>`, `sdd git commit-docs`
+
+Check with `git log -1 --format='%(trailers:key=<Key>,valueonly)'`; empty and not pushed →
+`git commit --amend --no-edit --trailer '<Key>: <value>'`. Documentation commit: on the feature branch
+only, `git status --short -- specs/<slug>/` not empty → `git add -- specs/<slug>/` and
+`git commit -m 'docs(<slug>): add spec, plan and tasks' --trailer 'Epic: <EPIC>'`.
+
+## `sdd repo prepare <project>`
+
+A sibling repo (`repo: true`) before its first edit: on the spec's `**Branch:**` already → done. Dirty
+tree (`git -C <repo> status --porcelain`) → stop and ask. The branch exists → `git -C <repo> switch
+<branch>`; else `git -C <repo> checkout -b <branch> <default-branch>`.
+
+## `sdd config get|set|migrate`
+
+Edit `specs/capabilities.yml` by hand: keep comments, order and two-space indentation; quote a value
+that starts with a YAML indicator (`@`, `*`, `[` …) or holds `: ` / ` #`; `review.checks` is a list
+(`[agent:qa]`). Then `/sdd:doctor check`. Migration: the table in `skills/doctor/references/init.md`.
+
+## `sdd init settings`, `sdd init workflow`
+
+See steps 4 and 6 of `skills/doctor/references/init.md`.
+
+## `sdd capabilities candidates`, `sdd doctor check`
+
+Candidates: `claude plugin list` (or `~/.claude/plugins/installed_plugins.json`), then the frontmatter
+`name` and `description` of each plugin's `skills/*/SKILL.md` and `agents/*.md`, plus `~/.claude` and
+`.claude`. Doctor: the 7 checks of [formats.md](formats.md).

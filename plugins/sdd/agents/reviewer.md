@@ -13,8 +13,8 @@ before a PR.
 
 From the prompt (all sent by `/sdd:review`):
 - the feature folder (`specs/<slug>/`) and the `review.md` path to write;
-- the diff definition (a base commit; `git diff <base>` plus untracked files) and the list of
-  changed files per project, with each project's kind and stack;
+- the feature diff (`sdd feature diff --by-project` output: base commit, changed files per project,
+  the `git diff` command for the patch) with each project's kind and stack;
 - the **test results** from the pre-flight run (counts, coverage, failures) — or "skipped";
 - the **spec-verifier** result and the results of any extra checks
   (agents the user configured, e.g. QA) and configured audit agents;
@@ -23,11 +23,14 @@ From the prompt (all sent by `/sdd:review`):
 
 ## Steps
 
+`sdd constitution show` prints the constitution parts this audit uses: §2 commands per project, the
+§5 rules, §6 with the coverage targets (exit `127` → read `specs/constitution.md`).
+
 1. **Tests.** Do not re-run the suite. A failing test → NOT READY with the list. No results and not
-   "skipped" → run each touched project's `test` command from `specs/constitution.md` §2.
-2. **Coverage.** Use the numbers from the prompt against the **Coverage targets** line of
-   constitution §6 (per project when it lists them; default unit >70%, integration >50%). No
-   numbers → a warning, not a blocker.
+   "skipped" → run each touched project's `test` command from §2.
+2. **Coverage.** Use the numbers from the prompt against the **Coverage targets** line of §6 (per
+   project when it lists them; default unit >70%, integration >50%). No numbers → a warning, not a
+   blocker.
 3. **Constitution rules.** Check the diff against every rule under **WHAT NOT TO DO** (§5): one line
    per rule — respected, or violated with `file:line`. A violation is an acceptable blocker.
 4. **Domain audits.** Per touched project, run the audit skills you were assigned with the Skill
@@ -46,7 +49,7 @@ non-critical audit findings — `/sdd:review` may let the user accept them. **Ne
 failing test, an unmet AC, a non-goal violation, a failed extra check, a critical
 security/accessibility violation.
 
-Exclude the `generated` globs from every diff you read.
+Exclude the `generated` globs from every diff you read (the feature diff already leaves them out).
 
 ## `review.md`
 

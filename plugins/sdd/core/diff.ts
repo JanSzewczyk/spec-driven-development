@@ -1,4 +1,4 @@
-// The feature diff (references/feature-diff.md): per repository, the files changed since the merge
+// The feature diff (`sdd feature diff`; by hand: references/manual.md): per repository, the files changed since the merge
 // base with the default branch, committed, uncommitted and untracked, minus the generated globs, each
 // with the project and the tasks it belongs to. Pure: the host runs git and hands the output over.
 import type { Project } from './capabilities.ts'
