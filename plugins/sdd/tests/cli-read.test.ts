@@ -1,0 +1,422 @@
+import { expect, test } from 'claude-code/testing'
+import { fakeCtx } from './fake-ctx.ts'
+import { globToRegExp, matchesGlob, fileList } from '../core/glob.ts'
+import { findSection, numberedSection, rulesOf, sections } from '../core/markdown.ts'
+import { skillContext, renderContext } from '../core/context.ts'
+import type { ContextInput } from '../core/context.ts'
+import { defaultBranchOf, parseNameStatus, projectOf, repoDiff } from '../core/diff.ts'
+import { buildBrief } from '../core/brief.ts'
+import { parseCapabilities } from '../core/capabilities.ts'
+import { checkTaskBranch, checkTasks } from '../core/task-check.ts'
+import { suggestEpic } from '../core/epic.ts'
+import { nextAcId, porcelainPaths, publishPlan } from '../core/review.ts'
+import { parseReviewDetail, parseTasks } from '../core/parse.ts'
+import { enabledPlugins, frontmatter, installedFromRegistry } from '../core/candidates.ts'
+import { renderReport } from '../core/report.ts'
+import { command as context } from '../cli/commands/context-skill.ts'
+import { command as featureDiff } from '../cli/commands/feature-diff.ts'
+import { command as taskBrief } from '../cli/commands/task-brief.ts'
+import { command as taskCheck } from '../cli/commands/task-check.ts'
+import { command as checkBranch } from '../cli/commands/task-check-branch.ts'
+import { command as taskPrs } from '../cli/commands/task-prs.ts'
+import { command as newId } from '../cli/commands/task-new-id.ts'
+import { command as acNext } from '../cli/commands/spec-ac-next.ts'
+import { command as reviewShow } from '../cli/commands/review-show.ts'
+import { command as constitutionShow } from '../cli/commands/constitution-show.ts'
+import { command as epicSuggest } from '../cli/commands/epic-suggest.ts'
+import { command as candidates } from '../cli/commands/capabilities-candidates.ts'
+import { command as doctorCheck } from '../cli/commands/doctor-check.ts'
+
+const SPEC = `# Feature: User login
+**Branch:** feat/user-login
+**Status:** planned
+**Type:** feat
+
+## Summary (business)
+
+Users sign in with email and password. Sessions last a day.
+
+## Acceptance criteria
+
+- [x] AC1: valid credentials → session cookie
+- [ ] AC2: wrong password → 401 and no cookie
+- [ ] AC4: locked account → 423
+
+## Edge cases
+
+- concurrent logins from two devices
+
+## Non-goals (out of scope)
+
+- social login
+`
+const PLAN = `# Plan: User login
+**Status:** tasks-ready
+
+## High-level approach
+A POST /login endpoint and a form.
+
+## Contracts
+POST /login {email, password} → 200 | 401 | 423
+
+## File-by-file change list
+### api (backend · apps/api)
+- \`apps/api/login.py\` — endpoint
+### web (app · apps/web)
+- \`apps/web/login.tsx\` — form
+
+## Testing
+pytest for the API, vitest for the form.
+
+## Risks & mitigations
+- **Risk** brute force
+`
+const TASKS = `# Tasks: User login
+**Epic:** ULOG
+
+### T1: API endpoint
+project: api
+status: in-progress
+depends_on: []
+acceptance: AC1, AC2
+plan: Contracts, File-by-file change list › api
+scope:
+- add POST /login
+files: apps/api/**
+
+### T2: Form
+project: web
+status: draft
+depends_on: [T1]
+acceptance: AC2
+files: apps/web/login.tsx
+
+Order: T1 → T2
+`
+const CAPS = `format: 3
+projects:
+  - name: web
+    path: apps/web
+    stack: Next.js
+  - name: api
+    path: apps/api
+    stack: FastAPI
+
+implementation:
+  default: in-session
+  isolation: none
+
+actions:
+  commit: skill:git-workflow:create-commit
+
+review:
+  tests: run
+
+generated:
+  - "**/*.lock"
+`
+const CONSTITUTION = `# Constitution
+
+## 2. Run/build commands
+
+| Project | Path | test | coverage | typecheck | lint | dev |
+|---|---|---|---|---|---|---|
+| web | \`apps/web\` | \`pnpm test\` | | \`pnpm tsc\` | | \`pnpm dev\` |
+| api | \`apps/api\` | \`cd apps/api && uv run pytest\` | \`cd apps/api && uv run pytest --cov\` | | \`ruff check\` | |
+
+## 5. WHAT NOT TO DO ⛔
+
+### Example template for new entries
+
+> ### DO NOT x
+
+### DO NOT store passwords in plain text
+
+**Why:** a leak exposes every user.
+
+---
+
+## 6. Testing philosophy
+
+- **Coverage targets:** unit > 70%
+`
+const REVIEW = `# Review
+**Verdict:** NOT READY
+
+## Spec compliance
+2/3 AC met — AC4 has no test
+
+## Tests
+- api: 12 passed — pass
+
+## Blockers
+- must fix: AC4 has no test — spec-verifier · ULOG-T1
+- acceptable: changed README — out of scope · none
+
+## Accepted
+`
+const files = () => ({
+  'specs/capabilities.yml': CAPS,
+  'specs/constitution.md': CONSTITUTION,
+  'specs/template.md': '# Feature: {{feature_title}}',
+  'specs/user-login/spec.md': SPEC,
+  'specs/user-login/plan.md': PLAN,
+  'specs/user-login/tasks.md': TASKS,
+  'specs/user-login/review.md': REVIEW,
+  'specs/billing/spec.md': '# Feature: Billing\n**Branch:** feat/billing\n**Status:** draft\n',
+  'specs/billing/tasks.md': '# Tasks\n**Epic:** BILL\n',
+})
+
+// ---------- glob and markdown ----------
+
+test('globs: ** crosses folders, * stays in one, bare names match at any depth', () => {
+  expect(matchesGlob('apps/api/x/login.py', 'apps/api/**')).toBe(true)
+  expect(matchesGlob('apps/api/login.py', 'apps/*.py')).toBe(false)
+  expect(matchesGlob('a/b/pnpm-lock.yaml', '**/pnpm-lock.yaml')).toBe(true)
+  expect(matchesGlob('pnpm-lock.yaml', '**/pnpm-lock.yaml')).toBe(true)
+  expect(matchesGlob('src/x.snap', '*.snap')).toBe(true)
+  expect(matchesGlob('apps/web/login.tsx', 'apps/web')).toBe(true)
+  expect(matchesGlob('a.ts', '{a,b}.ts')).toBe(true)
+  expect(globToRegExp('a/**/b').test('a/b')).toBe(true)
+  expect(fileList('`a.ts`, src/b/**  c')).toEqual(['a.ts', 'src/b/**', 'c'])
+})
+
+test('markdown sections, numbered sections and §5 rules without the example', () => {
+  expect(findSection(SPEC, 'Summary', 2)!.body).toContain('Users sign in')
+  expect(numberedSection(CONSTITUTION, 6)!.body).toContain('Coverage targets')
+  expect(rulesOf(CONSTITUTION)).toEqual([{ title: 'DO NOT store passwords in plain text', body: '**Why:** a leak exposes every user.' }])
+  expect(sections('# A\n```\n# not\n```\n## B\nx').map((s) => s.title)).toEqual(['A', 'B'])
+})
+
+// ---------- context ----------
+
+const ctxInput = (over: Partial<ContextInput> = {}): ContextInput => ({
+  skill: 'review',
+  arg: '',
+  branch: 'feat/user-login',
+  features: [{ slug: 'user-login', spec: SPEC, plan: PLAN, tasks: TASKS, review: REVIEW }],
+  capabilities: CAPS,
+  legacyCapabilities: null,
+  constitution: CONSTITUTION,
+  template: true,
+  pluginRoot: '/p',
+  ...over,
+})
+
+test('context: review stops while a task is not review or done', () => {
+  const r = skillContext(ctxInput())
+  if ('error' in r) throw new Error(r.error)
+  expect(r.stop).toContain('T1 (in-progress)')
+  expect(renderContext(r)).toContain('**STOP:**')
+})
+
+test('context: plan gets the feature, criteria, projects and §2 commands', () => {
+  const r = skillContext(ctxInput({ skill: 'plan' }))
+  if ('error' in r) throw new Error(r.error)
+  expect(r.stop).toBe(undefined)
+  expect(r.feature!.criteria!.map((a) => a.id)).toEqual(['AC1', 'AC2', 'AC4'])
+  expect(r.feature!.summary).toContain('Users sign in')
+  expect(r.commands.map((c) => c.project)).toEqual(['web', 'api'])
+  const text = renderContext(r)
+  expect(text).toContain('- [x] AC1: valid credentials')
+  expect(text).toContain('epic ULOG')
+})
+
+test('context: implement carries the next tasks and loads worktree.md only with isolation worktree', () => {
+  const plain = skillContext(ctxInput({ skill: 'implement' }))
+  if ('error' in plain) throw new Error(plain.error)
+  expect(plain.next!.tasks.map((t) => t.id)).toEqual(['T1', 'T2'])
+  expect(plain.load).toEqual([])
+  expect(plain.config['implementation.default'].value).toBe('in-session')
+  const caps = CAPS.replace('isolation: none', 'isolation:\n    worktree:\n      merge: pr')
+  const wt = skillContext(ctxInput({ skill: 'implement', capabilities: caps }))
+  if ('error' in wt) throw new Error(wt.error)
+  expect(wt.load).toEqual(['/p/skills/implement/references/worktree.md', '/p/skills/implement/references/worktree-all.md'])
+})
+
+test('context: stops for legacy capabilities, a missing feature, template and review', () => {
+  const legacy = skillContext(ctxInput({ capabilities: null, legacyCapabilities: '# x' }))
+  expect(!('error' in legacy) && legacy.stop).toContain('/sdd:doctor init')
+  const none = skillContext(ctxInput({ skill: 'clarify', branch: 'main' }))
+  expect(!('error' in none) && none.features).toEqual([{ slug: 'user-login', branch: 'feat/user-login' }])
+  const spec = skillContext(ctxInput({ skill: 'spec', template: false }))
+  expect(!('error' in spec) && spec.stop).toContain('template.md')
+  const retro = skillContext(ctxInput({ skill: 'retro', features: [{ slug: 'user-login', spec: SPEC, plan: PLAN, tasks: TASKS, review: null }] }))
+  expect(!('error' in retro) && retro.stop).toContain('/sdd:review')
+  const named = skillContext(ctxInput({ skill: 'clarify', branch: 'main', arg: 'specs/user-login/spec.md' }))
+  expect(!('error' in named) && named.feature?.slug).toBe('user-login')
+  expect('error' in skillContext(ctxInput({ skill: 'deploy' }))).toBe(true)
+})
+
+test('context command prints Markdown, doctor init loads init.md', () => {
+  const r = context.run(fakeCtx(files()), ['tasks'], {}) as any
+  expect(r.ok).toBe(true)
+  expect(r.text).toContain('actions.commit: `skill:git-workflow:create-commit`')
+  const d = context.run(fakeCtx(files()), ['doctor', 'init'], {}) as any
+  expect(d.data.load).toEqual(['/plugin/skills/doctor/references/init.md'])
+})
+
+// ---------- diff ----------
+
+test('diff: default branch, name-status, project and task per file, generated left out', () => {
+  expect(defaultBranchOf('origin/main\n', () => false)).toBe('main')
+  expect(defaultBranchOf(null, (b) => b === 'master')).toBe('master')
+  expect(parseNameStatus('M\ta.ts\nR100\told.ts\tnew.ts\n')).toEqual([['M', 'a.ts'], ['R', 'new.ts']])
+  const caps = parseCapabilities(CAPS)
+  expect(projectOf('apps/api/x.py', caps.projects)).toBe('api')
+  const d = repoDiff({ name: 'spec repo', path: '.', base: 'abc123', defaultBranch: 'main', nameStatus: 'M\tapps/api/login.py\nM\tuv.lock\n', untracked: 'apps/web/login.tsx\n' }, ['**/*.lock'], caps.projects, parseTasks(TASKS))
+  expect(d.files).toEqual([
+    { path: 'apps/api/login.py', status: 'M', project: 'api', tasks: ['T1'] },
+    { path: 'apps/web/login.tsx', status: '?', project: 'web', tasks: ['T2'] },
+  ])
+  expect(d.excluded).toBe(1)
+  expect(d.diff).toBe("git diff abc123 -- . ':(exclude,glob)**/*.lock'")
+})
+
+test('feature diff command runs git and groups by project', () => {
+  const runs = {
+    'git symbolic-ref --short --quiet refs/remotes/origin/HEAD': { stdout: 'origin/main\n' },
+    'git rev-parse --verify --quiet origin/main': { stdout: 'x' },
+    'git merge-base HEAD origin/main': { stdout: 'abc123\n' },
+    'git diff --name-status -M abc123': { stdout: 'M\tapps/api/login.py\n' },
+    'git ls-files --others --exclude-standard': { stdout: '' },
+  }
+  const r = featureDiff.run(fakeCtx(files(), 'feat/user-login', runs), [], { 'by-project': true }) as any
+  expect(r.ok).toBe(true)
+  expect(r.text).toContain('### api\n- apps/api/login.py · modified · T1')
+})
+
+// ---------- brief ----------
+
+test('brief inlines AC texts, named plan sections, Testing, §2 checks and §5 rules', () => {
+  const r = buildBrief({ id: 'ULOG-T1', slug: 'user-login', epic: 'ULOG', specBranch: 'feat/user-login', spec: SPEC, plan: PLAN, tasks: TASKS, constitution: CONSTITUTION, caps: parseCapabilities(CAPS), worktree: null })
+  if (!r.ok) throw new Error(r.error)
+  expect(r.text).toContain('- AC2: wrong password → 401 and no cookie')
+  expect(r.text).toContain('## Plan: Contracts\nPOST /login')
+  expect(r.text).toContain('## Plan: File-by-file change list › api (backend · apps/api)')
+  expect(r.text).not.toContain('login.tsx')
+  expect(r.text).toContain('## Plan: Testing')
+  expect(r.text).toContain('- coverage: `cd apps/api && uv run pytest --cov`')
+  expect(r.text).toContain('### DO NOT store passwords in plain text')
+  expect(r.text).not.toContain('Before anything')
+  const wt = buildBrief({ id: 'T1', slug: 'user-login', epic: 'ULOG', specBranch: 'feat/user-login', spec: SPEC, plan: PLAN, tasks: TASKS, constitution: CONSTITUTION, caps: null, worktree: { merge: 'pr' } })
+  if (!wt.ok) throw new Error(wt.error)
+  expect(wt.text).toContain('git switch -C feat/user-login--ULOG-T1 feat/user-login')
+  expect(wt.text).toContain('gh pr create --base feat/user-login')
+  expect(buildBrief({ id: 'T9', slug: 'user-login', epic: 'ULOG', specBranch: 'b', spec: SPEC, plan: null, tasks: TASKS, constitution: null, caps: null, worktree: null }).ok).toBe(false)
+})
+
+test('task brief command', () => {
+  const r = taskBrief.run(fakeCtx(files()), ['T2'], {}) as any
+  expect(r.ok && r.data.fullId).toBe('ULOG-T2')
+  expect(r.text).toContain('# ULOG-T2: Form')
+})
+
+// ---------- task checks ----------
+
+test('checkTasks: uncovered and unknown AC, missing dependency, cycle, overlapping files', () => {
+  const tasks = TASKS.replace('acceptance: AC2\nfiles: apps/web/login.tsx', 'acceptance: AC9\nfiles: apps/api/x.py').replace('depends_on: [T1]', 'depends_on: []')
+  const kinds = checkTasks(SPEC, tasks).map((p) => p.kind)
+  expect(kinds).toEqual(['uncovered-ac', 'unknown-ac', 'overlap'])
+  const cyc = checkTasks(SPEC, TASKS.replace('depends_on: []', 'depends_on: [T2, T7]'))
+  expect(cyc.map((p) => p.kind)).toEqual(['uncovered-ac', 'missing-dependency', 'cycle'])
+  expect(checkTasks(SPEC.replace('- [ ] AC4: locked account → 423\n', ''), TASKS)).toEqual([])
+})
+
+test('checkTaskBranch flags a wrong base, missing trailers and files outside the task', () => {
+  const ok = checkTaskBranch({ fullId: 'ULOG-T1', specBranch: 's', branch: 'b', containsSpec: true, messages: ['feat: x\n\nTask: ULOG-T1'], files: ['apps/api/a.py'], taskFiles: ['apps/api/**'] })
+  expect(ok.ok).toBe(true)
+  const bad = checkTaskBranch({ fullId: 'ULOG-T1', specBranch: 's', branch: 'b', containsSpec: false, messages: ['feat: y'], files: ['specs/x/tasks.md', 'apps/web/a.tsx'], taskFiles: ['apps/api/**'] })
+  expect(bad.problems.length).toBe(4)
+})
+
+test('task check, check-branch, prs and new-id commands', () => {
+  const c = taskCheck.run(fakeCtx(files()), [], {}) as any
+  expect(c.data.problems.map((p: any) => p.kind)).toEqual(['uncovered-ac'])
+  const runs = {
+    'git merge-base --is-ancestor feat/user-login feat/user-login--ULOG-T1': { exitCode: 0 },
+    'git log --format=%B%x1e feat/user-login..feat/user-login--ULOG-T1': { stdout: 'feat: a\n\nTask: ULOG-T1\n\x1e' },
+    'git diff --name-only feat/user-login...feat/user-login--ULOG-T1': { stdout: 'apps/api/a.py\n' },
+  }
+  const b = checkBranch.run(fakeCtx(files(), 'feat/user-login', runs), ['T1'], {}) as any
+  expect(b.data.ok).toBe(true)
+  const withPr = { ...files(), 'specs/user-login/tasks.md': TASKS.replace('status: in-progress', 'status: in-progress\npr: 12') }
+  const prs = taskPrs.run(fakeCtx(withPr, 'feat/user-login', { 'gh pr list --base feat/user-login --state all --limit 200 --json number,state,url': { stdout: '[{"number":12,"state":"MERGED","url":"u"}]' } }), [], {}) as any
+  expect(prs.data.prs.T1.state).toBe('MERGED')
+  expect((newId.run(fakeCtx(files()), [], {}) as any).data.id).toBe('T3')
+})
+
+// ---------- spec, review, constitution, epic ----------
+
+test('ac-next skips ids in the spec and its history, not placeholders', () => {
+  expect(nextAcId(SPEC, '')).toBe('AC5')
+  expect(nextAcId(SPEC, '-- [ ] AC7: dropped')).toBe('AC8')
+  expect(nextAcId('- [ ] AC1: given input X → produces output Y\n- [ ] AC2: ...', '')).toBe('AC1')
+  const r = acNext.run(fakeCtx(files(), 'feat/user-login', { 'git log -p --format= -- specs/user-login/spec.md': { stdout: '-- [ ] AC6: old' } }), [], {}) as any
+  expect(r.data.id).toBe('AC7')
+})
+
+test('review show reads blockers; READY adds the publish plan', () => {
+  const r = reviewShow.run(fakeCtx(files()), [], {}) as any
+  expect(r.data.verdict).toBe('NOT READY')
+  expect(r.text).toContain('1. must fix: AC4 has no test')
+  expect(r.data.publish).toBe(null)
+  const ready = { ...files(), 'specs/user-login/review.md': REVIEW.replace('NOT READY', 'READY') }
+  const st = ' M specs/user-login/tasks.md\n M apps/api/login.py\n?? .env\n'
+  const p = reviewShow.run(fakeCtx(ready, 'feat/user-login', { 'git status --porcelain --untracked-files=all': { stdout: st } }), [], {}) as any
+  expect(p.data.publish.stage).toEqual(['specs/user-login/tasks.md', 'apps/api/login.py'])
+  expect(p.data.publish.other).toEqual(['.env'])
+  expect(p.data.publish.commitTitle).toBe('feat(user-login): users sign in with email and password')
+  expect(p.data.publish.trailer).toBe('Epic: ULOG')
+})
+
+test('publishPlan and porcelainPaths', () => {
+  expect(porcelainPaths('R  a -> b\n?? c\n')).toEqual([{ path: 'b', untracked: false }, { path: 'c', untracked: true }])
+  const p = publishPlan({ slug: 's', epic: 'E', spec: SPEC, plan: PLAN, porcelain: '', changedByTasks: [], detail: parseReviewDetail(REVIEW) })
+  expect(p.prBody).toContain('A POST /login endpoint')
+  expect(p.prBody).toContain('- api: 12 passed — pass')
+})
+
+test('constitution show picks sections and a project', () => {
+  const r = constitutionShow.run(fakeCtx(files()), [], { section: '2', project: 'api' }) as any
+  expect(r.data.commands.map((c: any) => c.project)).toEqual(['api'])
+  const all = constitutionShow.run(fakeCtx(files()), [], {}) as any
+  expect(all.text).toContain('## §5 WHAT NOT TO DO\n### DO NOT store passwords')
+  expect(all.text).toContain('Coverage targets')
+  expect((constitutionShow.run(fakeCtx({}), [], {}) as any).ok).toBe(false)
+})
+
+test('epic ids: initials, one word, unique by the last word', () => {
+  expect(suggestEpic('user-login', [])).toBe('UL')
+  expect(suggestEpic('billing', [])).toBe('BILL')
+  expect(suggestEpic('user-login', ['UL'])).toBe('ULO')
+  expect(suggestEpic('user-login', ['UL', 'ULO', 'ULOG', 'ULOGI', 'ULOGIN'])).toBe(null)
+  expect(suggestEpic('a', [])).toBe(null)
+  expect((epicSuggest.run(fakeCtx(files()), [], {}) as any).data).toEqual({ epic: 'ULOG', slug: 'user-login', existing: true })
+  expect((epicSuggest.run(fakeCtx(files()), ['big-data-import'], {}) as any).data.epic).toBe('BDI')
+})
+
+// ---------- capabilities candidates and doctor ----------
+
+test('candidates from installed plugins, enabled state and frontmatter', () => {
+  expect(installedFromRegistry('{"plugins":{"git-workflow@szum":[{"installPath":"/p/gw"}]}}')).toEqual([{ key: 'git-workflow@szum', name: 'git-workflow', path: '/p/gw' }])
+  expect(enabledPlugins('{"enabledPlugins":{"a@m":true,"b@m":false}}', 'nope').get('b@m')).toBe(false)
+  expect(frontmatter('---\nname: x\ndescription: "does y"\n---\nbody')).toEqual({ name: 'x', description: 'does y' })
+  const fs = {
+    '/home/.claude/plugins/installed_plugins.json': '{"plugins":{"gw@m":[{"installPath":"/p/gw"}]}}',
+    '/home/.claude/settings.json': '{"enabledPlugins":{"gw@m":false}}',
+    '/p/gw/skills/create-commit/SKILL.md': '---\nname: create-commit\ndescription: commits\n---',
+    '/p/gw/agents/dev.md': '---\nname: dev\ndescription: writes code\n---',
+  }
+  const r = candidates.run(fakeCtx(fs), [], {}) as any
+  expect(r.data.candidates.map((c: any) => `${c.kind}:${c.name}:${c.enabled}`)).toEqual(['skill:gw:create-commit:false', 'agent:gw:dev:false'])
+  expect(r.text).toContain('NOT enabled')
+})
+
+test('doctor check runs the rules through the context io', async () => {
+  const r = (await doctorCheck.run(fakeCtx(files(), 'feat/user-login', { 'git status --porcelain': { stdout: '' }, 'sh -c printf %s "$HOME"': { stdout: '/home' } }), [], { offline: true })) as any
+  expect(r.ok).toBe(true)
+  expect(r.data.checks.length).toBe(7)
+  expect(r.text).toContain('# 🩺 SDD Readiness Report')
+  expect(renderReport(r.data)).toBe(r.text)
+})

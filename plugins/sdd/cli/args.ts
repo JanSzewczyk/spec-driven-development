@@ -29,7 +29,7 @@ export function parseArgs(argv: string[]): { positional: string[]; flags: Flags 
 
 export function help(commands: Command[], group?: string): string {
   const shown = commands.filter((c) => !group || c.group === group)
-  const rows = shown.map((c) => `  sdd ${`${c.group} ${c.action} ${c.usage}`.trim()}\n      ${c.summary}${c.readOnly ? '' : ' (writes)'}`)
+  const rows = shown.map((c) => `  sdd ${`${c.group} ${c.action === '*' ? '' : c.action + ' '}${c.usage}`.replace(/\s+/g, ' ').trim()}\n      ${c.summary}${c.readOnly ? '' : ' (writes)'}`)
   return [
     'SDD CLI: reads and edits the SDD files of the repository it runs in. Output is JSON, or Markdown for',
     'what a model reads (context, briefs, reviews); --json gives JSON everywhere.',

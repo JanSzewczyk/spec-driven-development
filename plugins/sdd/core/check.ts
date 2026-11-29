@@ -310,7 +310,7 @@ function checkSiblings(s: Snapshot, caps: Capabilities | null): CheckResult {
   return finish(6, name, f, `${siblings.length} sibling repositor${siblings.length === 1 ? 'y' : 'ies'} reachable`)
 }
 
-function acIds(spec: string): string[] {
+export function acIds(spec: string): string[] {
   const body = sectionLines(spec, (t) => /acceptance criteria/i.test(t)) ?? []
   const ids: string[] = []
   for (const l of body) {
@@ -320,7 +320,7 @@ function acIds(spec: string): string[] {
   return ids
 }
 
-function cycleOf(tasks: Task[]): string[] | null {
+export function cycleOf(tasks: Task[]): string[] | null {
   const byId = new Map(tasks.map((t) => [t.id, t]))
   const state = new Map<string, number>()
   const stack: string[] = []

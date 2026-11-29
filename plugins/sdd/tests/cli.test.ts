@@ -14,6 +14,21 @@ import { command as configSet } from '../cli/commands/config-set.ts'
 import { command as taskNext } from '../cli/commands/task-next.ts'
 import { command as taskShow } from '../cli/commands/task-show.ts'
 import { command as taskStatus } from '../cli/commands/task-status.ts'
+import { command as context } from '../cli/commands/context-skill.ts'
+import { command as featureDiff } from '../cli/commands/feature-diff.ts'
+import { command as taskBrief } from '../cli/commands/task-brief.ts'
+import { command as taskCheck } from '../cli/commands/task-check.ts'
+import { command as taskCheckBranch } from '../cli/commands/task-check-branch.ts'
+import { command as taskPrs } from '../cli/commands/task-prs.ts'
+import { command as taskNewId } from '../cli/commands/task-new-id.ts'
+import { command as specAcNext } from '../cli/commands/spec-ac-next.ts'
+import { command as reviewShow } from '../cli/commands/review-show.ts'
+import { command as constitutionShow } from '../cli/commands/constitution-show.ts'
+import { command as epicSuggest } from '../cli/commands/epic-suggest.ts'
+import { command as capabilitiesCandidates } from '../cli/commands/capabilities-candidates.ts'
+import { command as doctorCheck } from '../cli/commands/doctor-check.ts'
+
+const READ = [context, featureDiff, taskBrief, taskCheck, taskCheckBranch, taskPrs, taskNewId, specAcNext, reviewShow, constitutionShow, epicSuggest, capabilitiesCandidates, doctorCheck]
 
 const SPEC = `# Feature: User login
 **Branch:** feat/user-login
@@ -246,14 +261,18 @@ test('parseArgs reads positional arguments and flags', () => {
 })
 
 test('every command follows the contract and shows in help', () => {
-  const commands = [configGet, configSet, taskNext, taskShow, taskStatus]
-  expect(commands.map((c) => `${c.group} ${c.action}`)).toEqual(['config get', 'config set', 'task next', 'task show', 'task status'])
+  const commands = [configGet, configSet, taskNext, taskShow, taskStatus, ...READ]
+  expect(commands.map((c) => `${c.group} ${c.action}`)).toEqual([
+    'config get', 'config set', 'task next', 'task show', 'task status',
+    'context *', 'feature diff', 'task brief', 'task check', 'task check-branch', 'task prs', 'task new-id',
+    'spec ac-next', 'review show', 'constitution show', 'epic suggest', 'capabilities candidates', 'doctor check',
+  ])
   for (const c of commands) {
     expect(typeof c.run).toBe('function')
     expect(c.summary.length > 0).toBe(true)
   }
   const text = help(commands)
-  for (const c of commands) expect(text).toContain(`sdd ${c.group} ${c.action}`)
+  for (const c of commands) expect(text).toContain(c.action === '*' ? `sdd ${c.group} ${c.usage}` : `sdd ${c.group} ${c.action}`)
 })
 
 test('render prints Markdown unless --json, and JSON for errors', () => {
