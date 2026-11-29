@@ -30,6 +30,8 @@ A side panel that shows where each feature stands. It only reads `specs/` and ne
 
 It opens by itself at session start when the project has `specs/` when the window has room for it; a board you close stays closed until `/sdd-dashboard`. To open it only with `/sdd-dashboard`, turn off the `show_board` option of the `sdd` plugin (`/plugin` → sdd → configure). The panel was the separate `sdd-board` plugin up to sdd-board 0.9.7; the marketplace moves those installs to `sdd`.
 
+**Design:** the [SDD Board Redesign](https://claude.ai/artifact/1ffratWvTm6vTAUvE6xuzW) mock is the source of truth for the panel: layout, colors, glyphs, every state and every flow frame by frame. Change the design there first and port it to `hooks/board/`; a change that starts in code goes back into the mock too.
+
 ### What you get
 
 - **Session strip** — on the spec's branch: **Main SDD session**; on a task branch (`<spec-branch>--<EPIC>-T<n>`): **Task session · ULOG-T3**, with a note that the statuses come from the spec branch's checkout.
