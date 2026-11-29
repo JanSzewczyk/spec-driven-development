@@ -179,7 +179,8 @@ const FLOW: ReviewFlow = { tests: 'run', publish: 'ask', default: 'auto', projec
 test('parseReviewDetail reads every check review.md records', () => {
   const d = parseReviewDetail(REVIEW_MD)
   expect(d.verdict).toBe('NOT READY')
-  expect(d.ac).toEqual({ met: 1, total: 2 })
+  expect(d.ac).toEqual({ met: 1, total: 2, note: '' })
+  expect(parseReviewDetail('## Spec compliance\n7/8 AC met — AC-3 has no test; 1 drift.\n').ac).toEqual({ met: 7, total: 8, note: 'AC-3 has no test · 1 drift' })
   expect(d.tests).toEqual([{ project: 'api', text: 'passed 12/12 · coverage 91%', passed: true }, { project: 'web', text: 'passed 30/31 · coverage 80%', passed: false }])
   expect(d.rules.respected).toBe(1)
   expect(d.rules.violated).toEqual([{ severity: 'major', text: 'DO NOT use && in JSX', at: 'form.tsx:12' }])
@@ -621,12 +622,24 @@ test('the end of an overlapping main-loop turn does not stop the running command
   await $.turn.start({ text: '', turnId: 'fork' })
   await $.turn.complete({ answer: '', durationMs: 5, isAborted: false, turnId: 'fork', reason: 'answer' })
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /Plan running/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /▓▓.*3\/6 Plan$/ })).toBeDefined()
   await ui.unmount()
   await $.turn.complete({ answer: '', durationMs: 9, isAborted: false, turnId: 't1', reason: 'answer' })
   const after = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await after.find({ type: 'Text', text: /Plan running/ })).toBeUndefined()
+  expect(await after.find({ type: 'Text', text: /▓▓.*3\/6 Plan$/ })).toBeUndefined()
   await after.unmount()
+})
+
+test("another plugin's skill shows as what runs now when no /sdd: command does", async ($, on) => {
+  stubProject($, on, true)
+  on('turn.start', (_: any, e: any) => ({ turnId: e.turnId }))
+  on('skill.prompt', (_: any, e: any) => ({ text: e.text }))
+  await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
+  await $.turn.start({ text: 'go', turnId: 't1' })
+  await $.skill.prompt({ skill: 'run-nextjs-task', text: '', frontmatter: {}, source: 'plugin', pluginName: 'nextjs' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: 'skill:nextjs:run-nextjs-task' })).toBeDefined()
+  await ui.unmount()
 })
 
 test('a phase command waiting for the reply keeps its step and resumes with the next turn', async ($, on) => {
@@ -648,16 +661,16 @@ test('a phase command waiting for the reply keeps its step and resumes with the 
   await $.turn.start({ text: '/sdd:plan', turnId: 't1' })
   await $.skill.prompt({ skill: 'sdd:plan', text: '', frontmatter: {}, source: 'plugin', pluginName: 'sdd' })
   await $.turn.complete({ answer: 'Which store?', durationMs: 9, isAborted: false, turnId: 't1', reason: 'answer' })
-  expect(await plan(/Plan waits for your reply/)).toBeDefined()
+  expect(await plan(/3\/6 Plan · waits for your reply/)).toBeDefined()
   expect(await plan(/\/sdd:plan · waits for your reply/)).toBeDefined()
   // The reply goes on with the plan.
   await $.turn.start({ text: 'Postgres', turnId: 't2' })
-  expect(await plan(/Plan running/)).toBeDefined()
+  expect(await plan(/▓▓.*3\/6 Plan$/)).toBeDefined()
   await $.turn.complete({ answer: '', durationMs: 9, isAborted: false, turnId: 't2', reason: 'answer' })
   // Another slash command ends the wait.
   await $.turn.start({ text: '/compact', turnId: 't3' })
   await $.turn.complete({ answer: '', durationMs: 9, isAborted: false, turnId: 't3', reason: 'answer' })
-  expect(await plan(/Plan (running|waits)/)).toBeUndefined()
+  expect(await plan(/▓▓|waits for your reply/)).toBeUndefined()
 })
 
 test('a waiting phase command is dropped once its phase is written, or after an interrupt', () => {
@@ -690,6 +703,20 @@ test('a finished feature shows the done card and keeps its task list', async ($,
   await ui.unmount()
 })
 
+test('the done card names the feature pull request once GitHub answers', async ($, on) => {
+  const stub = stubProject($, on, true, {
+    files: DONE,
+    run: (argv) => (argv.join(' ').startsWith('gh pr list --head feat/user-login') ? { exitCode: 0, stdout: '[{"number":61,"state":"OPEN","url":"https://github.com/o/r/pull/61"}]' } : undefined),
+  })
+  await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
+  let ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.unmount()
+  await stub.clock.advance(4000)
+  ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: 'Pull request #61 is open. Merge it on GitHub, then start the next feature.' })).toBeDefined()
+  await ui.unmount()
+})
+
 test('on a branch without a spec, finished features are not current: offer a new spec', async ($, on) => {
   const filled = stubProject($, on, true, { files: DONE, branch: 'main' })
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
@@ -711,13 +738,16 @@ test('documents open in their own pane', async ($, on) => {
   await ui.unmount()
 })
 
-test('a new spec can be started from the tab bar, also while a feature is in progress', async ($, on) => {
+test('New spec sits in the All tab, offered only on a session with no feature in progress', async ($, on) => {
   const filled = stubProject($, on, true, { branch: 'main' })
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect(await ui.find({ type: 'Text', text: 'User Login' })).toBeDefined()
+    expect(await ui.find({ key: 'new-spec' })).toBeUndefined()
+    await ui.press({ key: 'tab-all' })
     await ui.press({ key: 'new-spec' })
+    await ui.press({ key: 'tab-current' })
     await ui.unmount()
   }
   expect(filled).toEqual(['/sdd:spec feat ', '/sdd:spec feat '])
@@ -742,7 +772,7 @@ test('a task whose dependencies are open shows what it waits on', async ($, on) 
   stubProject($, on, true, { files: { 'specs/user-login/tasks.md': DEPS } })
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(JSON.stringify(await ui.drawn({ in: 'task-T3' }))).toContain('"waits on T2"')
+  expect(JSON.stringify(await ui.drawn({ in: 'task-T3' }))).toContain('"waits T2"')
   await ui.unmount()
 })
 
@@ -753,7 +783,7 @@ test('mid-run, a later task still shows what it waits on', async ($, on) => {
   stubProject($, on, true, { files: { 'specs/user-login/tasks.md': midRun } })
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect(JSON.stringify(await ui.drawn({ in: 'task-T3' }))).toContain('"waits on T2"')
+  expect(JSON.stringify(await ui.drawn({ in: 'task-T3' }))).toContain('"waits T2"')
   await ui.unmount()
 })
 
@@ -1005,7 +1035,8 @@ test('a task branch belongs to its spec: current feature and no branch warning',
 test('freshness says when the data was read', () => {
   expect(freshness(null, null, 5000)).toBe('')
   expect(freshness(1000, null, 30_000)).toBe('Updated just now')
-  expect(freshness(0, 0, 180_000)).toBe('Updated 3 min ago · PRs checked 3 min ago')
+  expect(freshness(0, 0, 180_000)).toBe('Updated 3m ago · PRs checked 3m ago')
+  expect(freshness(0, null, 5_400_000)).toBe('Updated 1h 30m ago')
 })
 
 const WORKTREES = 'worktree /work\nHEAD a\nbranch refs/heads/feat/user-login--ULOG-T2\n\nworktree /main\nHEAD b\nbranch refs/heads/feat/user-login\n'
@@ -1022,7 +1053,7 @@ test('in a task worktree the board reads the statuses from the spec branch check
   // A task session opens on its ticket, with the statuses of the orchestrator's checkout.
   expect(await ui.find({ type: 'Text', text: 'Task session · ULOG-T2' })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: 'Login form' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /^Statuses read from the feat\/user-login checkout/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Statuses read from the main checkout \S+\. The spec branch owns tasks\.md\.$/ })).toBeDefined()
   expect(await ui.find({ key: 'new-spec' })).toBeUndefined()
   await ui.press({ key: 'tab-current' })
   expect(await ui.find({ type: 'Text', text: 'User Login' })).toBeDefined()
@@ -1030,6 +1061,20 @@ test('in a task worktree the board reads the statuses from the spec branch check
   await ui.press({ key: 'fill-next' })
   await ui.unmount()
   expect(filled).toEqual(['/sdd:implement T3'])
+})
+
+test('a task session ticket says how far its branch is behind the spec branch', async ($, on) => {
+  stubProject($, on, true, {
+    branch: 'feat/user-login--ULOG-T2',
+    main: { 'specs/user-login/spec.md': SPEC, 'specs/user-login/tasks.md': TASKS },
+    run: (argv) => (argv.join(' ') === 'git worktree list --porcelain' ? { exitCode: 0, stdout: WORKTREES } : argv.join(' ') === 'git rev-list --count HEAD..feat/user-login' ? { exitCode: 0, stdout: '2\n' } : undefined),
+  })
+  await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: 'Behind feat/user-login' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '2 commits' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'Statuses read from the main checkout ../main. The spec branch owns tasks.md.' })).toBeDefined()
+  await ui.unmount()
 })
 
 const PR_TASKS = TASKS.replace('status: in-progress\n', 'status: in-progress\npr: #12\n')
@@ -1047,7 +1092,7 @@ test('a PR merged on GitHub shows as merged, asking GitHub at most once a minute
   expect(asked()).toBe(0) // GitHub is asked only once the panel is drawn
   await stub.clock.advance(4000)
   ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: 'PR #12 merged' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'merged · not recorded' })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /Merged, not recorded yet: T2/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /PRs checked just now/ })).toBeDefined()
   await ui.unmount()
@@ -1081,7 +1126,7 @@ test('an expanded task links its PR and says it merged, also once the task is do
   await ui.pointer({ type: 'up', x: 3, y: 0, button: 'left', in: 'task-T1' })
   expect(await ui.find({ key: 'pr-T1' })).toBeDefined()
   expect(await ui.find({ type: 'Link', href: 'https://github.com/o/r/pull/11' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: 'merged' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '· merged' })).toBeDefined()
   await ui.unmount()
 })
 
@@ -1168,7 +1213,7 @@ test('the Updated line ages while scans fail, and the poll redraws it', async ($
   await stub.clock.advance(120_000)
   expect(redraws).toBeGreaterThan(before)
   ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: 'Updated 2 min ago' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'Updated 2m ago' })).toBeDefined()
   await ui.unmount()
 })
 
@@ -1225,13 +1270,43 @@ test('the live state follows the turn, its tool calls and its subagents', () => 
   expect(onTurnComplete(live, 8000 + 16 * 60_000).agents).toEqual([])
 })
 
+test('a task lane times from the creation of its branch and shows its worktree and uncommitted files', async ($, on) => {
+  const branch = 'feat/user-login--ULOG-T2'
+  stubProject($, on, true, {
+    files: { 'specs/user-login/tasks.md': TASKS.replace('status: in-progress\n', 'status: in-progress\nbranch: ' + branch + '\n') },
+    run: (argv) => {
+      const cmd = argv.join(' ')
+      if (cmd === 'git log -1 --format=%ct%x09%s ' + branch) return { exitCode: 0, stdout: '5\tfeat(web): login form\n' }
+      // The reflog entry's own time is in the selector; %ct would give the commit's date instead.
+      if (cmd === 'git reflog show --date=unix --format=%gd refs/heads/' + branch) return { exitCode: 0, stdout: branch + '@{4}\n' + branch + '@{1}\n' }
+      if (cmd === 'git worktree list --porcelain') return { exitCode: 0, stdout: 'worktree /work\nHEAD a\nbranch refs/heads/feat/user-login\n\nworktree /wt\nHEAD b\nbranch refs/heads/' + branch + '\n' }
+      if (cmd === 'git -C /wt status --porcelain') return { exitCode: 0, stdout: ' M a.ts\n?? b.ts\n' }
+      return undefined
+    },
+  })
+  await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'lane-T2' })
+  expect(await ui.find({ type: 'Text', text: 'sub-session · worktree ../wt' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: '2 files changed, not committed' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'working' })).toBeUndefined() // timed from the branch, not a bare state
+  await ui.unmount()
+})
+
 test('lanes list running task branches, waiting task PRs and subagents', () => {
   const tasks = parseTasks('### T1: A\nstatus: in-progress\nbranch: feat/x--ULOG-T1\n### T2: B\nstatus: in-progress\nbranch: feat/x--ULOG-T2\npr: #52\n### T3: C\nstatus: review\n')
   const live = onSpawn(emptyLive(), 'a1', 'sdd:spec-verifier', 'Verify', 1000)
   const lanes = lanesOf(live, tasks, 'ULOG', undefined, { T1: { at: 500, subject: 'feat: form' } }, null)
   expect(lanes.map((l) => [l.label, l.kind, l.state])).toEqual([['ULOG-T1', 'task', 'working'], ['ULOG-T2', 'pr', 'waiting'], ['spec-verifier', 'agent', 'working']])
   expect(lanes[0].steps).toEqual([{ tool: 'commit', detail: 'feat: form', at: 500 }])
-  expect(lanesOf(live, tasks, 'ULOG', { T2: 'merged' }, {}, 'T1').map((l) => [l.label, l.state])).toEqual([['ULOG-T2', 'done'], ['spec-verifier', 'working']])
+  expect(lanesOf(live, tasks, 'ULOG', { T2: 'merged' }, {}, null).map((l) => [l.label, l.state])).toEqual([['ULOG-T1', 'working'], ['ULOG-T2', 'done'], ['spec-verifier', 'working']])
+  // Timers: a task branch from its reflog, a PR from GitHub; the flow of the task's project names who runs it.
+  const timed = lanesOf(live, tasks.map((t) => ({ ...t, project: 'web' })), 'ULOG', { T2: 'merged' }, { T1: { at: 500, subject: 'feat: form', since: 200, files: 3, worktree: '../x--ULOG-T1' } }, null, { prs: { T2: { createdAt: 100, endedAt: 900 } }, base: 'feat/x', flowOf: () => 'skill:nextjs:run-nextjs-task' })
+  expect(timed.map((l) => [l.label, l.since, l.endedAt, l.who, l.where])).toEqual([['ULOG-T1', 200, undefined, 'skill:nextjs:run-nextjs-task', 'sub-session · worktree ../x--ULOG-T1'], ['ULOG-T2', 100, 900, 'PR #52', 'merge: pr · into feat/x'], ['spec-verifier', 1000, undefined, 'agent:sdd:spec-verifier', 'subagent of this session']])
+  expect(timed[0].steps.map((x) => x.detail)).toEqual(['feat: form', '3 files changed, not committed'])
+  expect(timed[1].steps).toEqual([{ tool: 'gh', detail: 'Merged', at: 900 }])
+  // A task session shows only its own work.
+  expect(lanesOf(live, tasks, 'ULOG', { T2: 'merged' }, {}, 'T1').map((l) => [l.label, l.state])).toEqual([['spec-verifier', 'working']])
 })
 
 test('the main SDD session is named and shows the idle live strip', async ($, on) => {

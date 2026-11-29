@@ -17,6 +17,7 @@ export type Feature = {
   review: Verdict | null
   modified: number
   merges?: Record<string, MergeState> // isolated tasks whose merge state is known (git, gh), by task id
+  pr?: TaskPr // the feature's own pull request (spec branch into main), once GitHub answered
   prs?: Record<string, TaskPr> // tasks with `pr:`, with the PR's state and link once GitHub answered, by task id
   tasksCommitted?: boolean // git has a commit of specs/<slug>/tasks.md (/sdd:tasks commits it); absent while unknown
   flow?: string // how tasks are implemented, from capabilities.yml (implFlow); absent while unknown
@@ -35,6 +36,12 @@ export function implFlow(cfg: Config | null): string | undefined {
   const who = get('default') ?? 'in-session'
   if (get('isolation') !== 'worktree') return who + ' · in this session'
   return who + ' · worktree · merge ' + (get('merge') ?? 'pr') + ' · parallel ' + (get('parallel') ?? '1')
+}
+
+// Who implements one project's tasks: its own `implementation:` value, else the default.
+export function projectFlow(cfg: Config | null, project: string): string {
+  const entries = cfg?.sections.find((s) => s.title === 'Implementation')?.entries ?? []
+  return (entries.find((e) => e.key === project && !e.parent) ?? entries.find((e) => e.key === 'default' && !e.parent))?.value ?? ''
 }
 
 // A feature's files, parsed for the board. Call only with a spec (the board lists a feature once it has one).
@@ -305,14 +312,15 @@ export function ago(ms: number, now: number): string {
   return elapsed(now - ms)
 }
 
-// A duration as the board words it: 'just now', '5 min ago', '3 h ago', '2 d ago'.
+// A duration as the board words it: 'just now' under a minute (the idle board redraws once a minute),
+// then '5m ago', '1h 20m ago', '2d ago'.
 export function elapsed(ms: number): string {
-  const m = Math.max(0, Math.round(ms / 60000))
+  const m = Math.max(0, Math.floor(ms / 60000))
   if (m < 1) return 'just now'
-  if (m < 60) return m + ' min ago'
-  const h = Math.round(m / 60)
-  if (h < 48) return h + ' h ago'
-  return Math.round(h / 24) + ' d ago'
+  if (m < 60) return m + 'm ago'
+  const h = Math.floor(m / 60)
+  if (h < 24) return h + 'h ' + (m % 60) + 'm ago'
+  return Math.floor(h / 24) + 'd ago'
 }
 
 // How fresh the board's data is: when specs/ was last read and, once asked, when GitHub was. The poll
@@ -326,7 +334,6 @@ export function warnings(f: Feature, branch: string): string[] {
   const out: string[] = []
   const d = derive(f)
   if (d.phase !== 'done' && f.spec.branch && branch && f.spec.branch !== specBranch(branch)) out.push('You are on ' + branch + ', the spec belongs to ' + f.spec.branch)
-  if (f.review === 'NOT READY') out.push('Last review: not ready')
   return out
 }
 
@@ -489,11 +496,11 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
       const [st, at] = agentState((a) => /spec-verifier$/.test(a.type))
       add({ ...c, since: at }, st)
     } else if (isFirst) add(c, 'queued')
-    else if (d?.ac) add(c, d.ac.met >= d.ac.total ? 'pass' : 'fail', d.ac.met + '/' + d.ac.total + ' AC met')
+    else if (d?.ac) add(c, d.ac.met >= d.ac.total ? 'pass' : 'fail', d.ac.met + '/' + d.ac.total + ' AC met' + (d.ac.note ? ' · ' + d.ac.note : ''))
     else add(c, 'unknown', 'not in review.md')
   }
   flow.checks.forEach((v, i) => {
-    const c = { key: 'check:' + i, stage: 1 as const, name: lastPart(v), source: 'review.checks · ' + v }
+    const c = { key: 'check:' + i, stage: 1 as const, name: lastPart(v), source: 'review.checks[' + i + '] · ' + v }
     if (!v.startsWith('agent:')) return // skill checks run inside the reviewer
     if (isRunning) {
       const [st, at] = agentState((a) => sameAgent(a.type, v))
@@ -523,7 +530,8 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
   }
   {
     const skills = [...new Set([flow.default, ...projects.map(flowOf), ...flow.checks].filter((v) => !v.startsWith('agent:')))]
-    const c = { key: 'skills', stage: 2 as const, name: 'skill audits', source: skills.length ? skills.join(', ') : 'none: every audit is an agent', since: revAt }
+    const named = (v: string) => (v === flow.default ? 'review.default: ' + v + (v === 'auto' ? ' · picked by stack' : '') : v)
+    const c = { key: 'skills', stage: 2 as const, name: 'skill audits', source: skills.length ? skills.map(named).join(', ') : 'none: every audit is an agent', since: revAt }
     const rest = (d?.audits ?? []).filter((_, i) => !usedAudits.has(i))
     if (isRunning) add(c, skills.length ? revState : 'skipped')
     else if (isFirst) add(c, skills.length ? 'queued' : 'skipped', skills.length ? '' : 'none configured')
@@ -541,7 +549,7 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
     const c = { key: 'publish', stage: 3 as const, name: 'commit and PR', source: 'review.publish: ' + flow.publish }
     if (isRunning) add(c, 'queued')
     else if (d?.verdict === 'READY') add(c, flow.publish === 'off' ? 'skipped' : 'pass', flow.publish === 'off' ? 'review.publish: off' : 'after READY')
-    else if (d?.verdict === 'NOT READY') add(c, 'skipped', 'not run: NOT READY')
+    else if (d?.verdict === 'NOT READY') add(c, 'skipped', 'not run: verdict NOT READY')
     else add(c, 'queued')
   }
   return { checks, isRunning, verdict: isRunning ? null : (d?.verdict ?? null), blockers: isRunning ? [] : (d?.blockers ?? []), accepted: d?.accepted ?? [], at: f.reviewAt, commitsSince: f.reviewCommits, fixed: f.fixedSince ?? [] }

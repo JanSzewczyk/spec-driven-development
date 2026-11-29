@@ -106,29 +106,42 @@ export type Lane = {
   taskId?: string // links the lane to its task row
 }
 
-export type TaskRef = { id: string; title: string; status: string; branch: string; pr: string }
-export type Commit = { at: number; subject: string }
+export type TaskRef = { id: string; title: string; status: string; branch: string; pr: string; project?: string }
+// The last commit of a running task branch; `since` is when the branch was made (its reflog), `files` the
+// uncommitted changes in its worktree, `worktree` that worktree's path from the session's directory.
+export type Commit = { at: number; subject: string; since?: number; files?: number; worktree?: string }
+export type LaneContext = {
+  prs?: Record<string, { createdAt?: number; endedAt?: number }> // task PRs as GitHub reported them, by task id
+  base?: string // the spec branch task PRs merge into
+  flowOf?: (project: string) => string // who implements a project's tasks (skill:…, agent:…)
+}
 
-export function lanesOf(live: Live, tasks: TaskRef[] | null, epic: string, merges: Record<string, string> | undefined, commits: Record<string, Commit>, ownTask: string | null): Lane[] {
+const PR_STEP = { merged: 'Merged', closed: 'Closed without merging', open: 'Open, waiting for a merge' }
+
+// A task session shows only its own work: the other tasks' lanes belong to the main session.
+export function lanesOf(live: Live, tasks: TaskRef[] | null, epic: string, merges: Record<string, string> | undefined, commits: Record<string, Commit>, ownTask: string | null, cx: LaneContext = {}): Lane[] {
   const lanes: Lane[] = []
   const full = (id: string) => (epic ? epic + '-' + id : id)
-  for (const t of tasks ?? []) {
-    if (t.status === 'review' || t.status === 'done' || t.id === ownTask) continue
+  for (const t of ownTask ? [] : (tasks ?? [])) {
+    if (t.status === 'review' || t.status === 'done') continue
     const m = merges?.[t.id]
     const c = commits[t.id]
     const steps: Step[] = c ? [{ tool: 'commit', detail: c.subject, at: c.at }] : []
     if (t.pr) {
       const state: LaneState = m === 'merged' ? 'done' : m === 'closed' ? 'failed' : 'waiting'
-      const where = m === 'merged' ? 'merged, not recorded in tasks.md yet' : m === 'closed' ? 'closed without merging' : 'open, waiting for a merge'
-      lanes.push({ key: 'lane-' + t.id, kind: 'pr', label: full(t.id), title: t.title, who: 'PR ' + t.pr, where, state, steps, source: 'gh pr list, at most once a minute', taskId: t.id })
+      const pr = cx.prs?.[t.id]
+      const ended = state === 'waiting' ? undefined : pr?.endedAt
+      lanes.push({ key: 'lane-' + t.id, kind: 'pr', label: full(t.id), title: t.title, who: 'PR ' + t.pr, where: 'merge: pr · into ' + (cx.base || 'the spec branch'), state, since: pr?.createdAt, endedAt: pr?.createdAt ? ended : undefined, steps: [{ tool: 'gh', detail: PR_STEP[(m as 'merged' | 'closed') ?? 'open'] ?? PR_STEP.open, at: ended ?? pr?.createdAt ?? c?.at ?? 0 }].filter((x) => x.at > 0), source: 'gh pr list, at most once a minute', taskId: t.id })
     } else if (t.status === 'in-progress' && t.branch) {
       const state: LaneState = m === 'merged' ? 'done' : 'working'
-      lanes.push({ key: 'lane-' + t.id, kind: 'task', label: full(t.id), title: t.title, who: t.branch, where: m === 'merged' ? 'merged, not recorded in tasks.md yet' : 'own session and worktree', state, steps, source: 'tasks.md and git log of the task branch', taskId: t.id })
+      if (c?.files) steps.push({ tool: 'files', detail: c.files + ' file' + (c.files === 1 ? '' : 's') + ' changed, not committed', at: c.at })
+      const flow = (t.project && cx.flowOf?.(t.project)) || ''
+      lanes.push({ key: 'lane-' + t.id, kind: 'task', label: full(t.id), title: t.title, who: flow || t.branch, where: m === 'merged' ? 'merged, not recorded in tasks.md yet' : 'sub-session · ' + (c?.worktree ? 'worktree ' + c.worktree : 'branch ' + t.branch), state, since: c?.since, steps, source: 'tasks.md + git in the worktree', taskId: t.id })
     }
   }
   for (const a of live.agents) {
     const state: LaneState = a.status === 'working' ? 'working' : a.status === 'completed' ? 'done' : 'failed'
-    lanes.push({ key: 'lane-' + a.id, kind: 'agent', label: a.type.replace(/^.*:/, ''), title: a.description || a.type, who: 'agent:' + a.type, where: a.status === 'working' ? 'subagent of this session' : 'subagent, ' + a.status, state, since: a.since, endedAt: a.endedAt, steps: a.steps, source: 'agent.spawn, tool.call, agent.report' })
+    lanes.push({ key: 'lane-' + a.id, kind: 'agent', label: a.type.replace(/^.*:/, ''), title: a.description || a.type, who: 'agent:' + a.type, where: a.status === 'working' ? 'subagent of this session' : 'subagent, ' + a.status, state, since: a.since, endedAt: a.endedAt, steps: a.steps, source: a.status === 'working' ? 'agent.spawn, tool.call with agentId' : 'agent.report: ' + a.status })
   }
   return lanes
 }

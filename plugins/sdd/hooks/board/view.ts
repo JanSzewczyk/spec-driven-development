@@ -7,7 +7,7 @@ import { prNumber } from '../../core/merges.ts'
 import type { PrState, TaskPr } from '../../core/merges.ts'
 import { WINDOW_MS } from './live.ts'
 import type { Lane, Live } from './live.ts'
-import { branchSvg, capSvg, checkStateSvg, checkSvg, dividerSvg, dotSvg, FILL, liveDotSvg, MID_TRACK, miniPhaseSvg, pillSvg, pipsSvg, prIconSvg, STRIPES_WIDTH, stripesSvg, taskGlyphSvg, taskGraphSvg } from './svg.ts'
+import { branchSvg, capSvg, checkStateSvg, checkSvg, dividerSvg, dotSvg, FILL, liveDotSvg, MID_TRACK, miniPhaseSvg, pillSvg, pipsSvg, STRIPES_WIDTH, stripesSvg, taskGlyphSvg, taskGraphSvg } from './svg.ts'
 import type { Role } from './model.ts'
 
 export type Tab = 'current' | 'all' | 'ticket'
@@ -38,6 +38,8 @@ export type Ctx = {
   now: number
   freshness?: string // "Updated just now · PRs checked 2 min ago"
   source?: string | null // spec branch whose checkout the statuses come from, when not this one
+  sourcePath?: string | null // that checkout, from this session's directory ('../user-login')
+  behind?: number | null // task session: commits on the spec branch this branch does not have
   session?: Session
   live?: Live
   lanes?: Lane[]
@@ -60,7 +62,6 @@ const CLEAR = '#00000000'
 // A row's middle part that takes the free width and gives it back, so truncate-end cuts its text at the edge.
 const SHRINK = { flexGrow: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row' } as const
 const roundBg = (bg: string) => ({ borderStyle: 'round', borderColor: CLEAR, backgroundColor: bg })
-const PR_KEY: Record<PrState, string> = { OPEN: 'success', MERGED: 'merged', CLOSED: 'error' }
 const PR_WORD: Record<PrState, string> = { OPEN: 'open', MERGED: 'merged', CLOSED: 'closed without merging' }
 
 // A bar on Desktop and VS Code: a row of Boxes, so the layout gives it the pane's whole width (a drawing
@@ -116,13 +117,15 @@ function sessionStrip(el: any, ctx: Ctx) {
   const { Box, Text } = el
   const s = ctx.session
   const f = ctx.current
-  if (!s || s.kind === 'none' || !f) return null
+  if (!s) return null
   const isRich = rich(ctx.surface)
-  if (s.kind === 'main') {
+  // With no feature in progress (main, or a branch with no spec) the session is still the main one.
+  if (s.kind === 'none' && f) return null
+  if (s.kind !== 'task') {
     return Box({
       key: 'session', borderStyle: 'round', borderColor: 'permission', paddingX: 1, flexDirection: 'row', columnGap: 1, alignItems: 'center',
       ...(isRich ? { backgroundColor: SURFACE, paddingY: 'xs' } : {}),
-      children: [Text({ color: 'permission', weight: 'semibold', children: ['Main SDD session'] }), Text({ mono: true, dimColor: true, wrap: 'truncate-end', children: [f.spec.branch] })],
+      children: [Text({ color: 'permission', weight: 'semibold', children: ['Main SDD session'] }), Text({ mono: true, dimColor: true, wrap: 'truncate-end', children: [f?.spec.branch || ctx.branch] })],
     })
   }
   return Box({
@@ -130,7 +133,7 @@ function sessionStrip(el: any, ctx: Ctx) {
     ...(isRich ? { backgroundColor: SURFACE, paddingY: 'xs' } : {}),
     children: [
       Box({ flexDirection: 'row', columnGap: 1, alignItems: 'center', children: [Text({ color: 'merged', weight: 'semibold', children: ['Task session · ' + s.label] }), Text({ mono: true, dimColor: true, wrap: 'truncate-end', children: [ctx.branch] })] }),
-      ctx.source ? Text({ dimColor: true, size: 'footnote', wrap: 'wrap', children: ['Statuses read from the ' + ctx.source + ' checkout, where the main session writes tasks.md.'] }) : null,
+      ctx.source ? Text({ dimColor: true, size: 'footnote', wrap: 'wrap', children: ['Statuses read from the main checkout ' + (ctx.sourcePath || ctx.source) + '. The spec branch owns tasks.md.'] }) : null,
     ].filter(Boolean),
   })
 }
@@ -155,14 +158,12 @@ function tabBar(el: any, ctx: Ctx) {
     if (isDesktop || !isRich) return button
     return Box({ key: 'tabbox-' + id, paddingX: 1, ...(isActive ? roundBg(SURFACE) : { borderStyle: 'round', borderColor: CLEAR }), children: [button] })
   }
-  // A new spec is offered only where no spec is being worked on (T9).
-  const isSpecSession = ctx.session !== undefined && ctx.session.kind !== 'none'
   return Box({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     children: [
       Box({
         flexDirection: 'row', columnGap: 1, alignItems: 'center',
-        children: [...tabs.map(mk), isSpecSession ? null : Button({ key: 'new-spec', label: '+ New spec', plain: true, onPress: () => ctx.actions.fill('/sdd:spec feat ') })].filter(Boolean),
+        children: tabs.map(mk),
       }),
       Button({ key: 'open-config', label: 'Config', hotkey: 'c', plain: true, dimColor: true, onPress: () => ctx.actions.config() }),
     ],
@@ -185,20 +186,20 @@ function liveStrip(el: any, ctx: Ctx) {
   if (!turn && active.length === 0 && waiting) {
     return Box({
       key: 'live', flexDirection: 'row', columnGap: 1, alignItems: 'center',
-      children: [liveDot(el, ctx, 'warning', false), Text({ size: 'footnote', wrap: 'truncate-end', children: [waiting + ' · waits for your reply'] })],
+      children: [liveDot(el, ctx, 'warning', false), Text({ wrap: 'truncate-end', children: [waiting + ' · waits for your reply'] })],
     })
   }
   if (!turn && active.length === 0 && inCard) {
     return Box({
       key: 'live', flexDirection: 'row', columnGap: 1, alignItems: 'center',
-      children: [liveDot(el, ctx, 'warning', true), Text({ size: 'footnote', wrap: 'truncate-end', children: ['This session is idle · ' + inCard + ' review check' + (inCard === 1 ? '' : 's') + ' running · rows in the Review card'] })],
+      children: [liveDot(el, ctx, 'warning', true), Text({ wrap: 'truncate-end', children: ['This session is idle · ' + inCard + ' review check' + (inCard === 1 ? '' : 's') + ' running · rows in the Review card'] })],
     })
   }
   if (!turn && active.length === 0) {
     const last = live?.lastTurnEnd
     return Box({
       key: 'live', flexDirection: 'row', columnGap: 1, alignItems: 'center',
-      children: [liveDot(el, ctx, 'neutral', false), Text({ dimColor: true, size: 'footnote', wrap: 'truncate-end', children: [last ? 'Idle · last turn ended ' + ago(last, ctx.now) : 'Idle · nothing runs in this session'] })],
+      children: [liveDot(el, ctx, 'neutral', false), Text({ dimColor: true, wrap: 'truncate-end', children: [last ? 'Idle · last turn ended ' + ago(last, ctx.now) : 'Idle · nothing runs in this session'] })],
     })
   }
   const head = turn
@@ -210,7 +211,7 @@ function liveStrip(el: any, ctx: Ctx) {
           Text({ dimColor: true, tabular: true, size: 'footnote', children: [clock(ctx.now - turn.since)] }),
         ],
       })
-    : Box({ flexDirection: 'row', columnGap: 1, alignItems: 'center', children: [liveDot(el, ctx, 'neutral', false), Text({ dimColor: true, size: 'footnote', wrap: 'truncate-end', children: ['This session is idle · ' + active.length + ' running elsewhere'] })] })
+    : Box({ flexDirection: 'row', columnGap: 1, alignItems: 'center', children: [liveDot(el, ctx, 'neutral', false), Text({ dimColor: true, wrap: 'truncate-end', children: ['This session is idle · ' + active.length + ' running elsewhere'] })] })
   const tool = turn && live?.tool
     ? Box({
         flexDirection: 'row', columnGap: 1, paddingLeft: isRich ? 3 : 2, minWidth: 0,
@@ -269,13 +270,19 @@ function laneBar(el: any, l: Lane, role: Role, now: number) {
   return flexBar(el, l.key + '-bar', l.label + ' on the time axis', 6, [{ grow: x0 }, lane, { grow: 1 - x1 }], '#8b8d9822')
 }
 
+// The pill of an expanded lane: a PR, an agent, or the flow a task runs through (skill:, agent:, command:).
+function laneKind(l: Lane): string {
+  if (l.kind === 'pr') return 'pr'
+  return l.who.match(/^(agent|skill|command):/)?.[1] ?? (l.kind === 'agent' ? 'agent' : 'task')
+}
+
 function laneRow(el: any, ctx: Ctx, l: Lane) {
   const { Box, Text, Button, Svg } = el
   const isRich = rich(ctx.surface)
   const isOpen = (ctx.open ?? []).includes(l.key)
   const role = LANE_ROLE[l.kind]
   const timer = l.since === undefined ? '' : clock((l.endedAt ?? ctx.now) - l.since)
-  const status = { working: timer || 'working', waiting: 'waiting', done: l.kind === 'agent' ? 'done ' + timer : 'merged', failed: l.kind === 'agent' ? 'stopped' : 'closed' }[l.state]
+  const status = { working: timer || 'working', waiting: 'waiting' + (timer ? ' ' + timer : ''), done: 'done' + (timer ? ' · ' + timer : ''), failed: 'failed' }[l.state]
   const glyph = isRich
     ? l.state === 'done'
       ? Svg({ alt: 'done', width: 14, height: 14, source: checkSvg(true) })
@@ -301,7 +308,7 @@ function laneRow(el: any, ctx: Ctx, l: Lane) {
     ? Box({
         flexDirection: 'column', paddingLeft: isRich ? 3 : 2,
         children: [
-          Box({ flexDirection: 'row', columnGap: 1, alignItems: 'center', children: [pill(el, isRich, l.kind === 'pr' ? 'pr' : l.kind === 'agent' ? 'agent' : 'task', l.kind === 'task' ? 'pro' : 'accent'), Text({ mono: true, size: 'footnote', wrap: 'truncate-end', children: [l.who.replace(/^agent:/, '')] })] }),
+          Box({ flexDirection: 'row', columnGap: 1, alignItems: 'center', children: [pill(el, isRich, laneKind(l), laneKind(l) === 'skill' ? 'pro' : laneKind(l) === 'command' ? 'warning' : 'accent'), Text({ mono: true, size: 'footnote', wrap: 'truncate-end', children: [l.who.replace(/^(agent|skill|command):/, '')] })] }),
           Text({ size: 'footnote', dimColor: true, wrap: 'wrap', children: [l.where] }),
           ...l.steps.slice(-3).map((s, i) =>
             Box({
@@ -371,9 +378,10 @@ function phaseBar(el: any, ctx: Ctx, f: Feature) {
     })
   }
   const i = d.steps.findIndex((s) => s.state === 'current')
-  const bar = d.steps.map((s) => (s.state === 'done' ? '██' : s.state === 'current' ? '▓▓▓▓' : '░░')).join(' ')
-  const next = STEP_LABELS.find(([key]) => key === d.phase)?.[1]
-  return Text({ key: 'phase-bar', wrap: 'wrap', children: [bar + '  ' + (d.isRunning ? i + 1 + '/' + d.steps.length + ' ' + d.steps[i].label + (waiting ? ' waits for your reply' : ' running') : next ? 'Next: ' + next : 'Done')] })
+  const bar = d.steps.map((s) => (s.state === 'done' ? '█' : s.state === 'current' ? '▓▓' : '░')).join(' ')
+  const n = STEP_LABELS.findIndex(([key]) => key === d.phase)
+  const label = d.isRunning ? i + 1 + '/' + d.steps.length + ' ' + d.steps[i].label + (waiting ? ' · waits for your reply' : '') : n >= 0 ? n + 1 + '/' + d.steps.length + ' ' + STEP_LABELS[n][1] : 'Done'
+  return Text({ key: 'phase-bar', wrap: 'wrap', children: [bar + '  ' + label] })
 }
 
 // The /sdd:* command of the turn running now, or null.
@@ -389,6 +397,14 @@ function waitingCommand(ctx: Ctx): string | null {
   return derive(ctx.current).phase === w.match(/^\/sdd:([a-z]+)/)?.[1] ? w : null
 }
 
+// What the done card says about the feature's pull request, once GitHub named it.
+function doneNote(pr: TaskPr | undefined): string {
+  const n = pr && pr.number !== null ? 'Pull request #' + pr.number : ''
+  if (n && pr?.state === 'OPEN') return n + ' is open. Merge it on GitHub, then start the next feature.'
+  if (n && pr?.state === 'MERGED') return n + ' is merged. Start the next feature when you are ready.'
+  return 'Open or merge the pull request when you are ready, then start the next feature.'
+}
+
 function doneCard(el: any, ctx: Ctx) {
   const { Box, Text, Button } = el
   // The record of the review that made the feature done: review.md, also while /sdd:review still runs
@@ -398,14 +414,14 @@ function doneCard(el: any, ctx: Ctx) {
     key: 'done-card', borderStyle: 'round', borderColor: 'success', padding: 'md', flexDirection: 'column', rowGap: 1,
     children: [
       Text({ color: 'success', weight: 'semibold', children: ['Feature done · review ready'] }),
-      Text({ dimColor: true, wrap: 'wrap', size: 'footnote', children: ['Open or merge the pull request when you are ready, then start the next feature.'] }),
+      Text({ dimColor: true, wrap: 'wrap', size: 'footnote', children: [doneNote(ctx.current?.pr)] }),
       ...(rv && rv.verdict ? [checksBar(el, ctx, rv.checks), Text({ key: 'rv-tally', size: 'caption', dimColor: true, wrap: 'wrap', children: [tally(rv.checks) + (rv.at ? ' · review.md ' + ago(rv.at, ctx.now) : '') + (rv.accepted.length ? ' · ' + rv.accepted.length + ' accepted' : '')] })] : []),
       Button({ key: 'fill-empty', label: 'Start a new spec', plain: true, onPress: () => ctx.actions.fill('/sdd:spec feat ') }),
     ],
   })
 }
 
-const CHECK_TEXT: Record<CheckState, [string, string | undefined]> = { pass: ['✓', 'success'], fail: ['✕', 'error'], warn: ['!', 'warning'], running: ['◉', 'warning'], ran: ['✓', undefined], queued: ['○', undefined], skipped: ['–', undefined], unknown: ['?', undefined] }
+const CHECK_TEXT: Record<CheckState, [string, string | undefined]> = { pass: ['✓', 'success'], fail: ['✗', 'error'], warn: ['!', 'warning'], running: ['◉', 'warning'], ran: ['✓', undefined], queued: ['○', undefined], skipped: ['–', undefined], unknown: ['?', undefined] }
 const CHECK_FILL: Partial<Record<CheckState, string>> = { pass: FILL.success, fail: FILL.danger, warn: FILL.warning, running: FILL.warning, ran: FILL.neutral + '99', skipped: FILL.neutral + '59' }
 const STAGE_TITLE: Record<number, string> = { 1: 'Verify · in parallel', 2: 'Reviewer agent', 3: 'Publish' }
 const SEV_KEY: Record<string, string> = { critical: 'error', major: 'warning', minor: 'inactive' }
@@ -419,7 +435,7 @@ function checkGlyph(el: any, ctx: Ctx, state: CheckState) {
 // How many checks passed, failed, run or wait, in a few words.
 function tally(checks: ReviewCheck[]): string {
   const n = (s: CheckState) => checks.filter((c) => c.state === s).length
-  const words: [CheckState, string][] = [['pass', 'passed'], ['fail', 'failed'], ['warn', 'with findings'], ['running', 'running'], ['ran', 'finished'], ['queued', 'waiting'], ['skipped', 'skipped'], ['unknown', 'not recorded']]
+  const words: [CheckState, string][] = [['pass', 'passed'], ['fail', 'failed'], ['warn', 'with findings'], ['ran', 'finished'], ['running', 'running'], ['queued', 'waiting'], ['skipped', 'skipped'], ['unknown', 'not recorded']]
   return words.filter(([s]) => n(s)).map(([s, w]) => n(s) + ' ' + w).join(' · ')
 }
 
@@ -451,7 +467,7 @@ function checkRow(el: any, ctx: Ctx, c: ReviewCheck) {
   // Only a row with findings, or a result that hides the check's source, has more to show.
   const canOpen = c.findings.length > 0 || !!c.summary
   const isOpen = canOpen && (ctx.open ?? []).includes(key)
-  const status = c.state === 'running' ? (c.since ? clock(ctx.now - c.since) : 'running') : c.state === 'queued' ? (c.stage === 1 ? 'next' : c.stage === 2 ? 'after step 1' : 'after READY') : c.state === 'ran' ? 'finished' : c.state === 'unknown' ? '—' : c.state.toUpperCase()
+  const status = c.state === 'running' ? (c.since ? clock(ctx.now - c.since) : 'running') : c.state === 'queued' ? (c.stage === 1 ? 'next' : c.stage === 2 ? 'after step 1' : 'after the verdict') : c.state === 'ran' ? 'finished' : c.state === 'unknown' ? '—' : c.state.toUpperCase()
   const color = { pass: 'success', fail: 'error', warn: 'warning', running: 'warning' }[c.state as string]
   const toggle = () => ctx.actions.toggle?.(key)
   const name = Text({ mono: true, size: 'footnote', weight: 'medium', dimColor: c.state === 'queued' || c.state === 'skipped', wrap: 'truncate-end', children: [c.name] })
@@ -466,7 +482,7 @@ function checkRow(el: any, ctx: Ctx, c: ReviewCheck) {
             }),
           ),
           c.findings.length > 6 ? Text({ size: 'caption', dimColor: true, children: [c.findings.length - 6 + ' more in review.md'] }) : null,
-          Text({ size: 'caption', dimColor: true, wrap: 'wrap', children: ['from ' + c.source] }),
+          Text({ size: 'caption', dimColor: true, wrap: 'wrap', children: ['from ' + c.source + (c.state === 'running' ? ' · live from agent.spawn' : c.summary ? ' · result from review.md' : '')] }),
         ].filter(Boolean),
       })
     : null
@@ -532,9 +548,9 @@ function reviewCard(el: any, ctx: Ctx, f: Feature, rv: ReviewView) {
   const c = taskCounts(f.tasks, f.merges)
   const done = rv.checks.filter((x) => x.state !== 'queued' && x.state !== 'running').length
   const right = rv.verdict ? pill(el, isRich, rv.verdict, rv.verdict === 'READY' ? 'success' : 'danger') : Text({ dimColor: true, size: 'footnote', tabular: true, children: [rv.isRunning ? done + ' of ' + rv.checks.length + ' checks done' : 'not reviewed yet'] })
-  const age = rv.at ? 'review.md ' + ago(rv.at, ctx.now) + (rv.commitsSince ? ' · ' + rv.commitsSince + ' commit' + (rv.commitsSince === 1 ? '' : 's') + ' since, the verdict may be stale' : '') : ''
+  const age = rv.at ? 'review.md · ' + ago(rv.at, ctx.now) + ' · ' + (rv.commitsSince ? rv.commitsSince + ' commit' + (rv.commitsSince === 1 ? '' : 's') + ' since, the verdict may be stale' : 'no commits since') : ''
   const source = rv.isRunning
-    ? f.review ? 'Last verdict ' + f.review + (rv.at ? ' ' + ago(rv.at, ctx.now) : '') + ' · this run replaces it' : 'First review · review.md is written at the end'
+    ? f.review ? 'Last verdict ' + f.review + (rv.at ? ' ' + ago(rv.at, ctx.now) : '') + ' · this run replaces it' : 'First review of this branch · review.md is written at the end'
     : rv.verdict ? age : 'Checks from review: in capabilities.yml'
   const stage = (n: 1 | 2 | 3) => {
     const rows = rv.checks.filter((x) => x.stage === n)
@@ -564,7 +580,7 @@ function reviewCard(el: any, ctx: Ctx, f: Feature, rv: ReviewView) {
       stage(3),
       blockersBlock(el, ctx, rv),
       next,
-      Button({ key: 'rv-config', label: 'Checks come from review: in capabilities.yml', plain: true, dimColor: true, onPress: () => ctx.actions.config() }),
+      Button({ key: 'rv-config', label: 'Checks come from review: in capabilities.yml', plain: true, dimColor: true, hotkey: 'c', onPress: () => ctx.actions.config() }),
     ].filter(Boolean),
   })
 }
@@ -671,10 +687,10 @@ function nextBlock(el: any, ctx: Ctx, f: Feature) {
 
 function taskMeta(t: Task, f: Feature, look: TaskLook): { text: string; color?: string } {
   const waits = blockedBy(t, f.tasks, f.merges)
-  if (look === 'merged') return { text: t.pr ? 'PR ' + t.pr + ' merged' : 'merged', color: 'success' }
+  if (look === 'merged') return { text: 'merged · not recorded', color: 'success' }
   if (look === 'closed') return { text: 'PR ' + t.pr + ' closed', color: 'error' }
   if (t.pr && !implemented(t, f.merges)) return { text: 'PR ' + t.pr, color: 'permission' }
-  if (waits.length) return { text: 'waits on ' + waits.join(', ') }
+  if (waits.length) return { text: 'waits ' + waits.join(', ') }
   return { text: t.project }
 }
 
@@ -768,17 +784,17 @@ function taskFacts(el: any, ctx: Ctx, f: Feature, t: Task, isCompact: boolean) {
   const line = (k: string, v: string, opts: { mono?: boolean; color?: string } = {}) =>
     Box({
       key: 'fact-' + t.id + '-' + k, flexDirection: 'row', columnGap: 1,
-      children: [Box({ width: 12, children: [Text({ size: 'footnote', dimColor: true, children: [k] })] }), Box({ ...SHRINK, children: [Text({ size: 'footnote', weight: 'semibold', wrap: 'wrap', mono: opts.mono, color: opts.color, children: [v] })] })],
+      children: [Box({ width: 12, children: [Text({ size: 'footnote', dimColor: true, children: [k] })] }), Box({ ...SHRINK, children: [Text({ size: 'footnote', wrap: 'wrap', mono: opts.mono, color: opts.color, children: [v] })] })],
     })
   return Box({
     key: 'facts-' + t.id, flexDirection: 'column', rowGap: rich(ctx.surface) ? 'xs' : 0, paddingLeft: isCompact ? (rich(ctx.surface) ? 3 : 2) : 0, paddingBottom: isCompact && rich(ctx.surface) ? 'sm' : 0,
     children: [
       isCompact && t.scope?.length ? Box({ key: 'scope-' + t.id, paddingBottom: rich(ctx.surface) ? 'sm' : 0, children: [Text({ size: 'footnote', dimColor: true, wrap: 'wrap', children: [t.scope.join('; ')] })] }) : null,
-      prLine(el, ctx, f, t),
       t.acceptance.length ? line('acceptance', t.acceptance.join(', ')) : null,
       t.dependsOn.length ? line('depends on', t.dependsOn.map((id) => { const d = tasks.find((x) => x.id === id); return id + (d && implemented(d, f.merges) ? ' ✓' : '') }).join(', ')) : null,
       line('project', t.project || '—'),
       t.branch ? line('branch', t.branch, { mono: true }) : null,
+      prLine(el, ctx, f, t),
       !isCompact && t.files ? line('files', t.files, { mono: true }) : null,
     ].filter(Boolean),
   })
@@ -788,16 +804,21 @@ function taskFacts(el: any, ctx: Ctx, f: Feature, t: Task, isCompact: boolean) {
 // Number, state and link come from `gh pr list`; until it answers, the `pr:` value alone.
 function prLine(el: any, ctx: Ctx, f: Feature, t: Task) {
   if (!t.pr) return null
-  const { Box, Text, Svg, Link } = el
+  const { Box, Text, Link } = el
   const pr: TaskPr = f.prs?.[t.id] ?? { number: prNumber(t.pr), state: null, url: null }
-  const label = 'PR ' + (pr.number !== null ? '#' + pr.number : t.pr)
-  const isRich = rich(ctx.surface)
+  const label = pr.number !== null ? '#' + pr.number : t.pr
+  const color = pr.state === 'MERGED' ? 'success' : pr.state === 'CLOSED' ? 'error' : 'permission'
   return Box({
-    key: 'pr-' + t.id, flexDirection: 'row', columnGap: 1, alignItems: 'center', paddingBottom: isRich ? 'sm' : 0,
+    key: 'pr-' + t.id, flexDirection: 'row', columnGap: 1,
     children: [
-      isRich ? Svg({ alt: 'pull request ' + (pr.state ? PR_WORD[pr.state] : ''), width: 16, height: 16, source: prIconSvg(pr.state) }) : Text({ color: pr.state ? PR_KEY[pr.state] : undefined, dimColor: !pr.state, children: ['⇅'] }),
-      Text({ size: 'footnote', weight: 'semibold', children: [pr.url && Link ? Link({ href: pr.url, children: [label] }) : label] }),
-      pr.state ? Text({ size: 'footnote', color: PR_KEY[pr.state], children: [PR_WORD[pr.state]] }) : Text({ size: 'caption', dimColor: true, children: ['state not checked yet'] }),
+      Box({ width: 12, children: [Text({ size: 'footnote', dimColor: true, children: ['pull req.'] })] }),
+      Box({
+        ...SHRINK, columnGap: 1,
+        children: [
+          Text({ size: 'footnote', color, children: [pr.url && Link ? Link({ href: pr.url, children: [label] }) : label] }),
+          Text({ size: 'footnote', color, wrap: 'truncate-end', children: [pr.state ? '· ' + PR_WORD[pr.state] : '· state not checked yet'] }),
+        ],
+      }),
     ],
   })
 }
@@ -817,7 +838,7 @@ function startCard(el: any, ctx: Ctx, title: string, body: string) {
     borderStyle: 'round', padding: 'md', flexDirection: 'column', rowGap: 1,
     children: [
       Text({ weight: 'semibold', children: [title] }),
-      Text({ dimColor: true, wrap: 'wrap', children: [body] }),
+      Text({ dimColor: true, wrap: 'wrap', size: 'footnote', children: [body] }),
       Button({ key: 'fill-empty', label: 'Start a new spec', variant: 'primary', onPress: () => ctx.actions.fill('/sdd:spec feat ') }),
     ],
   })
@@ -830,8 +851,8 @@ function emptyState(el: any, ctx: Ctx) {
       borderStyle: 'round', padding: 'md', flexDirection: 'column', rowGap: 1,
       children: [
         Text({ weight: 'semibold', children: ['SDD is not set up in this project'] }),
-        Text({ dimColor: true, wrap: 'wrap', children: ['We could not find an SDD configuration here (no specs/ folder). To use Spec-Driven Development in this project, click the button: it runs the setup in this session and creates specs/, the constitution and the project hooks.'] }),
-        Button({ key: 'init-sdd', label: 'Init SDD in this project', variant: 'primary', onPress: () => ctx.actions.run('sdd:doctor', 'init') }),
+        Text({ dimColor: true, wrap: 'wrap', size: 'footnote', children: ['There is no specs/ folder here. The setup creates specs/, the constitution and capabilities.yml in this session.'] }),
+        Button({ key: 'init-sdd', label: 'Set up SDD', variant: 'primary', onPress: () => ctx.actions.run('sdd:doctor', 'init') }),
       ],
     })
   }
@@ -846,15 +867,17 @@ export function renderCurrent(el: any, ctx: Ctx) {
   if (!f) return Box({ flexDirection: 'column', rowGap: 2, children: [liveStrip(el, ctx), emptyState(el, ctx)] })
   const d = derive(f)
   const isRich = rich(ctx.surface)
-  const kids: any[] = [liveStrip(el, ctx)]
+  const kids: any[] = []
   if (ctx.session?.kind === 'task') kids.push(Text({ key: 'task-note', size: 'footnote', dimColor: true, wrap: 'wrap', children: ['You are on the branch of ' + ctx.session.label + '. Commands that change the spec run in the main session.'] }))
+  kids.push(liveStrip(el, ctx))
   kids.push(Box({ key: 'head', flexDirection: 'column', rowGap: 1, children: [specHeader(el, ctx, f), phaseBar(el, ctx, f)] }))
   kids.push(phaseCard(el, ctx, f))
   if (d.phase === 'implement' || d.phase === 'review' || d.phase === 'done') {
     const rows = taskRows(el, ctx, f)
     if (rows) kids.push(rows)
   }
-  if (d.phase !== 'done' && d.phase !== 'review' && f.review) kids.push(Text({ key: 'verdict', color: f.review === 'READY' ? 'success' : 'error', weight: 'semibold', children: ['Review: ' + f.review.toLowerCase()] }))
+  // A NOT READY verdict already shows in the Last review block of the Implement card.
+  if (d.phase !== 'done' && d.phase !== 'review' && f.review && !(d.phase === 'implement' && f.review === 'NOT READY')) kids.push(Text({ key: 'verdict', color: f.review === 'READY' ? 'success' : 'error', weight: 'semibold', children: ['Review: ' + f.review.toLowerCase()] }))
   for (const w of warnings(f, ctx.branch)) kids.push(Text({ key: 'warn-' + w, color: 'error', wrap: 'wrap', children: ['⚠ ' + w] }))
   kids.push(docLinks(el, ctx, f))
   return Box({ flexDirection: 'column', rowGap: isRich ? 2 : 1, children: kids })
@@ -896,7 +919,10 @@ export function renderTicket(el: any, ctx: Ctx) {
           taskFacts(el, ctx, f, t, false),
         ].filter(Boolean),
       }),
-      Box({ flexDirection: 'row', columnGap: 2, children: [Button({ key: 'open-spec', label: 'Open the spec pipeline', plain: true, onPress: () => ctx.actions.tab('current') }), Button({ key: 'doc-spec', label: 'spec.md', plain: true, onPress: () => ctx.actions.doc('spec') })] }),
+      typeof ctx.behind === 'number'
+        ? Box({ key: 'behind', flexDirection: 'row', justifyContent: 'space-between', columnGap: 1, children: [Text({ size: 'footnote', dimColor: true, wrap: 'truncate-end', children: ['Behind ' + f.spec.branch] }), Text({ size: 'footnote', color: 'warning', tabular: true, children: [ctx.behind + ' commit' + (ctx.behind === 1 ? '' : 's')] })] })
+        : null,
+      Box({ flexDirection: 'row', columnGap: 2, children: [Button({ key: 'open-spec', label: 'Open the spec pipeline', hotkey: '2', plain: true, onPress: () => ctx.actions.tab('current') }), Button({ key: 'doc-spec', label: 'spec.md', plain: true, onPress: () => ctx.actions.doc('spec') })] }),
     ],
   })
 }
@@ -928,6 +954,8 @@ export function renderAll(el: any, ctx: Ctx) {
     const p = derive(f).phase
     return ctx.filter === 'all' || (ctx.filter === 'done' ? p === 'done' : p !== 'done')
   })
+  // A session working on a spec (its branch, or one of its tasks) does not start another one.
+  const isWorking = !!ctx.current && (ctx.session?.kind === 'main' || ctx.session?.kind === 'task') && derive(ctx.current).phase !== 'done'
   const cards = filtered.map((f) => {
     const isCurrent = ctx.current?.slug === f.slug
     const d = derive(f, isCurrent ? (runningCommand(ctx) ?? waitingCommand(ctx)) : null)
@@ -956,13 +984,20 @@ export function renderAll(el: any, ctx: Ctx) {
   return Box({
     flexDirection: 'column', rowGap: isRich ? 2 : 1,
     children: [
-      Select({
-        key: 'filter', label: 'Show', value: ctx.filter,
-        options: [{ value: 'all', label: 'All' }, { value: 'active', label: 'In progress' }, { value: 'done', label: 'Finished' }],
-        onSelect: (v: string) => ctx.actions.filter(v),
+      Box({
+        flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', columnGap: 1,
+        children: [
+          Select({
+            key: 'filter', label: 'Show', value: ctx.filter,
+            options: [{ value: 'all', label: 'All' }, { value: 'active', label: 'In progress' }, { value: 'done', label: 'Finished' }],
+            onSelect: (v: string) => ctx.actions.filter(v),
+          }),
+          isWorking ? null : Button({ key: 'new-spec', label: 'New spec', onPress: () => ctx.actions.fill('/sdd:spec feat ') }),
+        ].filter(Boolean),
       }),
       ...(cards.length ? cards : [Text({ dimColor: true, children: ['Nothing matches this filter.'] })]),
-    ],
+      isWorking ? Text({ key: 'new-spec-note', size: 'caption', dimColor: true, wrap: 'wrap', children: ['New spec is offered on a session with no feature in progress.'] }) : null,
+    ].filter(Boolean),
   })
 }
 
@@ -981,9 +1016,9 @@ export function renderPane(el: any, ctx: Ctx) {
 
 // When the data was read and where from, so a stale board is visible as such.
 function footer(el: any, ctx: Ctx) {
-  const parts = [ctx.freshness, ctx.source && ctx.session?.kind !== 'task' ? 'statuses from ' + ctx.source : ''].filter(Boolean)
-  if (parts.length === 0) return null
-  return el.Text({ key: 'freshness', dimColor: true, size: 'caption', tabular: true, wrap: 'wrap', children: [parts.join(' · ')] })
+  if (!ctx.current || !ctx.freshness) return null
+  const text = ctx.session?.kind === 'task' && ctx.sourcePath ? ctx.freshness + ' from ' + ctx.sourcePath : [ctx.freshness, ctx.source ? 'statuses from ' + ctx.source : ''].filter(Boolean).join(' · ')
+  return el.Text({ key: 'freshness', dimColor: true, size: 'caption', tabular: true, wrap: 'wrap', children: [text] })
 }
 
 export type ConfigCtx = {
