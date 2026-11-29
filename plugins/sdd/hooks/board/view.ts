@@ -1,5 +1,5 @@
 // Drawing code. Gets the resolved elements, never the mods API: actions arrive as callbacks.
-import { ROLE_KEY, STATUS_ROLE, STEP_LABELS, ago, blockedBy, clock, derive, gate, implemented, isReviewAgent, reviewView, taskCounts, taskLook, taskWaves, warnings } from './model.ts'
+import { ROLE_KEY, STATUS_ROLE, STEP_LABELS, ago, blockedBy, branchSpec, clock, derive, gate, implemented, isReviewAgent, reviewView, taskCounts, taskLook, taskWaves, warnings } from './model.ts'
 import type { CheckState, Feature, ReviewCheck, ReviewView, Session, TaskLook } from './model.ts'
 import type { Config } from '../../core/config.ts'
 import type { Task } from '../../core/parse.ts'
@@ -405,6 +405,12 @@ function doneNote(pr: TaskPr | undefined): string {
   return 'Open or merge the pull request when you are ready, then start the next feature.'
 }
 
+// A new spec starts only on a branch no spec owns: a spec or task branch keeps to its own feature,
+// whatever its phase, the pinned spec or the filter. /sdd:spec still runs when typed.
+function canStartSpec(ctx: Ctx): boolean {
+  return !branchSpec(ctx.features, ctx.branch)
+}
+
 function doneCard(el: any, ctx: Ctx) {
   const { Box, Text, Button } = el
   // The record of the review that made the feature done: review.md, also while /sdd:review still runs
@@ -416,8 +422,8 @@ function doneCard(el: any, ctx: Ctx) {
       Text({ color: 'success', weight: 'semibold', children: ['Feature done · review ready'] }),
       Text({ dimColor: true, wrap: 'wrap', size: 'footnote', children: [doneNote(ctx.current?.pr)] }),
       ...(rv && rv.verdict ? [checksBar(el, ctx, rv.checks), Text({ key: 'rv-tally', size: 'caption', dimColor: true, wrap: 'wrap', children: [tally(rv.checks) + (rv.at ? ' · review.md ' + ago(rv.at, ctx.now) : '') + (rv.accepted.length ? ' · ' + rv.accepted.length + ' accepted' : '')] })] : []),
-      Button({ key: 'fill-empty', label: 'Start a new spec', plain: true, onPress: () => ctx.actions.fill('/sdd:spec feat ') }),
-    ],
+      canStartSpec(ctx) ? Button({ key: 'fill-empty', label: 'Start a new spec', plain: true, onPress: () => ctx.actions.fill('/sdd:spec feat ') }) : null,
+    ].filter(Boolean),
   })
 }
 
@@ -839,8 +845,8 @@ function startCard(el: any, ctx: Ctx, title: string, body: string) {
     children: [
       Text({ weight: 'semibold', children: [title] }),
       Text({ dimColor: true, wrap: 'wrap', size: 'footnote', children: [body] }),
-      Button({ key: 'fill-empty', label: 'Start a new spec', variant: 'primary', onPress: () => ctx.actions.fill('/sdd:spec feat ') }),
-    ],
+      canStartSpec(ctx) ? Button({ key: 'fill-empty', label: 'Start a new spec', variant: 'primary', onPress: () => ctx.actions.fill('/sdd:spec feat ') }) : null,
+    ].filter(Boolean),
   })
 }
 
@@ -954,8 +960,7 @@ export function renderAll(el: any, ctx: Ctx) {
     const p = derive(f).phase
     return ctx.filter === 'all' || (ctx.filter === 'done' ? p === 'done' : p !== 'done')
   })
-  // A session working on a spec (its branch, or one of its tasks) does not start another one.
-  const isWorking = !!ctx.current && (ctx.session?.kind === 'main' || ctx.session?.kind === 'task') && derive(ctx.current).phase !== 'done'
+  const isWorking = !canStartSpec(ctx)
   const cards = filtered.map((f) => {
     const isCurrent = ctx.current?.slug === f.slug
     const d = derive(f, isCurrent ? (runningCommand(ctx) ?? waitingCommand(ctx)) : null)
@@ -996,7 +1001,7 @@ export function renderAll(el: any, ctx: Ctx) {
         ].filter(Boolean),
       }),
       ...(cards.length ? cards : [Text({ dimColor: true, children: ['Nothing matches this filter.'] })]),
-      isWorking ? Text({ key: 'new-spec-note', size: 'caption', dimColor: true, wrap: 'wrap', children: ['New spec is offered on a session with no feature in progress.'] }) : null,
+      isWorking ? Text({ key: 'new-spec-note', size: 'caption', dimColor: true, wrap: 'wrap', children: ['New spec is offered on a branch with no spec.'] }) : null,
     ].filter(Boolean),
   })
 }
