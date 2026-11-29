@@ -19,7 +19,7 @@ import { Aside } from '@astrojs/starlight/components';
 | Weryfikacja | **Sam nie uruchamia testów**: robi to implementator, a [`/sdd:review`](/spec-driven-development/pl/commands/review/) weryfikuje. |
 | Kilka zadań | Bez `isolation` implementuje i commituje zadanie po zadaniu, sam przestawiając statusy, aż wszystkie będą gotowe albo zostaną tylko zablokowane. |
 | Commity | Commituje dokumentację, którą `/sdd:tasks` zostawiło niezacommitowaną, przed pierwszym zadaniem, a potem pliki każdego ukończonego zadania z trailerem `Task: <EPIC>-T<n>`. |
-| Pliki | Zadania, flow i tryb izolacji czyta, a statusy zapisuje przez [SDD CLI](/spec-driven-development/pl/reference/cli/) (`sdd task next`, `sdd task status`); bez Node.js 22.18+ robi to samo ręcznie. |
+| Pliki | Zadania, flow i tryb izolacji czyta, a statusy zapisuje przez [SDD CLI](/spec-driven-development/pl/reference/cli/) (`sdd context implement`, `sdd task brief`, `sdd task status`, `sdd git trailer`); bez Node.js 22.18+ robi to samo ręcznie według `references/manual.md`. |
 | Izolacja | Z `isolation: worktree:` orkiestruje sub-sesje; przy kilku zadaniach czeka na merge zadań i uruchamia kolejne, aż każde będzie `review` lub `done`. Zobacz [Izolowane zadania](/spec-driven-development/pl/concepts/isolation/). |
 
 <Aside type="tip">
