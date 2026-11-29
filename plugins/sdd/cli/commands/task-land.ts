@@ -30,7 +30,8 @@ export const command: Command = {
     if (!rebase || rebase.exitCode !== 0) {
       ctx.run(['git', 'rebase', '--abort'], wt ?? undefined)
       if (!wt) ctx.run(['git', 'switch', spec])
-      return fail(2, `${id}: rebase of ${task.branch} on ${spec} conflicts; aborted. The task stays in-progress with its branch.`, { output: (rebase?.stderr || rebase?.stdout || '').trim() })
+      const why = (rebase?.stderr || rebase?.stdout || 'git could not start').trim().split('\n').slice(0, 3).join(' ')
+      return fail(2, `${id}: rebase of ${task.branch} on ${spec} failed (${why}); aborted. The task stays in-progress with its branch.`)
     }
     if (!wt) {
       const back = git(ctx, ['git', 'switch', spec])

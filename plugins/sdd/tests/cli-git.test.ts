@@ -95,7 +95,7 @@ test('land rebases in the worktree, fast-forwards and sets review; a conflict ab
   expect(parseTasks(f['specs/login/tasks.md'])[1].status).toBe('review')
   const bad = runs({ '[/r-T2] git rebase feat/login': { exitCode: 1, stderr: 'CONFLICT' }, '[/r-T2] git rebase --abort': {} })
   const c = land.run(fakeCtx(files(), 'feat/login', bad), ['T2'], {}) as any
-  expect(c.error).toContain('conflicts; aborted')
+  expect(c.error).toContain('failed (CONFLICT); aborted')
 })
 
 test('trailer: present → nothing, missing → amend, pushed or different → refused', () => {
