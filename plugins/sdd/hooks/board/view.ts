@@ -1,6 +1,4 @@
 // Drawing code. Gets the resolved elements, never the mods API: actions arrive as callbacks.
-// Design source of truth: the SDD Board Redesign mock (https://claude.ai/artifact/1ffratWvTm6vTAUvE6xuzW). Change it there first;
-// a change that starts here goes back into the mock too.
 import { ROLE_KEY, STATUS_ROLE, STEP_LABELS, ago, blockedBy, clock, derive, gate, implemented, isReviewAgent, reviewView, taskCounts, taskLook, taskWaves, warnings } from './model.ts'
 import type { CheckState, Feature, ReviewCheck, ReviewView, Session, TaskLook } from './model.ts'
 import type { Config } from '../../core/config.ts'
