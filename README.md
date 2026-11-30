@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-D97757?logo=anthropic&logoColor=white)](https://claude.com/claude-code)
-[![Version](https://img.shields.io/badge/version-2.6.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.7.0-blue.svg)](CHANGELOG.md)
 [![GitHub stars](https://img.shields.io/github/stars/JanSzewczyk/spec-driven-development?style=social)](https://github.com/JanSzewczyk/spec-driven-development/stargazers)
 
 **Spec-Driven Development for Claude Code — spec is the source of truth, code is its consequence.**
@@ -120,7 +120,7 @@ Part of the `sdd` mod (needs Claude Code 2.1.287+). It docks a panel beside the 
 - **Current** tab — the active spec (from the git branch, the one you pinned, or the newest one still in progress): title and status, a phase bar (Spec → Clarify → Plan → Tasks → Implement → Review), a phase card with task progress (in the Review phase, a Review card with every configured check and its result from `review.md`), the readiness checklist and the suggested next `/sdd:*` command with **Run** (sent to the session), **Implement all** (every open task in turn) and **Put in prompt**, the task flow (which tasks can run side by side), the task list, and buttons that open `spec` / `plan` / `tasks` / `review`.
 - **Ticket** tab — in a task session only: the task's scope, acceptance criteria, dependencies, branch and PR.
 - **All** tab — every spec with its phase and task progress, filterable; **Show** pins one as current.
-- **New spec** in the All tab puts `/sdd:spec feat ` in the prompt; offered on a session with no feature in progress.
+- **New spec** in the All tab puts `/sdd:spec feat ` in the prompt; offered only on a branch no spec owns, never on a spec or task branch.
 - **Config** (top right) — opens a read-only configuration panel: projects, the effective `specs/capabilities.yml` values for implementation, actions and review (set values vs defaults), the commands from constitution §2 per project, and buttons for `/sdd:capabilities` and `/sdd:doctor check`.
 - **No SDD in the project** — only a setup card; **Set up SDD** runs `/sdd:doctor init` in the session (the one button that runs a command).
 - Refreshes by itself: after Claude or a sub-agent writes a file under `specs/`, after a branch switch, merge, pull or `gh pr` command, after each turn, and on a 4 s poll for edits made elsewhere. While shown it checks task PRs on GitHub at most once a minute (`gh pr list`) and task branches fast-forwarded into the SDD branch, so a merge shows before `/sdd:implement` or `/sdd:review` records it. In a task worktree it reads the statuses from the SDD branch's checkout. A footer says when the data was last read. Drawings use SVG in Desktop and VS Code and fall back to text in the terminal.
@@ -499,7 +499,7 @@ Phase 4 — Tasks. Split `plan.md` into a list of **self-contained tasks** (form
 
 ### 🔨 `/sdd:implement [task-id | all]`
 
-Phase 5 — Implement. A dispatcher, not an implementer: it reads the open tasks, their order and flows with the [SDD CLI](#-sdd-cli) (`sdd task next`), builds the brief, hands the task to the flow configured in `capabilities.yml` (`skill:`, `agent:`, `command:` or `in-session`) and tracks the status. Independent tasks may go to a background flow together; otherwise one after another. In a sibling repository it makes sure the feature branch exists first. It runs no tests itself — the implementer does, and `/sdd:review` verifies. It commits any documentation `/sdd:tasks` left uncommitted before the first task, and each finished task's files with a `Task: <EPIC>-T<n>` trailer. No argument (or `all`) runs every open task: without isolation it implements, commits and moves the status (`sdd task status`) of one task after another until all are done or only blocked ones remain. With `isolation: worktree:` it orchestrates sub-sessions instead (see [Isolated tasks](#-isolated-tasks-opt-in)).
+Phase 5 — Implement. A dispatcher, not an implementer: it reads the open tasks, their order and flows with the [SDD CLI](#-sdd-cli) (`sdd context implement`), takes the brief from `sdd task brief`, hands the task to the flow configured in `capabilities.yml` (`skill:`, `agent:`, `command:` or `in-session`) and tracks the status. Independent tasks may go to a background flow together; otherwise one after another. In a sibling repository it makes sure the feature branch exists first. It runs no tests itself — the implementer does, and `/sdd:review` verifies. It commits any documentation `/sdd:tasks` left uncommitted before the first task, and each finished task's files with a `Task: <EPIC>-T<n>` trailer. No argument (or `all`) runs every open task: without isolation it implements, commits and moves the status (`sdd task status`) of one task after another until all are done or only blocked ones remain. With `isolation: worktree:` it orchestrates sub-sessions instead (see [Isolated tasks](#-isolated-tasks-opt-in)).
 
 ### 🔍 `/sdd:review`
 
@@ -547,17 +547,18 @@ Diagnostic — run anytime to find where spec ↔ plan ↔ tasks ↔ code disagr
 
 ### 🧮 SDD CLI
 
-`sdd` ([`plugins/sdd/bin/sdd`](plugins/sdd/bin/sdd), on the Bash `PATH` while the plugin is enabled) reads and edits the SDD files of the repository it runs in, so skills do not parse or hand-edit them. Needs Node.js 22.18+; without it (exit `127`) a skill does the step by hand. Output is JSON; exit `2` means refused, with an `error` saying what to do.
+`sdd` ([`plugins/sdd/bin/sdd`](plugins/sdd/bin/sdd), on the Bash `PATH` while the plugin is enabled) reads and edits the SDD files of the repository it runs in, so skills do not search, parse or hand-edit them. Every skill starts with `sdd context <skill>`: the feature, its statuses and acceptance criteria, the configuration and §2 commands the skill uses, the references to read now, or why it stops. Needs Node.js 22.18+; without it (exit `127`) a skill reads [`references/manual.md`](plugins/sdd/references/manual.md) once and does the steps by hand. Output is Markdown for what a model reads and JSON for the rest (`--json` everywhere); exit `2` means refused, with an `error` saying what to do.
 
-| Command | What it does |
+| Group | Commands |
 |---|---|
-| `sdd task next [<id> \| all]` | Feature of the current branch, epic, isolation, open tasks in dependency order with `ready`, `blockedBy` and flow |
-| `sdd task show <id>` | One task's fields and full id |
-| `sdd task status <id> <status> [--branch] [--pr]` | Moves a task forward; the first `in-progress` moves `spec.md` / `plan.md`; `review` drops `branch:` / `pr:` |
-| `sdd config get [<key>]` | A `capabilities.yml` value, set or default |
-| `sdd config set <key> <value>` | Changes one value, keeping comments; refused when `/sdd:doctor check` would flag it |
+| Entry point | `context <skill>` |
+| Feature | `feature diff` (per repository, by project or task) |
+| Tasks | `task next`, `show`, `brief` (the hand-over brief), `status` (`--reopen`), `check`, `check-branch`, `graph` (Flow and Order), `new-id`, `prs`, `reconcile` (`--apply`), `land` (`merge: auto`) |
+| Documents | `doc status`, `spec new`, `spec ac-next`, `spec ac-tick`, `review show`, `review accept`, `constitution show`, `constitution add-rule`, `epic suggest` |
+| Git | `git trailer`, `git commit-docs`, `repo prepare` (sibling repositories) |
+| Setup | `config get`, `config set` (lists too), `config migrate`, `capabilities candidates`, `doctor check`, `init settings`, `init workflow` |
 
-A new command is one file in `plugins/sdd/cli/commands/` with its logic in `plugins/sdd/core/` ([cli/README.md](plugins/sdd/cli/README.md)).
+Every command, what it reads and writes: [cli/README.md](plugins/sdd/cli/README.md). A new command is one file in `plugins/sdd/cli/commands/` with its logic in `plugins/sdd/core/`.
 
 ---
 
@@ -809,7 +810,7 @@ spec-driven-development/                    # or your own forked plugin path
         ├── hooks/                         # the mod: register.ts (composes doctor.ts and board/), io.ts (mods API as core's Io), board/ (panel)
         ├── schemas/                       # capabilities.schema.json, the source of the capabilities.yml keys
         ├── tests/                         # doctor check rules, the SDD CLI and the board, run with `claude plugin test`
-        ├── references/                    # shared by the skills: feature-diff, capabilities, status-lifecycle, sibling-repos, formats
+        ├── references/                    # shared by the skills: capabilities, status-lifecycle, formats, manual (by-hand steps without Node)
         ├── skills/                        # 11 skills, each `/sdd:<name>`
         │   ├── constitution/ spec/ clarify/ plan/ tasks/
         │   ├── implement/                 # SKILL.md, references/worktree.md + worktree-all.md (isolation only)

@@ -1,7 +1,7 @@
 ---
 name: clarify
 description: AI finds gaps in the current spec, asks the questions and writes the answers (SDD step 2). Run only when the user explicitly asks for it (types the command or asks to run this step); never start it on your own.
-allowed-tools: Read, Edit, Glob, AskUserQuestion, Bash(git branch:*)
+allowed-tools: Read, Edit, Glob, AskUserQuestion, Bash(sdd:*), Bash(git branch:*)
 argument-hint: "(optional path to spec.md)"
 ---
 
@@ -11,13 +11,15 @@ The **Clarify** phase of SDD: find the gaps in the specification and close them 
 this one run. No code, no plan, no technology choices (frameworks, test layers belong to
 `/sdd:plan` and the constitution).
 
+`sdd` is the SDD CLI (`sdd help`). Exit `127` (no Node.js 22.18+) → read
+[manual.md](${CLAUDE_PLUGIN_ROOT}/references/manual.md) once and do every `sdd` step by hand.
+
 ## Steps
 
 ### 1. Find the spec
 
-Use the path from `$ARGUMENTS`, else the `specs/*/spec.md` whose `**Branch:**` equals
-`git branch --show-current`. If none matches, list `specs/*/spec.md` and ask which one — never
-guess by "most recently modified".
+`sdd context clarify $ARGUMENTS`: the feature, its status and acceptance criteria. **STOP:** → stop
+with it; a feature list → show it and ask which one — never guess by "most recently modified".
 
 ### 2. Find the gaps
 
@@ -26,7 +28,7 @@ Summary), ambiguous, not testable (an AC without a concrete input → output), o
 Rank gaps by how much they would block `/sdd:plan`. On a skeleton that means: who uses it (user
 stories), acceptance criteria, non-goals, then edge cases.
 
-No real gaps → say so in one line, set `Status: clarified`, point to `/sdd:plan`, stop.
+No real gaps → say so in one line, `sdd doc status spec clarified`, point to `/sdd:plan`, stop.
 
 ### 3. Ask, up to 5 questions
 
@@ -40,11 +42,11 @@ numbered list in the chat. Nothing is written to the spec before the user confir
 - Put each answer into its section. Replace the template's placeholder lines (`AC1: given input X
   → produces output Y`, `AC2: ...`, `- ?`, `- ...`, `<role>`); keep everything else the user wrote.
 - **Acceptance criteria ids are stable:** never renumber or reuse one — tasks, `spec-verifier` and
-  the board refer to them. A new criterion takes the next unused number; a dropped one is removed
-  and its number is never given out again.
+  the board refer to them. A new criterion takes the id from `sdd spec ac-next` (it skips every id
+  the spec ever used); a dropped one is removed and its number is never given out again.
 - Questions the user could not answer now → bullets in **Open questions**, so they survive
   `/clear` and show in the board. Remove a bullet once answered.
-- Set `**Status:**` to `clarified` when it is `draft` (never move it backwards).
+- `sdd doc status spec clarified` (it moves only from `draft`; a later status stays).
 
 ### 5. Output
 

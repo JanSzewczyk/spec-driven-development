@@ -14,14 +14,16 @@ Nothing is written before the user has confirmed the draft.
 `$ARGUMENTS` limits the run to one section (`implementation`, `actions`, `review`); empty → all three.
 Start with a task list (load, discover, draft, confirm, write, re-check) and keep it current.
 
+`sdd` is the SDD CLI (`sdd help`). Exit `127` (no Node.js 22.18+) → read
+[manual.md](${CLAUDE_PLUGIN_ROOT}/references/manual.md) once and do every `sdd` step by hand.
+
 ## 1. Load
 
-- `specs/capabilities.yml` missing → STOP: "Run `/sdd:doctor init` first." (also when only the old
-  `specs/capabilities.md` exists: `init` migrates it).
-- Read it whole. Note each project from `projects` (name, kind, stack) and the current value of
-  every key: a non-default value is a decision the user already made — show it as such in the draft
-  and change it only when they say so.
-- `specs/constitution.md` §2 gives the project's check commands; they tell you what exists to verify with.
+- `sdd context capabilities`: `projects` (name, kind, stack), the current value of every key with
+  `(default)` on the unset ones, and the §2 check commands (what exists to verify with). **STOP:** →
+  stop with it (no `capabilities.yml`, or only the old `.md`: "Run `/sdd:doctor init` first.").
+- A value without `(default)` is a decision the user already made — show it as such in the draft and
+  change it only when they say so.
 
 ## 2. Discover what is available
 
@@ -29,13 +31,10 @@ Collect candidates; read-only.
 
 - **This session:** the skills and agents the session lists (Skill tool listing, Agent tool
   `subagent_type`s). Use the exact names, including a plugin prefix (`git-workflow:create-commit`).
-- **Installed plugins**, including disabled ones and ones installed before: `claude plugin list`
-  (fall back to `~/.claude/plugins/installed_plugins.json`). For each, read its `skills/*/SKILL.md` and
-  `agents/*.md` frontmatter `name` and `description` under the install path. Mark a candidate
-  *installed, not enabled in this session* when it is not in the session listing — it cannot be
-  used until the user enables it.
-- **User and project files:** `~/.claude/skills`, `~/.claude/agents`, `.claude/skills`, `.claude/agents`
-  (frontmatter only).
+- **Installed plugins and user/project files:** `sdd capabilities candidates` lists every skill and
+  agent of the installed plugins (enabled or not), `~/.claude` and `.claude`, with descriptions and
+  the plugin prefix. Mark a candidate *installed, not enabled in this session* when it is not in the
+  session listing — it cannot be used until the user enables it.
 - **Repository signals:** `gh auth status` and a GitHub `origin` (can the session open PRs), CI config
   (`.github/workflows`, …), an e2e or UI test setup (Playwright, Cypress, Maestro, Detox …), a dev
   command in constitution §2 (the app can be started for a QA check).
@@ -89,18 +88,19 @@ proposed lines).
 
 ## 5. Write
 
-- Edit only the values under `implementation`, `actions` and `review`; keep the comments, `format`,
-  `projects`, `generated` and every line the user did not change byte-for-byte. A section missing
-  from the file is added from the template in its usual order. Two-space indentation; quote a key or
-  value that starts with `@` (npm scopes) or another YAML indicator.
-- One value per key, grammar exactly as in the reference (`skill:<name>`, `agent:<name>`,
-  `command:<shell>`, `in-session`; per project under `implementation.projects` / `review.projects`,
-  `<project>: <value>`; `review.checks` as a list). Unknown keys stay untouched, and so does
-  `review.ci` unless the user asked: it is about CI, not about who does a step.
+- One `sdd config set <key> <value>` per changed value, grammar exactly as in the reference
+  (`skill:<name>`, `agent:<name>`, `command:<shell>`, `in-session`; per project
+  `implementation.projects.<project>` / `review.projects.<project>`; `null` clears a value).
+  `review.checks` is a list: `sdd config set review.checks --add <v>` / `--remove <v>`, or the whole
+  list comma-separated. It keeps comments, order and every other line, quotes what needs quoting and
+  refuses a value the doctor would flag (exit `2`: show the `error`, fix the value with the user).
+- Touch only `implementation`, `actions` and `review`. Unknown keys stay untouched, and so does
+  `review.ci` unless the user asked: it is about CI, not about who does a step. A missing section is
+  added by `sdd config migrate`.
 - Print one line per section: changed / unchanged.
 
 ## 6. Re-check
 
-Run `mcp__sdd__doctor_check` (tool missing → say the check was skipped) and report any finding on
+Run `mcp__sdd__doctor_check` (tool missing → `sdd doctor check`) and report any finding on
 capabilities. Finish with the next step: `/sdd:spec feat <description>` when ready, otherwise
 `/sdd:doctor init`. Mention that re-running `/sdd:capabilities` after installing plugins refreshes the choices.

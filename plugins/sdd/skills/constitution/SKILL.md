@@ -20,11 +20,9 @@ If `specs/constitution.md` does not exist yet, instruct the user to run `/sdd:do
 
 ### 1. Verify constitution exists
 
-```bash
-test -f specs/constitution.md && echo present || echo MISSING
-```
-
-If missing → STOP. Tell the user: "Run `/sdd:doctor init` first to bootstrap `specs/constitution.md`."
+`sdd context constitution` (the SDD CLI). **STOP:** → stop with it ("Run `/sdd:doctor init` first to
+bootstrap `specs/constitution.md`."). Exit `127` (no Node.js 22.18+) → `test -f specs/constitution.md`
+instead.
 
 ### 2. Read constitution
 
@@ -39,7 +37,7 @@ Help the user fill in or update the canonical sections:
    `dev`; document non-obvious flags.
 3. **Architecture** — one paragraph + Mermaid diagram. The *Boundaries we maintain* list is the high-value piece.
 4. **Code conventions** — short list + concrete good/bad code examples from the repo.
-5. **WHAT NOT TO DO ⛔** — every entry MUST include a `**Why:**` line and (when available) `**Incident:**` reference. If the user gives a rule without a reason, ask for the rationale instead of guessing.
+5. **WHAT NOT TO DO ⛔** — every entry MUST include a `**Why:**` line and (when available) `**Incident:**` reference. If the user gives a rule without a reason, ask for the rationale instead of guessing. A new entry goes in with `sdd constitution add-rule --title --why --incident` (after the existing ones, refused when §5 already has it).
 6. **Testing philosophy** — the two technology-neutral TDD shapes (test-first by default; contract-first only when the unit's deliverable is itself a public interface/contract other code references by shape).
 7. **Error handling philosophy** — typed errors, no silent catches, expected vs unexpected.
 8. **Out of scope** — explicit non-goals. Protects future contributors.

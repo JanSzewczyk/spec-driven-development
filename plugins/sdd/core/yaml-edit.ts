@@ -64,6 +64,66 @@ function nested(path: string[], from: number, indent: number, rendered: string):
   return path.slice(from).map((k, n) => ' '.repeat(indent + 2 * n) + k + ':' + (from + n === path.length - 1 ? ' ' + rendered : ''))
 }
 
+// The line of `path` and the end of its block; null when a key on the way is missing.
+function locate(lines: string[], path: string[]): { at: number; end: number } | null {
+  let lo = 0
+  let hi = lines.length
+  let parentIndent = -1
+  let at = -1
+  for (let d = 0; d < path.length; d++) {
+    const first = lines.slice(lo, hi).find(isContent)
+    const childIndent = first !== undefined ? indentOf(first) : parentIndent + 2
+    at = -1
+    for (let i = lo; i < hi; i++) {
+      if (!isContent(lines[i]) || indentOf(lines[i]) !== childIndent) continue
+      const m = lines[i].match(KEY)
+      if (m && unquote(m[2]) === path[d]) {
+        at = i
+        break
+      }
+    }
+    if (at < 0) return null
+    lo = at + 1
+    hi = blockEnd(lines, at)
+    parentIndent = indentOf(lines[at])
+  }
+  return { at, end: hi }
+}
+
+// A list item inside `[...]`: plain when safe, else double-quoted.
+function flowItem(v: string): string {
+  const r = renderScalar(v)
+  return /[,[\]{}]/.test(r) && !r.startsWith('"') ? JSON.stringify(v.trim()) : r
+}
+
+// Sets path to a list, written as a flow sequence on the key's line (`checks: [agent:qa]`) so the
+// line's comment stays; a block list under the key is replaced. A missing key is added like a scalar.
+export function setYamlList(text: string, path: string[], items: string[]): YamlEdit {
+  const flow = '[' + items.map(flowItem).join(', ') + ']'
+  const lines = text.split('\n')
+  const hit = locate(lines, path)
+  if (!hit) {
+    const added = setYamlScalar(text, path, '__sdd_list__')
+    return added.ok ? { ok: true, text: added.text.replace('__sdd_list__', flow) } : added
+  }
+  const m = lines[hit.at].match(KEY)!
+  const [current, comment] = splitComment(m[3])
+  const children = lines.slice(hit.at + 1, hit.end).filter(isContent)
+  if (children.length > 0 && !children[0].trim().startsWith('- ')) return { ok: false, error: `${path.join('.')} is a mapping, not a list` }
+  if (children.length === 0 && current !== '' && !current.startsWith('[') && !NULLISH.test(current)) return { ok: false, error: `${path.join('.')} is "${current}", not a list` }
+  lines.splice(hit.at, hit.end - hit.at, keyLine(m[1], m[2], flow, comment, lines[hit.at]))
+  return { ok: true, text: lines.join('\n') }
+}
+
+// Removes path and its block; the text is unchanged when it is absent.
+export function removeYamlKey(text: string, path: string[]): string {
+  const lines = text.split('\n')
+  const hit = locate(lines, path)
+  if (!hit) return text
+  lines.splice(hit.at, hit.end - hit.at)
+  return lines.join('\n')
+}
+
 // Sets path (e.g. ['implementation', 'isolation', 'worktree', 'merge']) to value. Missing keys are
 // added at the end of their parent; a null / `{}` / `none` value on the way becomes a mapping;
 // setting a mapping to null or `none` replaces its block.

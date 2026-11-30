@@ -5,35 +5,65 @@ description: Komenda sdd, przez którą skille czytają i edytują pliki SDD.
 
 import { Aside } from '@astrojs/starlight/components';
 
-`sdd` czyta i edytuje pliki SDD repozytorium, w którym działa, więc skille nie parsują ich ani nie poprawiają ręcznie. Jest częścią pluginu `sdd` (`bin/sdd`) i jest na `PATH` w Bash, gdy plugin jest włączony. Wymaga **Node.js 22.18+**.
+`sdd` czyta i edytuje pliki SDD repozytorium, w którym działa, więc skille ich nie szukają, nie parsują ani nie poprawiają ręcznie. Każdy skill zaczyna od `sdd context <skill>`, które w jednym wywołaniu podaje to, czego skill potrzebuje: funkcję, jej statusy i kryteria akceptacji, konfigurację, której używa, komendy z §2 konstytucji, pliki referencyjne do przeczytania przy tej konfiguracji albo powód, dla którego musi się zatrzymać. Jest częścią pluginu `sdd` (`bin/sdd`) i jest na `PATH` w Bash, gdy plugin jest włączony. Wymaga **Node.js 22.18+**.
 
 ```bash
 sdd help
-sdd task next              # otwarte zadania funkcji bieżącej gałęzi, w kolejności zależności
+sdd context implement T2           # to, co /sdd:implement czyta na start
+sdd task brief T2                  # brief przekazywany implementującemu
 sdd task status T2 in-progress --branch feat/x--ULOG-T2
-sdd config set implementation.isolation.worktree.merge auto
+sdd config set review.checks --add agent:qa
 ```
 
-## Komendy
+## Odczyt
 
 | Komenda | Co robi |
 |---|---|
-| `sdd task next [<id> \| all]` | Funkcja bieżącej gałęzi, jej epik i tryb izolacji oraz otwarte zadania w kolejności zależności z `ready`, `blockedBy` i flow, które je implementuje. Tylko odczyt. |
-| `sdd task show <id>` | Pola jednego zadania i pełne id `<EPIC>-T<n>`. Tylko odczyt. |
-| `sdd task status <id> <status> [--branch <b>] [--pr <url>]` | Przesuwa zadanie do przodu w `tasks.md`. Pierwsze `in-progress` przestawia też `spec.md` i `plan.md`; `review` usuwa `branch:` i `pr:`. |
-| `sdd config get [<klucz>]` | Wartość klucza z `specs/capabilities.yml`, ustawiona albo domyślna. Bez klucza: wszystkie klucze i projekty. |
-| `sdd config set <klucz> <wartość>` | Zmienia jedną wartość po kluczu z kropkami, zachowując komentarze i kolejność. Odmawia, gdy [`/sdd:doctor check`](/spec-driven-development/pl/commands/doctor/) zgłosiłby wynik. |
+| `sdd context <skill> [<arg>]` | Funkcja bieżącej gałęzi (albo wskazana), jej statusy, kryteria akceptacji i zadania, konfiguracja i komendy §2 używane przez skill, co uruchomić najpierw i pliki do przeczytania. Skill, który musi się zatrzymać, dostaje linię `**STOP:**`. |
+| `sdd feature diff [--by-project \| --by-task]` | Diff funkcji per repozytorium: baza scalenia z gałęzią domyślną, zmienione, niezacommitowane i nieśledzone pliki z projektem i zadaniem, bez globów `generated`, komenda `git diff` z łatką. |
+| `sdd task next [<id> \| all]` | Otwarte zadania w kolejności zależności z `ready`, `blockedBy` i flow, które je implementuje. |
+| `sdd task show <id>` | Pola jednego zadania i pełne id `<EPIC>-T<n>`. |
+| `sdd task brief <id> [--worktree]` | Brief, który przekazuje `/sdd:implement`: zadanie, treść AC, podsumowanie i przypadki brzegowe specyfikacji, wskazane sekcje planu, komendy §2, reguły §5, co znaczy „gotowe”; `--worktree` dodaje reguły gałęzi zadania. |
+| `sdd task check` | `tasks.md` względem `spec.md`: AC bez zadania, zadanie bez AC, nieznane AC, brakująca zależność, cykl, nakładające się pliki. |
+| `sdd task check-branch <id>` | Gałąź zadania po raporcie: zawiera gałąź SDD, każdy commit ma trailer `Task:`, diff mieści się w plikach zadania. |
+| `sdd task prs [<id>…]` | Stan pull requestów zadań, sprawdzony raz. |
+| `sdd task new-id` / `sdd spec ac-next` | Następne id zadania; następne id AC, nigdy takie, którego specyfikacja już używała. |
+| `sdd review show` | `review.md`: werdykt, testy, złamane reguły, nieudane audyty, ponumerowane blokery, zaakceptowane pozycje; przy READY pliki do commita oraz tekst commita i PR. |
+| `sdd constitution show [--section 2\|5\|6]` | Komendy §2, reguły WHAT NOT TO DO z §5, testy i progi pokrycia z §6. |
+| `sdd epic suggest [<slug>]` | Id epika ze sluga, unikalne wśród specyfikacji. |
+| `sdd capabilities candidates` | Skille i agenci zainstalowanych pluginów (włączonych lub nie), `~/.claude` i `.claude`. |
+| `sdd doctor check [--offline]` | 7 sprawdzeń gotowości jako raport, który pokazuje [`/sdd:doctor check`](/spec-driven-development/pl/commands/doctor/). |
+| `sdd config get [<klucz>]` | Wartość klucza z `specs/capabilities.yml`, ustawiona albo domyślna. |
+
+## Zapis
+
+| Komenda | Co robi |
+|---|---|
+| `sdd config set <klucz> <wartość>` | Zmienia jedną wartość po kluczu z kropkami, zachowując komentarze i kolejność; `review.checks` przyjmuje `--add` / `--remove` albo listę. Odmawia, gdy [`/sdd:doctor check`](/spec-driven-development/pl/commands/doctor/) zgłosiłby wynik. |
+| `sdd config migrate` | Doprowadza capabilities do bieżącego formatu: `capabilities.md` → `.yml`, przeniesione źle umieszczone klucze, dodane brakujące, podniesiony `format` i pin `$schema`. |
+| `sdd task status <id>[,…] <status> [--branch] [--pr] [--reopen]` | Przesuwa zadania do przodu w `tasks.md`. Pierwsze `in-progress` przestawia też `spec.md` i `plan.md`, ostatnie `done` je zamyka; `review` usuwa `branch:` i `pr:`; `--reopen` dla dwóch opisanych ruchów wstecz. |
+| `sdd doc status <spec\|plan> <status>` | `**Status:**` w `spec.md` albo `plan.md`, tylko do przodu. |
+| `sdd task graph` | Przepisuje `## Flow` i linię `Order:` w `tasks.md` z `depends_on`. |
+| `sdd task reconcile [--apply]` | Które izolowane zadania zostały scalone, zamknięte albo wciąż czekają; `--apply` ustawia scalonym `review` i usuwa ich worktree i gałąź. |
+| `sdd task land <id>` | `merge: auto`: rebase gałęzi zadania, fast-forward gałęzi SDD, `review`, sprzątanie. |
+| `sdd spec new <typ> <opis>` | `specs/<slug>/spec.md` z szablonu dla bieżącej gałęzi. |
+| `sdd spec ac-tick <ids> [--untick <ids>]` | Checkboksy kryteriów akceptacji. |
+| `sdd review accept <n,…> \| --all --reason "<dlaczego>"` | Przenosi akceptowalne blokery do `## Accepted`; gdy nie zostaje żaden → READY. |
+| `sdd constitution add-rule --title --why [--incident]` | Dopisuje wpis `### DO NOT` do §5. |
+| `sdd git trailer <Task\|Epic> [<id>]` / `sdd git commit-docs` | Trailer commita, dopisany przez amend, gdy go brak; commit dokumentacji `specs/<slug>/`. |
+| `sdd repo prepare <projekt>` | Repozytorium siostrzane na gałęzi funkcji. |
+| `sdd init settings` / `sdd init workflow [--pr-only]` | Ścieżki repozytoriów siostrzanych w `.claude/settings.json`; workflow `sdd-check` przypięty do tej wersji. |
 
 ## Wynik
 
-Jeden obiekt JSON na stdout. Komenda, która zapisuje, dodaje `changed`: zapisane pliki.
+Markdown dla tego, co czyta model (`context`, `feature diff`, `task brief`, `review show` …), jeden obiekt JSON dla reszty; `--json` daje JSON wszędzie. Komenda, która zapisuje, dodaje `changed`: zapisane pliki.
 
 | Kod | Znaczenie |
 |---|---|
 | `0` | gotowe |
 | `1` | złe użycie (`sdd help`) |
 | `2` | odmowa przez pliki albo regułę; `error` mówi, co zrobić |
-| `127` | brak Node.js 22.18+; skill robi ten krok ręcznie |
+| `127` | brak Node.js 22.18+; skill czyta `references/manual.md` i robi kroki ręcznie |
 
 <Aside type="tip">
 Nowa operacja to jeden plik w `plugins/sdd/cli/commands/` z logiką w `plugins/sdd/core/`; `sdd help` pokazuje ją bez innych zmian. Zobacz `plugins/sdd/cli/README.md`.

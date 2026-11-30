@@ -5,8 +5,8 @@ end with "re-run after the merge": it waits and continues by itself.
 
 After every launch, report or wake-up:
 
-1. `reconcile` from `sdd task next` is not empty → run
-   [Reconcile isolated tasks](${CLAUDE_PLUGIN_ROOT}/references/status-lifecycle.md#reconcile-isolated-tasks).
+1. `sdd task reconcile --apply` when a task has `branch:` or `pr:` (it reports the merged, closed and
+   still open ones).
 2. `sdd task next`; launch the `ready` tasks, up to `parallel` running at once.
 3. Decide:
    - `done` → stop and name `/sdd:review`.
@@ -36,9 +36,9 @@ Never a tight loop; arm only what is outstanding, and at most one merge waiter a
   ```
 
   The waiter's wake is an event turn: the tasks it unblocks go out as session cards
-  ([worktree.md](worktree.md) step 2).
+  ([worktree.md](worktree.md) step 2). `sdd task prs` shows every task PR's state at once.
 
-  A PR closed without merging → Reconcile reports it; drop it from the awaited set, leave the task
+  A PR closed without merging → reconcile reports it; drop it from the awaited set, leave the task
   `in-progress` with its `pr:` and its dependants blocked, keep waiting for the rest.
 
 ## When the loop cannot go on

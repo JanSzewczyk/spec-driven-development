@@ -1,13 +1,13 @@
 // Read and change specs/capabilities.yml by dotted key. A change is written only when the doctor's
 // capabilities rules find nothing new in the result, so the CLI and `/sdd:doctor check` agree on
 // what a valid file is. Pure. No mods API in here.
-import { parseCapabilities } from './capabilities.ts'
+import { parseCapabilities, reviewChecks } from './capabilities.ts'
 import type { Capabilities } from './capabilities.ts'
 import { runChecks } from './check.ts'
 import type { Finding, Snapshot } from './check.ts'
 import { effectiveConfig } from './config.ts'
 import { WORKFLOW_VERSION } from './formats.ts'
-import { setYamlScalar } from './yaml-edit.ts'
+import { setYamlList, setYamlScalar } from './yaml-edit.ts'
 
 export type ConfigValue = { value: string; source: 'set' | 'default' }
 
@@ -53,20 +53,40 @@ const DEFAULTS_NOTE = /are all at their defaults/
 
 export type ConfigEdit = { ok: true; text: string; previous: string } | { ok: false; error: string }
 
+// The keys whose value is a list; `config set` edits them with --add / --remove or a whole list.
+export const LIST_KEYS = ['review.checks']
+
 export function setConfigValue(text: string, key: string, value: string): ConfigEdit {
   const path = key.split('.').filter(Boolean)
   if (path.length === 0) return { ok: false, error: 'give a key, e.g. implementation.default' }
   if (['format', 'projects', 'generated'].includes(path[0])) return { ok: false, error: `${path[0]} is written by /sdd:doctor init; edit it by hand if you must` }
-  if (path.join('.') === 'review.checks') return { ok: false, error: 'review.checks is a list; edit it by hand or with /sdd:capabilities' }
+  if (LIST_KEYS.includes(path.join('.'))) return { ok: false, error: `${path.join('.')} is a list: use \`sdd config set ${path.join('.')} --add <value>\`, \`--remove <value>\` or a comma-separated list` }
+  return validated(text, (t) => setYamlScalar(t, path, value), path.join('.'))
+}
+
+// A list key: `set` replaces it, `add` / `remove` change one entry and keep the rest in order.
+export function setConfigList(text: string, key: string, change: { set?: string[]; add?: string[]; remove?: string[] }): ConfigEdit {
+  if (!LIST_KEYS.includes(key)) return { ok: false, error: `${key} is not a list key (${LIST_KEYS.join(', ')})` }
+  const before = parseCapabilities(text)
+  const current = key === 'review.checks' ? reviewChecks(before) : []
+  let items = change.set ?? current
+  for (const a of change.add ?? []) if (!items.includes(a)) items = [...items, a]
+  items = items.filter((i) => !(change.remove ?? []).includes(i))
+  const missing = (change.remove ?? []).filter((r) => !current.includes(r))
+  if (missing.length && !change.set) return { ok: false, error: `${key} has no ${missing.join(', ')} (it is [${current.join(', ')}])` }
+  const r = validated(text, (t) => setYamlList(t, key.split('.'), items), key)
+  return r.ok ? { ...r, previous: `[${current.join(', ')}]` } : r
+}
+
+function validated(text: string, edit: (t: string) => { ok: true; text: string } | { ok: false; error: string }, key: string): ConfigEdit {
   const before = parseCapabilities(text)
   if (before.errors.length > 0) return { ok: false, error: `specs/capabilities.yml does not parse (line ${before.errors[0].line}: ${before.errors[0].message}); fix it first` }
-
-  const edit = setYamlScalar(text, path, value)
-  if (!edit.ok) return edit
-  const after = parseCapabilities(edit.text)
+  const done = edit(text)
+  if (!done.ok) return done
+  const after = parseCapabilities(done.text)
   if (after.errors.length > 0) return { ok: false, error: `the change would not parse (line ${after.errors[0].line}: ${after.errors[0].message})` }
   const old = capabilityFindings(text).map((f) => f.text)
-  const added = capabilityFindings(edit.text).filter((f) => !old.includes(f.text) && !DEFAULTS_NOTE.test(f.text))
+  const added = capabilityFindings(done.text).filter((f) => !old.includes(f.text) && !DEFAULTS_NOTE.test(f.text))
   if (added.length > 0) return { ok: false, error: added.map((f) => f.text).join('; ') }
-  return { ok: true, text: edit.text, previous: configValues(before)[path.join('.')]?.value ?? '' }
+  return { ok: true, text: done.text, previous: configValues(before)[key]?.value ?? '' }
 }

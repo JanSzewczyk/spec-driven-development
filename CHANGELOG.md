@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.7.0] — 2026-11-29
+
+`sdd` goes to 2.7.0.
+
+### Added
+
+- Every skill starts with `sdd context <skill>`: the feature, its statuses and acceptance criteria, the configuration and constitution §2 commands the skill uses, the references to read, or why it must stop. The session no longer searches and parses `specs/` itself.
+- 27 SDD CLI commands for the deterministic reads and edits: task briefs, feature diffs, statuses, the task graph, reconcile and `merge: auto` (`task reconcile`, `task land`), trailers, docs commits, review acceptance, §5 rules, Epic ids and the `init` steps. Full list: `plugins/sdd/cli/README.md`.
+- `sdd config set review.checks --add|--remove` edits the list of extra review checks.
+
+### Changed
+
+- `/sdd:review` always reconciles task branches first and stops while a task PR or branch waits for its merge.
+- `review show` stages only changed files inside a task's `files:`; other edits are listed apart.
+- The last task set to `done` also sets `spec.md` and `plan.md` to `done`.
+- Reconcile reads PR states with one `gh pr list` and deletes a merged PR's local branch with `git branch -D` (a squash merge leaves it unmerged for git).
+- Model-facing CLI output is Markdown; `--json` gives JSON.
+- Without Node.js (exit 127) a skill reads `references/manual.md` once instead of a fallback per step; `references/feature-diff.md` and `references/sibling-repos.md` are folded into it.
+
+## [2.6.1] — 2026-11-29
+
+`sdd` goes to 2.6.1.
+
+### Fixed
+
+- The board no longer offers "New spec" or "Start a new spec" on a spec branch or its task branches, also once the feature is done, another spec is pinned or the All tab is filtered. On a branch no spec owns (e.g. `main`) both still show; typing `/sdd:spec` works everywhere.
+
 ## [2.6.0] — 2026-11-26
 
 `sdd` goes to 2.6.0.

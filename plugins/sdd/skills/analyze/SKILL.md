@@ -10,21 +10,25 @@ argument-hint: "(none — works on the current branch)"
 A read-only diagnostic: where do the spec, plan, tasks and code disagree **right now**? Use it
 mid-feature, after changing the spec, or before `/sdd:review`. It edits nothing and runs no tests.
 
+`sdd` is the SDD CLI (`sdd help`). Exit `127` (no Node.js 22.18+) → read
+[manual.md](${CLAUDE_PLUGIN_ROOT}/references/manual.md) once and do every `sdd` step by hand.
+
 ## Steps
 
 ### 1. Verify
 
-Resolve the feature: the `specs/*/spec.md` whose `**Branch:**` equals `git branch --show-current`
-(none → list the specs and ask). Invoke `spec-verifier` once (Agent tool) with the feature folder and
-the **feature diff** as defined in [feature-diff.md](${CLAUDE_PLUGIN_ROOT}/references/feature-diff.md) (generated globs excluded).
+`sdd context analyze`: the feature and its task statuses. **STOP:** → stop with it; a feature list →
+show it and ask which one. Then `sdd feature diff --by-task` and `sdd task check`. Invoke
+`spec-verifier` once (Agent tool) with the feature folder and the feature diff (generated globs
+already left out).
 
 ### 2. Classify
 
-Combine its result with the task statuses in `tasks.md`:
+Combine its result with the task statuses:
 
 - an unmet AC whose task is `draft` or `in-progress` → **progress** (not done yet, not an error);
 - an unmet AC whose task is `review` or `done`, or that no task serves → **gap**;
-- out-of-scope changes, non-goal violations and every `drift` item → **findings**.
+- out-of-scope changes, non-goal violations, every `drift` item and every `sdd task check` problem → **findings**.
 
 ### 3. Report
 
