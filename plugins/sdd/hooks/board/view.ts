@@ -266,7 +266,7 @@ function laneBar(el: any, l: Lane, role: Role, now: number) {
   const x1 = Math.min(1, Math.max(x0 + 0.006, at(l.endedAt ?? now)))
   const lane: BarPart = l.state === 'waiting'
     ? { grow: x1 - x0, stripes: stripesSvg(6, FILL[role]), alt: 'waiting' }
-    : { grow: x1 - x0, color: l.state === 'failed' ? FILL.danger : FILL[role] + (l.state === 'working' ? '' : '73') }
+    : { grow: x1 - x0, color: (l.state === 'failed' ? FILL.danger : FILL[role]) + (l.state === 'working' ? '' : '73') }
   return flexBar(el, l.key + '-bar', l.label + ' on the time axis', 6, [{ grow: x0 }, lane, { grow: 1 - x1 }], '#8b8d9822')
 }
 
@@ -286,7 +286,9 @@ function laneRow(el: any, ctx: Ctx, l: Lane) {
   const glyph = isRich
     ? l.state === 'done'
       ? Svg({ alt: 'done', width: 14, height: 14, source: checkSvg(true) })
-      : Svg({ alt: l.state, width: 14, height: 14, source: liveDotSvg(l.state === 'failed' ? 'danger' : role, l.state === 'working', 14), isInteractive: true })
+      : l.state === 'failed'
+        ? Svg({ alt: 'failed', width: 14, height: 14, source: checkStateSvg('fail') })
+        : Svg({ alt: l.state, width: 14, height: 14, source: liveDotSvg(role, l.state === 'working', 14), isInteractive: true })
     : Text({ color: l.state === 'done' ? 'success' : l.state === 'failed' ? 'error' : ROLE_KEY[role], children: [l.state === 'done' ? '✓' : l.state === 'waiting' ? '◌' : l.state === 'failed' ? '✕' : '◉'] })
   // A Button holds only text, so the glyph sits between the chevron and the label, both pressable.
   const toggle = () => ctx.actions.toggle?.(l.key)
