@@ -292,6 +292,31 @@ test('a review row opens only when it has more than its source to show', () => {
   expect(buttons(feature({ tasks, review: 'NOT READY', reviewDetail: parseReviewDetail(REVIEW_MD), reviewFlow: FLOW }))).toContain('rv-audit:web')
 })
 
+test('a failed lane, a closed task PR and a queued first-step check read as what they are', () => {
+  const mk = (type: string) => (props: any) => ({ type, props })
+  const el = { Box: mk('Box'), Text: mk('Text'), Button: mk('Button'), Svg: mk('Svg'), Select: mk('Select') }
+  const all = (n: any): any[] => (n && typeof n === 'object' ? [n, ...(n.props?.children ?? []).flatMap(all)] : [])
+  const said = (n: any): string[] => all(n).filter((x) => x.type === 'Text').flatMap((x) => x.props.children.filter((c: any) => typeof c === 'string'))
+  const noop = () => {}
+  let live = onSpawn(onTurnStart(emptyLive(), 't', 1000), 'a', 'Explore', 'List callers', 1100)
+  live = onReport(live, 'a', 'failed', 1500)
+  const lanes = lanesOf(live, null, '', undefined, {}, null)
+  const draw = (surface: string, f: Feature) => renderPane(el, { surface, cols: 48, tab: 'current', features: [f], current: f, branch: 'feat/user-login', running: null, filter: 'all', hasSpecs: true, now: 2000, session: { kind: 'main' }, live, lanes, open: [], actions: { tab: noop, fill: noop, run: noop, pin: noop, doc: noop, filter: noop, config: noop } } as any)
+
+  const tasks = parseTasks(TASKS).map((t, i) => (i === 0 ? { ...t, status: 'in-progress', pr: '#12' } : t))
+  const desktop = all(draw('desktop', feature({ tasks, merges: { [tasks[0].id]: 'closed' } })))
+  const glyph = desktop.find((n) => n.type === 'Svg' && n.props.alt === 'failed')!.props.source
+  expect(glyph).toContain('fill="#d03b3b"')
+  expect(glyph).not.toContain('@keyframes')
+  expect(said(draw('desktop', feature({ tasks, merges: { [tasks[0].id]: 'closed' } })))).toContain('PR #12 closed')
+  expect(said(draw('terminal', feature({ tasks })))).toContain('✕')
+
+  const review = parseTasks(TASKS).map((t) => ({ ...t, status: 'review' }))
+  const row = all(draw('terminal', feature({ tasks: review, reviewFlow: FLOW }))).find((n) => n.props?.key === 'rv-spec-verifier-box')
+  expect(said(row)).toContain('next')
+  expect(said(row)).not.toContain('after the verdict')
+})
+
 test('a spec card without tasks says what holds it back', async ($, on) => {
   const mk = (type: string) => (props: any) => ({ type, props })
   const el = { Box: mk('Box'), Text: mk('Text'), Button: mk('Button'), Svg: mk('Svg'), Select: mk('Select') }
