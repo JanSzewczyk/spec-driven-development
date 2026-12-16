@@ -1,13 +1,23 @@
 ---
 title: /sdd:clarify
-description: Close gaps in the spec before planning.
+description: Size the feature, research the code, close gaps in the spec and approve it.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Steps } from '@astrojs/starlight/components';
 
-Fills the skeleton `/sdd:spec` created, so manual editing is optional.
+Fills the skeleton `/sdd:spec` created, so manual editing is optional. Exploration comes first: the questions rest on what the code already says.
 
-Claude reads `spec.md`, finds gaps (empty sections, ambiguous requirements, untestable acceptance criteria) and asks **up to 5 questions**, each with a proposed answer you can simply accept. Answers go straight into the spec. Anything unanswered stays in *Open questions*; run it again if gaps remain.
+<Steps>
+
+1. **Size.** A quick look at the repository sets `**Size:** S | M | L` (`sdd spec size`). `XL` stops with a proposal to split the feature into several specs.
+2. **Research.** The [research agents](/spec-driven-development/agents/overview/#research-agents) the size calls for run in parallel; each note goes to `specs/<slug>/research/`. Existing notes are kept.
+3. **Gaps.** Empty sections, ambiguous requirements, acceptance criteria without an input → output or without how they are verified, and contradictions between the spec, the pasted description (`research/source.md`) and the code. What the code settles is decided without asking and recorded under **Decisions** with its source.
+4. **Questions.** At most 5, each with a proposed answer you can accept. Answers go straight into the spec; your choices go under **Decisions**; the rest stays in *Open questions*.
+5. **Approval.** With no gaps left, Claude shows the spec in ten lines and asks you to approve it. Only then is the spec `clarified`.
+
+</Steps>
+
+Every acceptance criterion ends with how it is verified: `— verified by <test | manual steps>`. `planning.research: off` in `capabilities.yml` skips the research.
 
 <Aside type="tip" title="Do not skip it">
 Open questions almost always surface real gaps that would otherwise burn implementation cycles.

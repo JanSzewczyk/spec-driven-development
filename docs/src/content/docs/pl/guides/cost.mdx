@@ -18,12 +18,12 @@ Największą dźwignią kosztów jest **to, który model uruchamia którą fazę
 
 | Agent | Model |
 |---|---|
-| `reviewer` | <Badge text="Opus" variant="danger" /> |
-| `spec-verifier` | <Badge text="Sonnet" variant="note" /> |
-| `codebase-surveyor` | <Badge text="Haiku" variant="success" /> |
+| `reviewer`, `plan-reviewer` | <Badge text="Opus" variant="danger" /> |
+| `spec-verifier`, `docs-researcher`, `risk-analyst` | <Badge text="Sonnet" variant="note" /> |
+| `codebase-surveyor`, `history-analyst` | <Badge text="Haiku" variant="success" /> |
 
 Działają na własnym poziomie niezależnie od modelu sesji.
 
 <Aside type="tip" title="Trzymaj duże wyniki poza główną pętlą">
-Agenci weryfikacji wykluczają globy `generated` z każdego diffu. `/sdd:plan` wyciąga źródła referencyjne (makiety, specyfikacje API, ADR-y) **raz** w sub-agencie i zapisuje w `plan.md` to, co ważne. Duże skany kodu zwracają tylko podsumowanie.
+Agenci weryfikacji wykluczają globy `generated` z każdego diffu. `docs-researcher` czyta źródła referencyjne (makiety, specyfikacje API, ADR-y) **raz** i zapisuje w `research/docs.md` to, co ważne. Agenci researchu zwracają najwyżej po 40 linii; ich liczba zależy od rozmiaru specu, bo równolegli agenci kosztują wielokrotność tokenów jednej sesji.
 </Aside>

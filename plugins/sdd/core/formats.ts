@@ -31,6 +31,7 @@ const props = schema.properties
 const iso = props.implementation.properties.isolation.oneOf
 const worktree = iso[2].properties.worktree.properties
 const review = props.review.properties
+const planning = props.planning.properties
 const strings = (xs: (string | null)[]) => xs.filter((x): x is string => x !== null)
 const oneOf = (values: string[]) => new RegExp('^(?:' + values.join('|') + ')$')
 
@@ -65,6 +66,12 @@ export const REVIEW_KEYS: Record<string, RegExp> = {
   ci: oneOf(CI_VALUES), // whether the sdd-check GitHub workflow is wanted
 }
 export const REVIEW_DEFAULTS: Record<string, string> = { tests: review.tests.default, publish: review.publish.default, default: review.default.default }
+// `planning:` keys with one value; `agents` is checked apart.
+export const PLANNING_KEYS: Record<string, RegExp> = {
+  research: oneOf(strings(planning.research.enum)),
+  review: oneOf(strings(planning.review.enum)),
+}
+export const PLANNING_DEFAULTS: Record<string, string> = { research: planning.research.default, review: planning.review.default }
 
 export const SPEC_STATUSES = ['draft', 'clarified', 'planned', 'in-progress', 'done']
 export const PLAN_STATUSES = ['draft', 'tasks-ready', 'in-progress', 'done']

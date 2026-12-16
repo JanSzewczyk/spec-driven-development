@@ -13,12 +13,13 @@ Tylko artefakty per projekt. Komendy, agenci i skille weryfikacji żyją w zains
 - specs/
   - constitution.md źródło prawdy, edytowane przez /sdd:constitution
   - template.md baza dla nowych specyfikacji funkcji
-  - capabilities.yml projects (init) + flows, actions, review, generated (Twoje)
+  - capabilities.yml projects (init) + planning, flows, actions, review, generated (Twoje)
   - **&lt;feature-slug&gt;/**
     - spec.md specyfikacja biznesowa
     - plan.md decyzje, kontrakty, zmiany plik po pliku
     - tasks.md samodzielne zadania pod jednym Epikiem
     - review.md zapisywany przez /sdd:review
+    - research/ source.md (wklejony opis) i notatki agentów researchu
 - .claude/
 - CLAUDE.md opcjonalny, Twój, nigdy nietykany przez SDD
 </FileTree>
@@ -52,7 +53,11 @@ SDD tworzy lub edytuje tylko `specs/constitution.md`, `specs/template.md`, `spec
     - references/ współdzielone przez skille
     - skills/ 11 skilli, każdy /sdd:&lt;name&gt;
     - agents/
+      - codebase-surveyor.md
+      - history-analyst.md
+      - docs-researcher.md
+      - risk-analyst.md
+      - plan-reviewer.md
       - spec-verifier.md
       - reviewer.md
-      - codebase-surveyor.md
 </FileTree>

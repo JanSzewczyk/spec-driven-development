@@ -3,12 +3,21 @@
 // reported back from its worktree. Pure: git output is handed over by the host.
 import { acIds, cycleOf } from './check.ts'
 import { fileList, matchesGlob } from './glob.ts'
+import { findSection, tidy } from './markdown.ts'
 import { hasTaskTrailer } from './merges.ts'
-import { parseTasks } from './parse.ts'
+import { parsePlanFiles, parseTasks } from './parse.ts'
 import type { Task } from './parse.ts'
 import { taskIdOf } from './tasks-edit.ts'
 
-export type TaskProblem = { kind: 'uncovered-ac' | 'no-ac' | 'unknown-ac' | 'cycle' | 'missing-dependency' | 'overlap'; text: string; tasks: string[] }
+export type TaskProblem = {
+  kind: 'uncovered-ac' | 'no-ac' | 'unknown-ac' | 'cycle' | 'missing-dependency' | 'overlap' | 'unmatched-uses' | 'plan-file-uncovered' | 'no-contract' | 'missing-path'
+  text: string
+  tasks: string[]
+}
+
+// What the checks against plan.md need: its text, and whether a path exists in the repository
+// (relative to the spec repo). Without a plan only the tasks.md checks run.
+export type PlanInput = { plan: string | null; exists?: (path: string) => boolean }
 
 // Every task `id` depends on, directly or not.
 function ancestors(tasks: Task[], id: string): Set<string> {
@@ -26,7 +35,17 @@ function ancestors(tasks: Task[], id: string): Set<string> {
 
 const overlaps = (a: string[], b: string[]) => a.some((x) => b.some((y) => x === y || matchesGlob(x, y) || matchesGlob(y, x)))
 
-export function checkTasks(spec: string, tasksText: string): TaskProblem[] {
+// The backticked signatures of `uses:` / `provides:` items, whitespace collapsed. An item without
+// backticks counts as a whole, up to a ` — ` comment.
+export function signatures(items: string[] | undefined): string[] {
+  const norm = (x: string) => x.replace(/\s+/g, ' ').trim()
+  return (items ?? []).flatMap((i) => {
+    const spans = [...i.matchAll(/`([^`]+)`/g)].map((m) => norm(m[1]))
+    return spans.length ? spans : [norm(i.split(/\s[—–]\s/)[0])]
+  }).filter(Boolean)
+}
+
+export function checkTasks(spec: string, tasksText: string, input: PlanInput = { plan: null }): TaskProblem[] {
   const tasks = parseTasks(tasksText)
   const ids = acIds(spec)
   const out: TaskProblem[] = []
@@ -45,6 +64,46 @@ export function checkTasks(spec: string, tasksText: string): TaskProblem[] {
       const [a, b] = [tasks[i], tasks[j]]
       if (deps.get(a.id)!.has(b.id) || deps.get(b.id)!.has(a.id)) continue
       if (overlaps(fileList(a.files), fileList(b.files))) out.push({ kind: 'overlap', text: `${a.id} and ${b.id} are independent but their files overlap: add a depends_on or split the files`, tasks: [a.id, b.id] })
+    }
+  }
+  for (const t of tasks) {
+    const own = new Set(signatures(t.provides))
+    for (const sig of signatures(t.uses)) {
+      if (own.has(sig)) continue
+      const from = tasks.filter((o) => o.id !== t.id && signatures(o.provides).includes(sig)).map((o) => o.id)
+      if (from.length === 0) out.push({ kind: 'unmatched-uses', text: `${t.id} uses \`${sig}\`, which no task provides with that signature`, tasks: [t.id] })
+      else if (!from.some((id) => deps.get(t.id)!.has(id))) out.push({ kind: 'unmatched-uses', text: `${t.id} uses \`${sig}\` from ${from.join(', ')} but does not depend on it: add a depends_on`, tasks: [t.id, ...from] })
+    }
+  }
+  if (input.plan) out.push(...checkPlan(input.plan, tasks, input.exists))
+  return out
+}
+
+// plan.md against tasks.md: every planned file has a task, a change across projects has its
+// contract in the plan, and a file the plan does not mark `(new)` exists. The last check runs only
+// once the plan marks new files at all (plans written before the marker list every file bare).
+function checkPlan(plan: string, tasks: Task[], exists?: (path: string) => boolean): TaskProblem[] {
+  const out: TaskProblem[] = []
+  const files = parsePlanFiles(plan)
+  const variants = (f: { path: string; projectPath: string }) => {
+    const p = f.projectPath.replace(/\/$/, '')
+    return p && p !== '.' && !f.path.startsWith(p + '/') ? [f.path, p + '/' + f.path] : [f.path]
+  }
+  for (const f of files) {
+    const paths = variants(f)
+    if (!tasks.some((t) => fileList(t.files).some((g) => paths.some((p) => p === g || matchesGlob(p, g))))) {
+      out.push({ kind: 'plan-file-uncovered', text: `\`${f.path}\` is in the plan's change list but in no task's files`, tasks: [] })
+    }
+  }
+  const projects = new Set(tasks.map((t) => t.project).filter(Boolean))
+  const contracts = findSection(plan, 'Contracts', 2)
+  if (projects.size >= 2 && !(contracts && tidy(contracts.body))) {
+    out.push({ kind: 'no-contract', text: `tasks span ${[...projects].join(', ')} but plan.md has no \`## Contracts\`: state what they share, or say there is nothing`, tasks: [] })
+  }
+  if (exists && files.some((f) => f.isNew)) {
+    for (const f of files) {
+      if (f.isNew || /[*?{]/.test(f.path)) continue
+      if (!variants(f).some(exists)) out.push({ kind: 'missing-path', text: `\`${f.path}\` does not exist: mark it \`(new)\` in the plan or fix the path`, tasks: [] })
     }
   }
   return out

@@ -42,8 +42,11 @@ The unique contribution of this framework: it **manages the thinking and the ver
 - **📋 [Canonical SDD phases](#-the-sdd-flow)** — `constitution → spec → clarify → plan → tasks → implement → review`, one slash command per phase
 - **🏥 [`/sdd:doctor`](plugins/sdd/skills/doctor/SKILL.md)** — 7-check readiness audit (run by the `doctor_check` tool) and an idempotent `init` that seeds `specs/` in one command
 - **🌿 Conventional Commits branches** — `/sdd:spec feat user login` → branch `feat/user-login`, or the branch skill you configure
-- **❓ Clarify before planning** — up to 5 gap questions per run, each with a proposed answer, written straight into the spec
-- **🗺️ Plans that reuse code** — `codebase-surveyor` maps structure, conventions and code to reuse before `/sdd:plan` drafts
+- **📝 Start from a pasted description** — `/sdd:spec` keeps a pasted task text verbatim in `research/source.md` and drafts the criteria it states
+- **🔎 Research before questions** — `/sdd:clarify` sizes the feature (S/M/L) and runs up to four read-only research agents in parallel; their notes land in `specs/<slug>/research/`
+- **❓ Clarify before planning** — up to 5 gap questions per run, each with a proposed answer; what the code settles goes to **Decisions** without asking; the spec ends approved
+- **🗺️ Plans that reuse code** — `/sdd:plan` reads the research notes: code to reuse, patterns, history, risks, library facts
+- **🧪 Plan review before code** — tasks name their interfaces (`uses` / `provides`), `sdd task check` checks them against the plan, and `plan-reviewer` reviews spec, plan and tasks in a fresh context (P1/P2/P3)
 
 ### 🎭 Implementation hand-off
 
@@ -108,7 +111,7 @@ The marketplace `spec-driven-development` ([`.claude-plugin/marketplace.json`](.
 
 | Plugin | Description | Skills | Agents | Mod |
 | --- | --- | --- | --- | --- |
-| [**sdd**](./plugins/sdd/.claude-plugin/plugin.json) | Spec-Driven Development flow — spec → clarify → plan → tasks → implement → review, with self-contained tasks handed to your own implementation flow, verified against the spec; the `sdd` CLI for task and config edits; the board side panel | 11 | 3 | `doctor_check` tool, board panel |
+| [**sdd**](./plugins/sdd/.claude-plugin/plugin.json) | Spec-Driven Development flow — spec → clarify → plan → tasks → implement → review, with self-contained tasks handed to your own implementation flow, verified against the spec; the `sdd` CLI for task and config edits; the board side panel | 11 | 7 | `doctor_check` tool, board panel |
 
 See [Slash Commands Reference](#-slash-commands-reference) and [Sub-agents Reference](#-sub-agents-reference) for each one.
 
@@ -169,7 +172,7 @@ Verify the install:
 claude plugin list | grep sdd
 ```
 
-You should see `sdd@1.3.0`. Once installed, the plugin's 11 skills (`/sdd:spec`, `/sdd:doctor` …), 3 sub-agents and the `doctor_check` tool are available in **every** project — no per-project copy required.
+You should see `sdd@1.3.0`. Once installed, the plugin's 11 skills (`/sdd:spec`, `/sdd:doctor` …), 7 sub-agents and the `doctor_check` tool are available in **every** project — no per-project copy required.
 
 ### 📊 The board panel
 
@@ -289,7 +292,7 @@ flowchart TD
 This framework adds:
 
 - 11 skills, each a slash command: `/sdd:doctor`, `/sdd:capabilities`, `/sdd:constitution`, `/sdd:spec`, `/sdd:clarify`, `/sdd:plan`, `/sdd:tasks`, `/sdd:implement`, `/sdd:review`, `/sdd:analyze`, `/sdd:retro` (none is started by Claude on its own)
-- 3 agents: `spec-verifier` and `reviewer` verify, `codebase-surveyor` maps the code for `/sdd:plan`
+- 7 agents: `codebase-surveyor`, `history-analyst`, `docs-researcher` and `risk-analyst` research for `/sdd:clarify` and `/sdd:plan`, `plan-reviewer` reviews the plan in `/sdd:tasks`, `spec-verifier` and `reviewer` verify the code
 - a small mod that registers the `doctor_check` tool behind `/sdd:doctor check`
 
 Implementation is deliberately not part of it: you point `/sdd:implement` at the flow you already use.
@@ -564,7 +567,7 @@ Every command, what it reads and writes: [cli/README.md](plugins/sdd/cli/README.
 
 ## 🤖 Sub-agents Reference
 
-This framework introduces **3 agents**: two verify the work, one surveys the code before the plan. Implementation is whatever flow you configure.
+This framework introduces **7 agents**: four research the code before the spec and plan, one reviews the plan before any code, two verify the work. Implementation is whatever flow you configure.
 
 ### 🛡️ `spec-verifier`
 
@@ -604,13 +607,21 @@ Pipeline:
 
 **Output:** JSON `{verdict: "READY" | "NOT_READY", blockers: [...], warnings: [...]}`
 
-### 🗺️ `codebase-surveyor`
+### 🗺️ Research agents: `codebase-surveyor`, `history-analyst`, `docs-researcher`, `risk-analyst`
 
-**Purpose:** Read-only map of the projects a feature touches, so `/sdd:plan` reuses what exists: structure, naming and test conventions, and code to reuse with paths. Fixed output of at most 30 lines per run; says "none found" instead of guessing. It does not search the reference sources linked in the spec — `/sdd:plan` reads those once in its own sub-agent.
+**Purpose:** Read-only facts before the questions and the plan. `codebase-surveyor` (Haiku, once per project): where the code lives, conventions, code to reuse. `history-analyst` (Haiku): similar past changes and why, from git and PRs. `docs-researcher` (Sonnet): library docs for the installed versions and the sources the spec links. `risk-analyst` (Sonnet): tests, contracts, migrations, config, permissions, security.
 
-**Called by:** `/sdd:plan` (step 2) with the spec's Summary, acceptance criteria and the affected projects. Runs on Haiku.
+**Called by:** `/sdd:clarify`, in parallel, as many as the spec's size calls for (S: surveyor; M: + history, + docs when a library is involved; L: all four; XL: split the spec). `/sdd:plan` runs the surveyor and docs-researcher only when the notes are missing. Each gets a four-part brief (goal, output, tools and sources, boundaries) from `references/research-brief.md`.
 
-**Output:** Markdown, per project: `Structure`, `Conventions`, `Reuse` (`path` — what it does).
+**Output:** at most 40 lines of Markdown — Facts, Files, Patterns to follow, Risks, Open questions — every claim with a path, commit or source; written verbatim to `specs/<slug>/research/<agent>.md`.
+
+### 🧪 `plan-reviewer`
+
+**Purpose:** Review of `spec.md`, `plan.md` and `tasks.md` in a fresh context, before any code: AC coverage and verification, `uses` ↔ `provides`, missing migrations, config, permissions or docs, paths and patterns against the repository, scope against non-goals and decisions.
+
+**Called by:** `/sdd:tasks` after a clean `sdd task check`, for sizes M and L (`planning.review` changes that). Runs on Opus. Every P1 is fixed and reviewed again, at most twice.
+
+**Output:** `**Verdict:** PASS | FIX` and findings ranked P1 (blocks) / P2 / P3.
 
 > Visual or functional checks of the running app (a QA or UI agent) are yours: add them to `review.checks`.
 
@@ -823,10 +834,14 @@ spec-driven-development/                    # or your own forked plugin path
         │           ├── constitution.md.template   # long-form project constitution
         │           ├── capabilities.yml.template  # seed for specs/capabilities.yml
         │           └── specs/template.md          # base for new feature specs
-        └── agents/                        # 3 sub-agents
-            ├── spec-verifier.md
-            ├── reviewer.md
-            └── codebase-surveyor.md
+        └── agents/                        # 7 sub-agents
+            ├── codebase-surveyor.md       # research (clarify, plan)
+            ├── history-analyst.md
+            ├── docs-researcher.md
+            ├── risk-analyst.md
+            ├── plan-reviewer.md           # plan review (tasks)
+            ├── spec-verifier.md           # verification (review, analyze)
+            └── reviewer.md
 ```
 
 ---
@@ -882,9 +897,9 @@ The single biggest cost lever is **which model runs which phase**. A slash comma
 
 One supporting mechanism:
 
-- **Per-agent tier.** The verification sub-agents carry their own `model:` frontmatter — `reviewer` on Opus (last line of defense), `spec-verifier` on Sonnet, `codebase-surveyor` on Haiku — so they run at their own tier regardless of the session model.
+- **Per-agent tier.** The verification sub-agents carry their own `model:` frontmatter — `reviewer` on Opus (last line of defense), `spec-verifier` on Sonnet, `codebase-surveyor` on Haiku; `plan-reviewer` on Opus, `docs-researcher` and `risk-analyst` on Sonnet, `history-analyst` on Haiku — so they run at their own tier regardless of the session model.
 
-Keep large and generated output **out of the main loop**: verification agents exclude the `Generated / out-of-band paths` globs from every diff, `/sdd:plan` extracts reference sources (mockups, API specs, ADRs) **once** inside a sub-agent and caches what matters in `plan.md`, and large codebase scans return only a summary via a sub-agent.
+Keep large and generated output **out of the main loop**: verification agents exclude the `Generated / out-of-band paths` globs from every diff, `docs-researcher` reads reference sources (mockups, API specs, ADRs) **once** and caches what matters in `research/docs.md`, and large codebase scans return only a summary via a sub-agent.
 
 ---
 
@@ -895,7 +910,7 @@ Why this framework looks the way it does:
 | Decision | Rationale |
 |----------|-----------|
 | **Per-project, not global** | Different projects have different stacks, commands and implementation flows. A global framework would force homogeneity. |
-| **Only 3 agents** | Implementation is yours (a skill, agent or command you already have); the framework verifies and surveys. Duplicating implementers would be wasted effort and version drift. |
+| **No implementer agents** | Implementation is yours (a skill, agent or command you already have); the framework researches, reviews the plan and verifies. Duplicating implementers would be wasted effort and version drift. |
 | **Self-contained tasks** | A task carries scope, acceptance criteria and dependencies, so any implementer — or a person — can pick it up as a ticket. |
 | **Conventional Commits in `/sdd:spec`** | Branch names and commit messages aligned with industry standard. Compatible with semantic-release, changeset, etc. |
 | **Plan = decisions, tasks = tickets** | The plan holds architectural and technical decisions and the scope; tasks refer to it instead of copying it. |

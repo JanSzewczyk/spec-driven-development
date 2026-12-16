@@ -1,7 +1,7 @@
 // Read and change specs/capabilities.yml by dotted key. A change is written only when the doctor's
 // capabilities rules find nothing new in the result, so the CLI and `/sdd:doctor check` agree on
 // what a valid file is. Pure. No mods API in here.
-import { parseCapabilities, reviewChecks } from './capabilities.ts'
+import { parseCapabilities, planningAgents, reviewChecks } from './capabilities.ts'
 import type { Capabilities } from './capabilities.ts'
 import { runChecks } from './check.ts'
 import type { Finding, Snapshot } from './check.ts'
@@ -12,6 +12,7 @@ import { setYamlList, setYamlScalar } from './yaml-edit.ts'
 export type ConfigValue = { value: string; source: 'set' | 'default' }
 
 const FIXED: Record<string, string[]> = {
+  planning: ['research', 'review', 'agents'],
   implementation: ['default', 'isolation'],
   actions: ['branch', 'commit', 'pr'],
   review: ['tests', 'publish', 'default', 'ci', 'checks'],
@@ -54,7 +55,7 @@ const DEFAULTS_NOTE = /are all at their defaults/
 export type ConfigEdit = { ok: true; text: string; previous: string } | { ok: false; error: string }
 
 // The keys whose value is a list; `config set` edits them with --add / --remove or a whole list.
-export const LIST_KEYS = ['review.checks']
+export const LIST_KEYS = ['review.checks', 'planning.agents']
 
 export function setConfigValue(text: string, key: string, value: string): ConfigEdit {
   const path = key.split('.').filter(Boolean)
@@ -68,7 +69,7 @@ export function setConfigValue(text: string, key: string, value: string): Config
 export function setConfigList(text: string, key: string, change: { set?: string[]; add?: string[]; remove?: string[] }): ConfigEdit {
   if (!LIST_KEYS.includes(key)) return { ok: false, error: `${key} is not a list key (${LIST_KEYS.join(', ')})` }
   const before = parseCapabilities(text)
-  const current = key === 'review.checks' ? reviewChecks(before) : []
+  const current = key === 'review.checks' ? reviewChecks(before) : key === 'planning.agents' ? planningAgents(before) : []
   let items = change.set ?? current
   for (const a of change.add ?? []) if (!items.includes(a)) items = [...items, a]
   items = items.filter((i) => !(change.remove ?? []).includes(i))

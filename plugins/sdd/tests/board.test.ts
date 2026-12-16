@@ -1438,3 +1438,14 @@ test('a task running in its own worktree is not handed over again: the next step
   const free = parseTasks('### T1: A\nstatus: in-progress\nbranch: feat/x--ULOG-T1\n### T2: B\nstatus: draft\n')
   expect(derive(feature({ planStatus: 'tasks-ready', tasks: free })).next?.command).toBe('/sdd:implement T2')
 })
+
+test('the spec header shows its size next to the type', () => {
+  const mk = (type: string) => (props: any) => ({ type, props })
+  const el = { Box: mk('Box'), Text: mk('Text'), Button: mk('Button'), Svg: mk('Svg'), Select: mk('Select') }
+  const texts = (n: any): string[] => (n && typeof n === 'object' ? [...(n.type === 'Text' ? n.props.children.filter((c: any) => typeof c === 'string') : []), ...(n.props?.children ?? []).flatMap(texts)] : [])
+  const noop = () => {}
+  const f = feature({ spec: parseSpec(SPEC.replace('**Type:** feat\n', '**Type:** feat\n**Size:** L  <!-- S | M | L -->\n')) })
+  expect(f.spec.size).toBe('L')
+  const drawn = texts(renderPane(el, { surface: 'terminal', cols: 48, tab: 'current', features: [f], current: f, branch: 'feat/user-login', running: null, filter: 'all', hasSpecs: true, now: 2000, session: { kind: 'main' }, live: emptyLive(), lanes: [], open: [], actions: { tab: noop, fill: noop, run: noop, pin: noop, doc: noop, filter: noop, config: noop } } as any))
+  expect(drawn.some((t) => t.startsWith('feat · size L · Jan'))).toBe(true)
+})

@@ -265,6 +265,19 @@ test('context command prints Markdown, doctor init loads init.md', () => {
   expect(d.data.load).toEqual(['/plugin/skills/doctor/references/init.md'])
 })
 
+test('context: clarify loads the research brief; size and research files show', () => {
+  const f: Record<string, string> = { ...files(), 'specs/user-login/research/risks.md': '# Risks', 'specs/user-login/research/source.md': 'pasted' }
+  f['specs/user-login/spec.md'] = SPEC.replace('**Type:** feat\n', '**Type:** feat\n**Size:** L\n')
+  const r = context.run(fakeCtx(f), ['clarify'], {}) as any
+  expect(r.data.load).toEqual(['/plugin/references/research-brief.md'])
+  expect(r.data.feature.size).toBe('L')
+  expect(r.text).toContain('· size L')
+  expect(r.text).toContain('**Research:** `specs/user-login/research/risks.md`, `specs/user-login/research/source.md`')
+  const plan = context.run(fakeCtx(files()), ['plan'], {}) as any
+  expect(plan.data.feature.research).toEqual([])
+  expect(plan.text).not.toContain('**Research:**')
+})
+
 // ---------- diff ----------
 
 test('diff: default branch, name-status, project and task per file, generated left out', () => {
@@ -330,6 +343,38 @@ test('checkTasks: uncovered and unknown AC, missing dependency, cycle, overlappi
   const cyc = checkTasks(SPEC, TASKS.replace('depends_on: []', 'depends_on: [T2, T7]'))
   expect(cyc.map((p) => p.kind)).toEqual(['uncovered-ac', 'missing-dependency', 'cycle'])
   expect(checkTasks(SPEC.replace('- [ ] AC4: locked account → 423\n', ''), TASKS)).toEqual([])
+})
+
+test('checkTasks: uses without provides, planned file with no task, no contract, missing path', () => {
+  const sig = '`POST /login {email, password} → 200 | 401 | 423`'
+  const tasks = TASKS.replace('files: apps/api/**', `files: apps/api/**\nprovides:\n- ${sig} — the endpoint`).replace('files: apps/web/login.tsx', `files: apps/web/login.tsx\nuses: ${sig}`)
+  const parsed = parseTasks(tasks)
+  expect(parsed[0].provides).toEqual([`${sig} — the endpoint`])
+  expect(parsed[1].uses).toEqual([sig])
+  expect(checkTasks(SPEC, tasks, { plan: PLAN }).map((p) => p.kind)).toEqual(['uncovered-ac'])
+  const wrong = checkTasks(SPEC, tasks.replace('uses: `POST /login {email, password}', 'uses: `POST /login {email}'), { plan: PLAN })
+  expect(wrong.map((p) => p.kind)).toEqual(['uncovered-ac', 'unmatched-uses'])
+  const noDep = checkTasks(SPEC, tasks.replace('depends_on: [T1]', 'depends_on: []'), { plan: PLAN })
+  expect(noDep.find((p) => p.kind === 'unmatched-uses')?.text).toContain('add a depends_on')
+  const plan = PLAN.replace('- `apps/web/login.tsx` — form', '- `apps/web/login.tsx` — form\n- `apps/web/session.ts` (new) — store')
+  const withPlan = checkTasks(SPEC, tasks, { plan, exists: (p) => p === 'apps/api/login.py' })
+  expect(withPlan.map((p) => p.kind)).toEqual(['uncovered-ac', 'plan-file-uncovered', 'missing-path'])
+  expect(withPlan[2].text).toContain('apps/web/login.tsx')
+  // without any (new) marker the paths are not checked: plans written before the marker
+  expect(checkTasks(SPEC, tasks, { plan: PLAN, exists: () => false }).map((p) => p.kind)).toEqual(['uncovered-ac'])
+  const noContract = checkTasks(SPEC, tasks, { plan: PLAN.replace('## Contracts\nPOST /login {email, password} → 200 | 401 | 423\n', '') })
+  expect(noContract.map((p) => p.kind)).toEqual(['uncovered-ac', 'no-contract'])
+})
+
+test('brief lists what the task uses and provides', () => {
+  const sig = '`POST /login {email, password} → 200 | 401 | 423`'
+  const tasks = TASKS.replace('files: apps/api/**', `files: apps/api/**\nprovides:\n- ${sig}`).replace('files: apps/web/login.tsx', `files: apps/web/login.tsx\nuses: ${sig}`)
+  const r = buildBrief({ id: 'T2', slug: 'user-login', epic: 'ULOG', specBranch: 'feat/user-login', spec: SPEC, plan: PLAN, tasks, constitution: null, caps: null, worktree: null })
+  if (!r.ok) throw new Error(r.error)
+  expect(r.text).toContain(`## Uses (from earlier tasks, these exact signatures)\n- ${sig} — provided by ULOG-T1`)
+  const t1 = buildBrief({ id: 'T1', slug: 'user-login', epic: 'ULOG', specBranch: 'feat/user-login', spec: SPEC, plan: PLAN, tasks, constitution: null, caps: null, worktree: null })
+  if (!t1.ok) throw new Error(t1.error)
+  expect(t1.text).toContain(`## Provides (later tasks rely on these exact signatures)\n- ${sig}`)
 })
 
 test('checkTaskBranch flags a wrong base, missing trailers and files outside the task', () => {

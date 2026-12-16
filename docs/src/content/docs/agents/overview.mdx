@@ -1,6 +1,6 @@
 ---
 title: Agents
-description: "The three sub-agents: two verify, one surveys."
+description: "The seven sub-agents: four research, one reviews the plan, two verify the code."
 ---
 
 import { Badge, Aside } from '@astrojs/starlight/components';
@@ -11,7 +11,11 @@ Commands invoke agents through the Agent tool; you never call them directly. Imp
 |---|---|---|
 | [`spec-verifier`](#spec-verifier) | <Badge text="Sonnet" variant="note" /> | Reads the diff against the docs. Never writes code or judges quality. |
 | [`reviewer`](#reviewer) | <Badge text="Opus" variant="danger" /> | Final audit. Decides READY or NOT READY. |
-| [`codebase-surveyor`](#codebase-surveyor) | <Badge text="Haiku" variant="success" /> | Maps the code before the plan. At most 30 lines. |
+| [`codebase-surveyor`](#research-agents) | <Badge text="Haiku" variant="success" /> | Maps the code of one project: where it lives, conventions, what to reuse. |
+| [`history-analyst`](#research-agents) | <Badge text="Haiku" variant="success" /> | Similar past changes and why the code is the way it is (git, PRs). |
+| [`docs-researcher`](#research-agents) | <Badge text="Sonnet" variant="note" /> | Library docs for the installed versions and the sources the spec links. |
+| [`risk-analyst`](#research-agents) | <Badge text="Sonnet" variant="note" /> | Tests, contracts, migrations, config, permissions, security in play. |
+| [`plan-reviewer`](#plan-reviewer) | <Badge text="Opus" variant="danger" /> | Reviews spec, plan and tasks in a fresh context before any code. P1/P2/P3. |
 
 ## spec-verifier
 
@@ -50,17 +54,35 @@ It **never** returns READY if a test fails, `spec-verifier` is not satisfied, an
 
 **Output:** JSON `{verdict: "READY" | "NOT_READY", blockers: [...], warnings: [...]}`.
 
-## codebase-surveyor
+## Research agents
 
-Read-only map of the projects a feature touches, so [`/sdd:plan`](/spec-driven-development/commands/plan/) reuses what exists.
+Read-only. [`/sdd:clarify`](/spec-driven-development/commands/clarify/) runs them in parallel, as many as the spec's size calls for, and writes each note to `specs/<slug>/research/`. `/sdd:plan` reads the notes instead of surveying again.
 
-| Section | Content |
+| Size | Agents |
 |---|---|
-| `Structure` | How each project is laid out. |
-| `Conventions` | Naming and test conventions. |
-| `Reuse` | `path`: what it does. |
+| `S` | `codebase-surveyor` |
+| `M` | + `history-analyst`, + `docs-researcher` when a library or a linked source is involved |
+| `L` | all four, `codebase-surveyor` once per project |
+| `XL` | none: split the spec |
 
-At most 30 lines per run. It says "none found" instead of guessing. It does not search the reference sources linked in the spec; `/sdd:plan` reads those once in its own sub-agent.
+Each gets a brief with four parts (goal, output format, tools and sources, boundaries), starts broad and narrows, stops at about 25 tool calls, and returns at most 40 lines in one shape: **Facts**, **Files**, **Patterns to follow**, **Risks**, **Open questions**. Every claim cites a path, a commit or a source; they say "none found" instead of guessing. `docs-researcher` also replaces the raw reference sources the spec links: `research/docs.md` is their cache.
+
+| Agent | Note |
+|---|---|
+| `codebase-surveyor` | `codebase-<project>.md` |
+| `history-analyst` | `history.md` |
+| `docs-researcher` | `docs.md` |
+| `risk-analyst` | `risks.md` |
+
+Add your own research agents with `planning.agents` in `capabilities.yml`.
+
+## plan-reviewer
+
+Independent review of `spec.md`, `plan.md` and `tasks.md` before any code. It did not write them and has not seen the conversation.
+
+**Called by** [`/sdd:tasks`](/spec-driven-development/commands/tasks/) after `sdd task check` is clean, for sizes `M` and `L` (`planning.review` changes that). It checks coverage (each AC delivered and verifiable), interfaces (`uses` ↔ `provides`), completeness (migrations, config, env, permissions, translations, docs), realism (paths and patterns against the repository) and spec compliance (non-goals, decisions).
+
+**Output:** `**Verdict:** PASS | FIX` and findings ranked **P1** (blocks), **P2** (worth fixing), **P3** (detail). `/sdd:tasks` fixes every P1 and reviews again, at most twice, then asks you.
 
 <Aside type="tip" title="Your own checks">
 Visual or functional checks of the running app (a QA or UI agent) are yours: add them to `review.checks`.

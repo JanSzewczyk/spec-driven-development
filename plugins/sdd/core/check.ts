@@ -2,7 +2,7 @@
 // the same code runs in the doctor tool and in tests. No mods API in here.
 import { parseEpicId, parsePlan, parseReview, parseSpec, parseTasks } from './parse.ts'
 import type { Task } from './parse.ts'
-import { headings, isMap, isolationOf, loadCapabilities, overrides, reviewChecks, section, sectionLines, stripComments, text } from './capabilities.ts'
+import { headings, isMap, isolationOf, loadCapabilities, overrides, planningAgents, reviewChecks, section, sectionLines, stripComments, text } from './capabilities.ts'
 import type { Capabilities, Project, YamlMap } from './capabilities.ts'
 import { commandOf, parseCommandTable } from './constitution.ts'
 import { effectiveConfig, flowRefs } from './config.ts'
@@ -19,6 +19,7 @@ import {
   LEGACY_CAPABILITIES_PATH,
   PLAN_STATUSES,
   PROJECT_KEYS,
+  PLANNING_KEYS,
   REVIEW_KEYS,
   SPEC_STATUSES,
   SPEC_TEMPLATE_PLACEHOLDERS,
@@ -174,7 +175,7 @@ function checkCapabilities(s: Snapshot, caps: Capabilities | null): CheckResult 
 
   const doc = caps.doc
   for (const k of Object.keys(doc)) if (!CAPABILITIES_KEYS.includes(k)) f.push(warn(`unknown key "${k}"`))
-  for (const k of ['implementation', 'actions', 'review']) if (doc[k] !== undefined && doc[k] !== null && !isMap(doc[k])) f.push(warn(`\`${k}\` must be a mapping`))
+  for (const k of ['planning', 'implementation', 'actions', 'review']) if (doc[k] !== undefined && doc[k] !== null && !isMap(doc[k])) f.push(warn(`\`${k}\` must be a mapping`))
   if (doc.projects !== undefined && doc.projects !== null && !Array.isArray(doc.projects)) f.push(warn('`projects` must be a list'))
   else if (Array.isArray(doc.projects)) {
     doc.projects.forEach((p, i) => {
@@ -205,6 +206,17 @@ function checkCapabilities(s: Snapshot, caps: Capabilities | null): CheckResult 
   for (const [k, v] of Object.entries(section(caps, 'actions'))) {
     if (!ACTION_KEYS.includes(k)) f.push(warn(`actions: unknown key "${k}"`))
     else if (text(v) !== '' && !/^(?:skill|agent|command):\S/.test(text(v))) f.push(warn(`actions.${k}: "${text(v)}" is not skill:<name> | agent:<name> | command:<shell>`))
+  }
+
+  for (const [k, v] of Object.entries(section(caps, 'planning'))) {
+    if (k === 'agents') {
+      if (v !== null && !Array.isArray(v)) f.push(warn('`planning.agents` must be a list, e.g. `[agent:security-researcher]`'))
+      for (const item of planningAgents(caps)) if (!SKILL_OR_AGENT.test(item)) f.push(warn(`planning.agents: "${item}" is not skill:<name> | agent:<name>`))
+    } else if (PLANNING_KEYS[k]) {
+      if (text(v) !== '' && !PLANNING_KEYS[k].test(text(v))) f.push(warn(`planning.${k}: "${text(v)}" has an unknown value`))
+    } else {
+      f.push(warn(`planning: unknown key "${k}"`))
+    }
   }
 
   const rev = section(caps, 'review')

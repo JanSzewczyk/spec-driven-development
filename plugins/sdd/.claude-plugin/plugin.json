@@ -25,7 +25,11 @@
   "agents": [
     "./agents/spec-verifier.md",
     "./agents/reviewer.md",
-    "./agents/codebase-surveyor.md"
+    "./agents/codebase-surveyor.md",
+    "./agents/plan-reviewer.md",
+    "./agents/history-analyst.md",
+    "./agents/docs-researcher.md",
+    "./agents/risk-analyst.md"
   ],
   "userConfig": {
     "show_board": {

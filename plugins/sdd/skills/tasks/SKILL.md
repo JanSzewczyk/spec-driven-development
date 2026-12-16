@@ -21,8 +21,9 @@ read [manual.md](${CLAUDE_PLUGIN_ROOT}/references/manual.md) once and do every `
 
 - `sdd context tasks $ARGUMENTS`: the feature, its acceptance criteria, `projects`, `actions.commit`.
   **STOP:** → stop with it; a feature list → show it and ask which one.
-- Read the feature's `plan.md`, and `tasks.md` when it already exists (a re-run after the plan or
-  the spec changed).
+- Read the feature's `plan.md`, `research/risks.md` when it exists (its risks become `notes:` of
+  the tasks they touch), and `tasks.md` when it already exists (a re-run after the plan or the spec
+  changed).
 
 ### 2. Decompose
 
@@ -40,6 +41,12 @@ tests" or for "the service" of one unit. Tests belong to the task that delivers 
   a task that depends on what it exercises.
 - `depends_on` only where a task needs another's result or touches the same files. Never because
   of list order.
+- **Interfaces are explicit.** What a task hands to a later one (an endpoint, a shared type, a
+  schema, a generated client, an exported function) is a `provides:` item of the task that builds
+  it and a `uses:` item of each task that needs it, with the **same signature in backticks**
+  (`` `POST /login {email, password} → 200 | 401 | 423` ``, `` `createSession(userId: string): Promise<Session>` ``).
+  `uses` names only what tasks of this Epic provide; code that already exists goes in `scope`.
+- Every file in the plan's *File-by-file change list* belongs to some task's `files`.
 - **Do not copy the plan or the spec.** Refer to AC ids and plan sections; `/sdd:implement` inlines
   them into the brief when it hands the task over (`sdd task brief`).
 
@@ -78,13 +85,18 @@ scope:
 - <concrete action>
 - <concrete action>
 files: <expected paths or globs, relative to the spec repo>
-notes: <optional — a constraint or constitution rule that applies here>
+uses:
+- `<signature>` — <optional: what for>
+provides:
+- `<signature>` — <optional: who needs it>
+notes: <optional — a constraint, a risk from research, or a constitution rule that applies here>
 ````
 
 `scope` is the list of actions, specific enough to start from (behaviours, states, edge cases from
 the AC). `acceptance` is measurable via the spec's AC ids. `plan` names the plan's sections by their
 heading (`Contracts, File-by-file change list › api`): `sdd task brief` inlines exactly those. Write
-`depends_on: []` when the task waits for nothing; omit `notes` when nothing applies.
+`depends_on: []` when the task waits for nothing; omit `uses`, `provides` and `notes` when nothing
+applies. `sdd task brief` hands the implementer the signatures it uses and must provide.
 
 **Re-run** (a `tasks.md` exists): update it, do not start over. Keep the `**Epic:**` id (an old
 file without one gets one) and each existing task's id, `status`, `branch:` and `pr:` lines; a task
@@ -98,7 +110,17 @@ Then `sdd task graph`: it writes `## Flow` (the Mermaid dependency graph above t
 ### 5. Check, advance, commit, report
 
 `sdd task check` lists what to fix: an AC with no task, a task with no AC, an unknown AC, a missing
-dependency, a cycle, two independent tasks with overlapping `files`. Fix and re-run until it is clean.
+dependency, a cycle, two independent tasks with overlapping `files`, a `uses` with no matching
+`provides` (or without a `depends_on` on it), a planned file in no task, tasks in several projects
+with no `## Contracts` in the plan, a path the plan does not mark `(new)` that does not exist. Fix and
+re-run until it is clean; a plan problem is fixed in `plan.md`.
+
+**Plan review.** `planning.review`: `off` → skip it; `on` → always; `auto` (default) → skip it when
+the spec's `**Size:**` is `S`. Otherwise spawn `sdd:plan-reviewer`
+(Agent tool) with the feature folder, the affected projects (name, kind, path) and the clean
+`sdd task check` output. Fix every **P1** in `tasks.md` or `plan.md` (only those two files), re-run
+`sdd task check`, and review again; at most 2 rounds. A P1 still open after that → show it and ask
+the user whether to commit anyway or stop. P2 and P3 go to the report, not into the files.
 
 `sdd doc status plan tasks-ready` (a later status stays).
 
@@ -109,7 +131,8 @@ and nothing earlier commits them. `actions.commit` set → hand it `specs/<slug>
 tasks"`): it commits `specs/<slug>/` only with the trailer `Epic: <EPIC>`, does nothing when the folder
 is clean, and refuses off the feature branch (say so).
 
-Report the task count, projects, the commit and the `Order:` line. Next: `/sdd:implement T1` (one task) or `/sdd:implement all`; best after
+Report the task count, projects, the plan review (verdict, P1 fixed, P2/P3 left), the commit and
+the `Order:` line. Next: `/sdd:implement T1` (one task) or `/sdd:implement all`; best after
 `/clear` — it re-reads `tasks.md` from disk. Name the next step; do not start it yourself.
 
-Do not write code.
+Write only `tasks.md` and, for a check or a P1 finding, `plan.md`. Do not write code.

@@ -29,6 +29,7 @@ import { command as capabilitiesCandidates } from '../cli/commands/capabilities-
 import { command as doctorCheck } from '../cli/commands/doctor-check.ts'
 
 import { command as docStatus } from '../cli/commands/doc-status.ts'
+import { command as specSize } from '../cli/commands/spec-size.ts'
 import { command as taskGraph } from '../cli/commands/task-graph.ts'
 import { command as specNew } from '../cli/commands/spec-new.ts'
 import { command as specAcTick } from '../cli/commands/spec-ac-tick.ts'
@@ -45,7 +46,7 @@ import { command as gitTrailer } from '../cli/commands/git-trailer.ts'
 import { command as gitCommitDocs } from '../cli/commands/git-commit-docs.ts'
 import { command as repoPrepare } from '../cli/commands/repo-prepare.ts'
 
-const EDIT = [docStatus, taskGraph, specNew, specAcTick, reviewAccept, constitutionAddRule, configMigrate, initSettings, initWorkflow, taskReconcile, taskLand, gitTrailer, gitCommitDocs, repoPrepare]
+const EDIT = [docStatus, specSize, taskGraph, specNew, specAcTick, reviewAccept, constitutionAddRule, configMigrate, initSettings, initWorkflow, taskReconcile, taskLand, gitTrailer, gitCommitDocs, repoPrepare]
 
 const SPEC = `# Feature: User login
 **Branch:** feat/user-login
@@ -284,7 +285,7 @@ test('every command follows the contract and shows in help', () => {
     'config get', 'config set', 'task next', 'task show', 'task status',
     'context *', 'feature diff', 'task brief', 'task check', 'task check-branch', 'task prs', 'task new-id',
     'spec ac-next', 'review show', 'constitution show', 'epic suggest', 'capabilities candidates', 'doctor check',
-    'doc status', 'task graph', 'spec new', 'spec ac-tick', 'review accept', 'constitution add-rule', 'config migrate', 'init settings', 'init workflow',
+    'doc status', 'spec size', 'task graph', 'spec new', 'spec ac-tick', 'review accept', 'constitution add-rule', 'config migrate', 'init settings', 'init workflow',
     'task reconcile', 'task land', 'git trailer', 'git commit-docs', 'repo prepare',
   ])
   for (const c of READ) expect(c.readOnly).toBe(true)

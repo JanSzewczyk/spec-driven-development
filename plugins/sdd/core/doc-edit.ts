@@ -104,6 +104,23 @@ export function newSpec(template: string, v: { title: string; slug: string; type
     .replace(/^\*\*Branch:\*\*.*$/m, () => `**Branch:** ${v.branch}`)
 }
 
+// `**Size:** S | M | L`: how much research and review the feature gets. Replaces the value (a
+// trailing comment stays) or adds the line after `**Type:**` (else `**Status:**`, else `**Branch:**`).
+export const SIZES = ['S', 'M', 'L']
+
+export function setSpecSize(spec: string, size: string): { ok: true; text: string; from: string } | { ok: false; error: string } {
+  const to = size.toUpperCase()
+  if (!SIZES.includes(to)) return { ok: false, error: `"${size}" is not a size (${SIZES.join(' | ')}); XL means split the spec` }
+  const line = /^\*\*Size:\*\*[ \t]*([^\s<][^<]*?)?[ \t]*(<!--.*)?$/m
+  const m = spec.match(line)
+  if (m) return { ok: true, text: spec.replace(line, () => `**Size:** ${to}` + (m[2] ? '  ' + m[2] : '')), from: (m[1] ?? '').trim() }
+  const lines = spec.split('\n')
+  const at = ['Type', 'Status', 'Branch'].map((k) => lines.findIndex((l) => l.startsWith(`**${k}:**`))).find((i) => i >= 0)
+  if (at === undefined) return { ok: false, error: 'spec.md has no **Type:**, **Status:** or **Branch:** line to put **Size:** after' }
+  lines.splice(at + 1, 0, `**Size:** ${to}  <!-- S | M | L: how much research and plan review /sdd:clarify and /sdd:tasks run -->`)
+  return { ok: true, text: lines.join('\n'), from: '' }
+}
+
 // ---------- AC checkboxes ----------
 
 export function tickCriteria(spec: string, tick: string[], untick: string[]): { ok: true; text: string; ticked: string[]; unticked: string[] } | { ok: false; error: string } {

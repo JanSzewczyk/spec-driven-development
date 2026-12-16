@@ -1,10 +1,10 @@
 // The effective configuration: what `/sdd:implement`, `/sdd:review` and the git actions will use,
 // value by value, set or default. Pure; shown by the board's Config pane, read by `sdd config`.
-import { generatedPaths, isolationOf, overrides, reviewChecks, section, text } from './capabilities.ts'
+import { generatedPaths, isolationOf, overrides, planningAgents, reviewChecks, section, text } from './capabilities.ts'
 import type { Capabilities, Project } from './capabilities.ts'
 import { parseCommandTable } from './constitution.ts'
 import type { CommandRow } from './constitution.ts'
-import { ACTION_KEYS, IMPLEMENTATION_DEFAULT, REVIEW_DEFAULTS, WORKTREE_DEFAULTS, WORKTREE_KEYS } from './formats.ts'
+import { ACTION_KEYS, IMPLEMENTATION_DEFAULT, PLANNING_DEFAULTS, REVIEW_DEFAULTS, WORKTREE_DEFAULTS, WORKTREE_KEYS } from './formats.ts'
 
 export type FlowRef = { kind: 'skill' | 'agent' | 'command'; name: string; where: string }
 // `parent` names the entry an option belongs to (merge and parallel belong to isolation: worktree); a view nests it under that entry.
@@ -14,13 +14,14 @@ export type Config = { path: string; legacy: boolean; projects: Project[]; comma
 
 const SESSION_GIT = 'the session (git + gh)'
 
-// Every `skill:` / `agent:` / `command:` value the user set in implementation, actions and review.
+// Every `skill:` / `agent:` / `command:` value the user set in planning, implementation, actions and review.
 export function flowRefs(caps: Capabilities): FlowRef[] {
   const out: FlowRef[] = []
   const add = (value: string, where: string) => {
     const m = value.trim().match(/^(skill|agent|command):(\S.*)$/)
     if (m) out.push({ kind: m[1] as FlowRef['kind'], name: m[2].trim(), where })
   }
+  for (const a of planningAgents(caps)) add(a, 'Planning agents')
   add(text(section(caps, 'implementation').default), 'Implementation default')
   for (const [k, v] of overrides(caps, 'implementation')) add(v, 'Implementation ' + k)
   for (const [k, v] of Object.entries(section(caps, 'actions'))) add(text(v), 'Actions ' + k)
@@ -44,6 +45,14 @@ export function effectiveConfig(caps: Capabilities, constitution: string | null)
         return v ? { key: p.name, value: v, source: v === fallback ? 'default' : 'set' } : { key: p.name, value: fallback, source: 'default' }
       })
 
+  const plan = section(caps, 'planning')
+  const agents = planningAgents(caps)
+  const planning: ConfigEntry[] = [
+    entry('research', text(plan.research), PLANNING_DEFAULTS.research),
+    entry('review', text(plan.review), PLANNING_DEFAULTS.review),
+    { key: 'agents', value: agents.length ? agents.join(', ') : 'none', source: agents.length ? 'set' : 'default' },
+  ]
+
   const impl = section(caps, 'implementation')
   const implDefault = entry('default', text(impl.default), IMPLEMENTATION_DEFAULT)
   const implementation: ConfigEntry[] = [implDefault, ...perProject(new Map(overrides(caps, 'implementation')), implDefault.value, true)]
@@ -65,6 +74,7 @@ export function effectiveConfig(caps: Capabilities, constitution: string | null)
   review.push({ key: 'checks', value: checks.length ? checks.join(', ') : 'none', source: checks.length ? 'set' : 'default' })
 
   const sections: ConfigSection[] = [
+    { title: 'Planning', entries: planning },
     { title: 'Implementation', entries: implementation },
     { title: 'Actions', entries: actions },
     { title: 'Review', entries: review },

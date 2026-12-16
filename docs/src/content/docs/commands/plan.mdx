@@ -9,7 +9,7 @@ import { Steps, Aside, Badge } from '@astrojs/starlight/components';
 
 <Steps>
 
-1. A [`codebase-surveyor`](/spec-driven-development/agents/overview/#codebase-surveyor) maps the affected projects so the plan reuses what exists.
+1. Reads the research notes `/sdd:clarify` wrote (`specs/<slug>/research/`). Without them a [`codebase-surveyor`](/spec-driven-development/agents/overview/#research-agents) maps each affected project, and `docs-researcher` reads the reference sources the spec links.
 2. Real forks are put to you as questions, each with a recommendation.
 3. Claude drafts the plan in the session's plan file and calls ExitPlanMode.
 4. **Approving that dialog is your review.** Only then is it saved to `specs/<slug>/plan.md`.
@@ -24,9 +24,9 @@ The **decisions** and the **scope** of the change, not a description of it:
 
 - high-level approach: key decisions, reasons, rejected alternatives
 - contracts shared between projects or layers (when any)
-- file-by-file change list per project, one line per file, with the code it reuses
+- file-by-file change list per project, one line per file, with the code it reuses; `(new)` marks a file the change creates
 - risks, mitigations and open questions
-- only when they help: data model, component diagram, API surface, reference sources
+- only when they help: data model, component diagram, API surface, testing
 
 <Aside type="caution" title="Human review is mandatory">
 Read `plan.md` before `/sdd:tasks`. Claude can hallucinate architecture on unusual stacks, and this is the cheapest moment to correct course.

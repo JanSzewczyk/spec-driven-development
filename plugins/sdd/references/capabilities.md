@@ -1,6 +1,6 @@
 # `specs/capabilities.yml`
 
-Read this when a step reads `implementation`, `actions` or `review`. A missing key means its default.
+Read this when a step reads `planning`, `implementation`, `actions` or `review`. A missing key means its default.
 `/sdd:doctor init` writes `projects`; the rest is the user's. Only the format-2 `specs/capabilities.md`
 exists → a skill stops with "Run `/sdd:doctor init`" (it migrates the file); the doctor and the board
 still read it.
@@ -22,6 +22,9 @@ still read it.
 |---|---|---|---|
 | `format` | integer | written by init | format version; a lower one is migrated by `/sdd:doctor init` |
 | `projects` | list of `name`, `kind`, `path`, `stack`, `repo` | written by init | the projects; `repo: true` marks a sibling repository |
+| `planning.research` | `auto` · `off` | `auto` | `auto`: `/sdd:clarify` runs the research agents the spec's `**Size:**` calls for ([research-brief.md](research-brief.md)); `off`: none |
+| `planning.review` | `auto` · `on` · `off` | `auto` | `plan-reviewer` in `/sdd:tasks`; `auto`: sizes `M` and `L` |
+| `planning.agents` | list of `skill:<name>` / `agent:<name>` | `[]` | extra research agents `/sdd:clarify` runs with the built-in ones; each note goes to `research/<name>.md` |
 | `implementation.default` | any value above | `in-session` | who implements a task |
 | `implementation.projects.<project>` | any value above | `implementation.default` | who implements that project's tasks |
 | `implementation.isolation` | `none` · `worktree:` | `none` | `none`: this session implements and commits every task. `worktree:`: each task in its own sub-session, worktree and branch `<spec-branch>--<EPIC>-T<n>`, committed there |

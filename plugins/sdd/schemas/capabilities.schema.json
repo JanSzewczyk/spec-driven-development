@@ -23,6 +23,15 @@
         }
       }
     },
+    "planning": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "research": { "description": "auto: /sdd:clarify runs the research agents the spec's size calls for. off: none.", "enum": ["auto", "off", null], "default": "auto" },
+        "review": { "description": "Plan review in /sdd:tasks. auto: for sizes M and L. on: always. off: never.", "enum": ["auto", "on", "off", null], "default": "auto" },
+        "agents": { "description": "Extra research agents /sdd:clarify runs with the built-in ones.", "type": ["array", "null"], "items": { "$ref": "#/$defs/skillOrAgent" } }
+      }
+    },
     "implementation": {
       "type": ["object", "null"],
       "additionalProperties": false,

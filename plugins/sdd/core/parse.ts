@@ -12,12 +12,15 @@ export type Task = {
   pr: string // pull request (number or URL) while it waits for a merge; '' otherwise
   scope?: string[] // the `scope:` bullets
   files?: string // the `files:` value
+  uses?: string[] // the `uses:` items: what earlier tasks provide, each with a backticked signature
+  provides?: string[] // the `provides:` items: what later tasks may use, each with a backticked signature
 }
 export type SpecInfo = {
   title: string
   branch: string
   status: string
   type: string
+  size: string // `**Size:**` S | M | L; '' when absent (skills read it as M)
   owner: string
   created: string
   acTotal: number
@@ -72,6 +75,7 @@ export function parseSpec(text: string): SpecInfo {
     branch: header(text, 'Branch'),
     status: header(text, 'Status').split(/\s/)[0],
     type: header(text, 'Type').split(/\s/)[0],
+    size: header(text, 'Size').split(/\s/)[0].toUpperCase(),
     owner: header(text, 'Owner'),
     created: header(text, 'Created'),
     acTotal: ac.length,
@@ -99,6 +103,38 @@ export function parsePlan(text: string): PlanInfo {
   return { status: header(text, 'Status').split(/\s/)[0], missing, openItems: bullets(section(text, 'Open questions')).length }
 }
 
+// The files of the plan's `## File-by-file change list`: one bullet per file, the path in the first
+// backticks, `(new)` on a file the change creates, grouped under `### <project> (<kind> · <path>)`.
+export type PlanFile = { path: string; isNew: boolean; project: string; projectPath: string }
+
+export function parsePlanFiles(text: string): PlanFile[] {
+  const out: PlanFile[] = []
+  let inside = false
+  let fence = false
+  let project = ''
+  let projectPath = ''
+  for (const line of text.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence
+    if (fence) continue
+    if (/^##\s/.test(line)) {
+      inside = /file-by-file change list/i.test(line)
+      project = projectPath = ''
+      continue
+    }
+    if (!inside) continue
+    const h = line.match(/^###\s+(.+?)\s*(?:\((.*)\))?\s*$/)
+    if (h) {
+      project = h[1].trim()
+      projectPath = (h[2] ?? '').split('·').pop()!.trim()
+      continue
+    }
+    const b = line.match(/^\s*[-*]\s+`([^`]+)`(.*)$/)
+    if (!b || /<[^>]+>/.test(b[1])) continue
+    out.push({ path: b[1].trim().replace(/^\.\//, ''), isNew: /\(new\)/i.test(b[2]), project, projectPath })
+  }
+  return out
+}
+
 export function parsePlanStatus(text: string): string {
   return header(text, 'Status').split(/\s/)[0]
 }
@@ -108,30 +144,35 @@ export function parseEpicId(text: string): string {
   return header(text, 'Epic').split(/\s/)[0]
 }
 
+type ListField = 'scope' | 'uses' | 'provides'
+
 // tasks.md: each task is a `### T<n>: title` heading followed by `key: value` lines.
 export function parseTasks(text: string): Task[] {
   const tasks: Task[] = []
   let task: Task | null = null
-  let inScope = false
+  let list: ListField | null = null
   for (const raw of text.split('\n')) {
     const h = raw.match(/^###\s+(T\d+)\s*[:\-–·]\s*(.*)$/i)
     if (h) {
       task = { id: h[1].toUpperCase(), title: h[2].trim(), status: 'draft', project: '', dependsOn: [], acceptance: [], branch: '', pr: '' }
       tasks.push(task)
-      inScope = false
+      list = null
       continue
     }
     if (!task) continue
-    // `scope:` is followed by `- action` bullets; any other `key:` line ends the list.
+    // `scope:`, `uses:` and `provides:` are followed by `- item` bullets; any other `key:` line ends
+    // the list. `uses:` and `provides:` may also hold one item inline.
     const bullet = raw.match(/^\s*[-*]\s+(.+)$/)
-    if (inScope && bullet) {
-      task.scope = [...(task.scope ?? []), bullet[1].trim()]
+    if (list && bullet) {
+      task[list] = [...(task[list] ?? []), bullet[1].trim()]
       continue
     }
-    inScope = false
-    if (/^scope:\s*$/.test(raw)) {
-      inScope = true
-      task.scope = []
+    list = null
+    const lf = raw.match(/^(scope|uses|provides):\s*(.*)$/)
+    if (lf) {
+      list = lf[1] as ListField
+      const inline = lf[2].trim()
+      task[list] = inline && list !== 'scope' && !/^(\[\]|none|—|-)$/i.test(inline) ? [inline] : []
       continue
     }
     const fl = raw.match(/^files:\s*(.*)$/)

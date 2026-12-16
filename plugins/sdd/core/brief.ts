@@ -4,7 +4,8 @@
 import type { Capabilities } from './capabilities.ts'
 import { parseCommandTable } from './constitution.ts'
 import { findSection, rulesOf, sections, tidy } from './markdown.ts'
-import { parseSpec } from './parse.ts'
+import { parseSpec, parseTasks } from './parse.ts'
+import { signatures } from './task-check.ts'
 import { taskBlock, taskFields, taskIdOf } from './tasks-edit.ts'
 import { taskBranch } from './formats.ts'
 
@@ -88,6 +89,17 @@ export function buildBrief(b: BriefInput): { ok: true; text: string; data: Recor
   if (fields.scope) out.push('', '## Scope', fields.scope)
   if (fields.files) out.push('', `**Files:** ${fields.files}`)
   if (fields.notes) out.push('', `**Notes:** ${fields.notes}`)
+  const all = parseTasks(b.tasks)
+  const me = all.find((t) => t.id === id)
+  if (me?.uses?.length) {
+    out.push('', '## Uses (from earlier tasks, these exact signatures)')
+    for (const item of me.uses) {
+      const sig = signatures([item])
+      const from = all.find((o) => o.id !== id && signatures(o.provides).some((x) => sig.includes(x)))
+      out.push(`- ${item}${from ? ` — provided by ${b.epic}-${from.id}` : ''}`)
+    }
+  }
+  if (me?.provides?.length) out.push('', '## Provides (later tasks rely on these exact signatures)', ...me.provides.map((p) => `- ${p}`))
   out.push('', '## Acceptance criteria')
   for (const a of acIds) {
     const c = criteria.find((x) => x.id === a)
@@ -106,8 +118,9 @@ export function buildBrief(b: BriefInput): { ok: true; text: string; data: Recor
     '',
     '## Done means',
     `- Every listed AC is met and has a test; the checks pass; only the task's files changed.`,
+    ...(me?.provides?.length ? ['- What this task provides keeps the signatures listed above.'] : []),
     '- Return the changed files, the test result and any unmet AC.',
     '- Never edit anything under `specs/`.',
   )
-  return { ok: true, text: out.join('\n'), data: { id, fullId, title, project, path: proj?.path ?? null, repo: proj?.repo ?? false, branch: b.worktree ? branch : null, acceptance: acIds, plan: plan.map((p) => p.title), rules: rules.map((r) => r.title) } }
+  return { ok: true, text: out.join('\n'), data: { id, fullId, title, project, path: proj?.path ?? null, repo: proj?.repo ?? false, branch: b.worktree ? branch : null, acceptance: acIds, uses: me?.uses ?? [], provides: me?.provides ?? [], plan: plan.map((p) => p.title), rules: rules.map((r) => r.title) } }
 }

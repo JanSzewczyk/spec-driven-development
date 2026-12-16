@@ -11,7 +11,7 @@ Headings are matched on their text, ignoring numbers and emoji (`## 2. Run/build
 |---|-------|------|------|
 | 1 | `specs/constitution.md` | missing | a section missing (Tech stack, Run/build, Conventions, WHAT NOT TO DO); no commands table; a project row without a `test` command |
 | 2 | `specs/template.md` | missing | a section missing (Summary, User stories, Acceptance criteria, Edge cases, Non-goals, Open questions); a placeholder missing (`{{feature_title}}`, `{{feature_slug}}`, `{{type}}`); no `**Branch:**` line |
-| 3 | `specs/capabilities.yml` | missing; a YAML syntax error (with its line); `implementation.isolation` other than `none` or `worktree:` with `merge` / `parallel` under it | a legacy `specs/capabilities.md` (still read; `init` migrates it); `format` missing or lower than the plugin writes; an unknown key at any level (the old `ui:` included); a key of the wrong shape (`projects`, `review.checks` and `generated` are lists, the sections and `*.projects` mappings); a project without `name`; a value outside [capabilities.md](capabilities.md); `implementation.commit`, or `merge` / `parallel` outside `isolation.worktree`; a `*.projects` key that is not a listed project; a project in capabilities but not in constitution §2 or the reverse; a `skill:` / `agent:` value that is not installed (looked up in `.claude`, `~/.claude` and installed plugins; built-in ones are not scanned; skipped when the plugin registry cannot be read); implementation, actions and review all at their defaults (run `/sdd:capabilities`); `merge: pr` with `worktree` but neither `gh` nor `actions.pr`; `review.ci` unset, or `on` without `.github/workflows/sdd-check.yml` (or an older `# sdd-workflow:` version). `init` repairs the legacy file, `format`, `commit`, misplaced `merge` / `parallel`, `review.ci` and the workflow |
+| 3 | `specs/capabilities.yml` | missing; a YAML syntax error (with its line); `implementation.isolation` other than `none` or `worktree:` with `merge` / `parallel` under it | a legacy `specs/capabilities.md` (still read; `init` migrates it); `format` missing or lower than the plugin writes; an unknown key at any level (the old `ui:` included); a key of the wrong shape (`projects`, `review.checks`, `planning.agents` and `generated` are lists, the sections and `*.projects` mappings); a project without `name`; a value outside [capabilities.md](capabilities.md); `implementation.commit`, or `merge` / `parallel` outside `isolation.worktree`; a `*.projects` key that is not a listed project; a project in capabilities but not in constitution §2 or the reverse; a `skill:` / `agent:` value that is not installed (looked up in `.claude`, `~/.claude` and installed plugins; built-in ones are not scanned; skipped when the plugin registry cannot be read); implementation, actions and review all at their defaults (run `/sdd:capabilities`); `merge: pr` with `worktree` but neither `gh` nor `actions.pr`; `review.ci` unset, or `on` without `.github/workflows/sdd-check.yml` (or an older `# sdd-workflow:` version). `init` repairs the legacy file, `format`, `commit`, misplaced `merge` / `parallel`, `review.ci` and the workflow |
 | 4 | Git + gh | no `.git` | dirty tree; `gh` not on PATH or `gh auth status` fails (both only while `actions.pr` is unset) |
 | 5 | Tooling | | a project path that does not exist; the first executable of a §2 command or of a `command:` value in capabilities not resolvable (`which`, or `node_modules/.bin`, or a repo-local wrapper) |
 | 6 | Sibling repositories | `.claude/settings.json` is malformed JSON | a `repo: true` project not checked out; its path missing from `permissions.additionalDirectories` |
@@ -20,6 +20,13 @@ Headings are matched on their text, ignoring numbers and emoji (`## 2. Run/build
 In CI (the `sdd-check` action) checks 4–6 are reported as "not checked in CI". Every finding the doctor can repair carries `fix: "init"`.
 
 Verdict: `READY` (no warn / fail) · `PARTIAL` (warns, or 1–2 fails) · `NOT_READY` (3+ fails).
+
+## Feature folder
+
+`specs/<slug>/` holds the four documents (`spec.md`, `plan.md`, `tasks.md`, `review.md`; any one makes
+it a feature) and, optionally, `research/`: `source.md` (the description pasted into `/sdd:spec`) and
+the research notes (`codebase-<project>.md`, `history.md`, `docs.md`, `risks.md`, see
+[research-brief.md](research-brief.md)). The checks above read only the documents.
 
 ## `specs/capabilities.yml`
 

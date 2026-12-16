@@ -13,6 +13,8 @@ Dzieli `plan.md` na **samodzielne zadania** pod jednym Epikiem. Format: [Zadania
 - **Pełne pokrycie.** Każde kryterium akceptacji jest pokryte zadaniem, a każde zadanie służy co najmniej jednemu kryterium.
 - **Współdzielone kontrakty to osobne zadanie** (schemat, z którego generowane są klienty, współdzielone typy, migracja). Konsumenci od niego zależą.
 - **`depends_on`** tylko tam, gdzie zadanie potrzebuje wyniku innego lub dotyka tych samych plików.
+- **Jawne interfejsy.** To, co zadanie przekazuje kolejnemu, jest pozycją `provides:` tam i `uses:` tutaj, z tą samą sygnaturą w backtickach.
+- **Każdy plik z planu** należy do `files` jakiegoś zadania.
 - **Bez kopii** planu ani specu: zadania odwołują się do id AC i sekcji planu.
 - **Bez agentów, modeli i tagów TDD** w zadaniach. To, kto implementuje, jest konfiguracją, a nie treścią.
 
@@ -22,9 +24,10 @@ Dzieli `plan.md` na **samodzielne zadania** pod jednym Epikiem. Format: [Zadania
 
 1. `**Epic:** <LETTERS>` (`ULOG`) w nagłówku, raz (zachowywany przy ponownych uruchomieniach); zadania stają się `<EPIC>-T<n>`.
 2. Sekcja `## Flow` nad zadaniami: diagram Mermaid z grafem `depends_on` (rysuje go GitHub i większość edytorów).
-3. Zadania, zakończone linią `Order:` w stylu `T1 → T2 ∥ T3 → T4`.
-4. Commit `specs/<slug>/` jako `docs(<slug>): add spec, plan and tasks` z trailerem `Epic:`, dzięki czemu dokumentacja jest w gitcie przed startem jakiegokolwiek zadania i widoczna dla worktree.
-5. Tytuł sesji zmienia się na `<EPIC> <tytuł funkcjonalności>` (np. `ULOG User Login`), gdy sesja ma narzędzie do zmiany nazwy (Claude Code Desktop).
+3. Zadania, zakończone linią `Order:` w stylu `T1 → T2 ∥ T3 → T4`. `sdd task check` musi być czysty: pokrycie AC, zależności, nakładające się pliki, `uses` bez `provides`, pliki z planu bez zadania, `## Contracts`, gdy zadania obejmują kilka projektów, ścieżki bez `(new)`, które nie istnieją.
+4. Dla rozmiarów `M` i `L` [`plan-reviewer`](/spec-driven-development/pl/agents/overview/#plan-reviewer) recenzuje spec, plan i zadania w świeżym kontekście. Każde P1 jest poprawiane (w `tasks.md` albo `plan.md`) i recenzowane ponownie, najwyżej dwa razy; P2 i P3 trafiają do raportu.
+5. Commit `specs/<slug>/` jako `docs(<slug>): add spec, plan and tasks` z trailerem `Epic:`, dzięki czemu dokumentacja jest w gitcie przed startem jakiegokolwiek zadania i widoczna dla worktree.
+6. Tytuł sesji zmienia się na `<EPIC> <tytuł funkcjonalności>` (np. `ULOG User Login`), gdy sesja ma narzędzie do zmiany nazwy (Claude Code Desktop).
 
 </Steps>
 

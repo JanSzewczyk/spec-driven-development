@@ -49,6 +49,13 @@ generated:
     | `projects` | lista `name`, `kind`, `path`, `stack`, `repo` | zapisuje init | Projekty; `repo: true` oznacza sąsiednie repozytorium. |
     | `generated` | lista globów w cudzysłowie | `[]` | Pliki pomijane w każdym diffie i nigdy nieflagowane. |
   </TabItem>
+  <TabItem label="planning">
+    | Klucz | Wartości | Domyślnie | Efekt |
+    |---|---|---|---|
+    | `planning.research` | `auto` · `off` | `auto` | `auto`: `/sdd:clarify` uruchamia agentów researchu, których wymaga rozmiar specu; `off`: żadnego. |
+    | `planning.review` | `auto` · `on` · `off` | `auto` | `plan-reviewer` w `/sdd:tasks`; `auto`: rozmiary `M` i `L`. |
+    | `planning.agents` | lista `skill:<name>` / `agent:<name>` | `[]` | Dodatkowi agenci researchu, których `/sdd:clarify` uruchamia obok wbudowanych. |
+  </TabItem>
   <TabItem label="implementation">
     | Klucz | Wartości | Domyślnie | Efekt |
     |---|---|---|---|

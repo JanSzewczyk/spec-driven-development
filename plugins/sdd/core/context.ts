@@ -25,9 +25,9 @@ type Need = {
 }
 const NEEDS: Record<SkillName, Need> = {
   spec: { feature: 'none', config: ['actions.branch'], commands: false, criteria: false },
-  clarify: { feature: 'required', config: [], commands: false, criteria: true },
+  clarify: { feature: 'required', config: ['planning.research', 'planning.agents'], commands: false, criteria: true },
   plan: { feature: 'required', config: [], commands: true, criteria: true },
-  tasks: { feature: 'required', config: ['actions.commit'], commands: false, criteria: true },
+  tasks: { feature: 'required', config: ['actions.commit', 'planning.review'], commands: false, criteria: true },
   implement: { feature: 'required', config: ['implementation.', 'actions.'], commands: true, criteria: false },
   review: { feature: 'required', config: ['review.', 'actions.'], commands: true, criteria: true },
   analyze: { feature: 'required', config: [], commands: false, criteria: false },
@@ -47,6 +47,7 @@ export type ContextInput = {
   constitution: string | null
   template: boolean // specs/template.md exists
   pluginRoot: string
+  research?: (slug: string) => string[] // file names in specs/<slug>/research/
 }
 
 export type FeatureView = {
@@ -56,6 +57,8 @@ export type FeatureView = {
   epic: string
   title: string
   type: string
+  size: string // `**Size:**` S | M | L; '' when not set yet
+  research: string[] // files under specs/<slug>/research/, relative to the repository
   spec: string // status
   plan: string | null // status, null when there is no plan.md
   tasks: Record<string, number> | null // count by status
@@ -87,7 +90,7 @@ function pickFeature(features: FeatureFiles[], arg: string): FeatureFiles | null
   return m ? (features.find((f) => f.slug === m[1]) ?? null) : null
 }
 
-function featureView(f: FeatureFiles, criteria: boolean): FeatureView {
+function featureView(f: FeatureFiles, criteria: boolean, research: string[]): FeatureView {
   const spec = f.spec ? parseSpec(f.spec) : null
   const counts: Record<string, number> = {}
   for (const t of f.tasks ? parseTasks(f.tasks) : []) counts[t.status] = (counts[t.status] ?? 0) + 1
@@ -99,6 +102,8 @@ function featureView(f: FeatureFiles, criteria: boolean): FeatureView {
     epic: f.tasks ? parseEpicId(f.tasks) : '',
     title: spec?.title ?? '',
     type: spec?.type ?? '',
+    size: spec?.size ?? '',
+    research: research.filter((n) => n.endsWith('.md')).sort().map((n) => `specs/${f.slug}/research/${n}`),
     spec: spec?.status ?? '',
     plan: f.plan ? parsePlanStatus(f.plan) : null,
     tasks: f.tasks ? counts : null,
@@ -148,11 +153,14 @@ export function skillContext(input: ContextInput): ContextResult | { error: stri
   if (input.arg.trim() && skill !== 'implement' && !named) return { ...stop(`"${input.arg.trim()}" is not a feature under specs/.`), features: list(input.features) }
   const feature = named ?? featureOfBranch(input.features, input.branch)
   if (!feature) return { ...stop(`No specs/*/spec.md has **Branch:** ${input.branch || '(no branch)'}. List the specs and ask which feature.`), features: list(input.features) }
-  out.feature = featureView(feature, need.criteria)
+  out.feature = featureView(feature, need.criteria, input.research?.(feature.slug) ?? [])
   const tasks = feature.tasks ? parseTasks(feature.tasks) : []
   const repos = out.projects.filter((p) => p.repo)
 
   switch (skill) {
+    case 'clarify':
+      out.load.push(ref('references/research-brief.md'))
+      break
     case 'plan':
       if (input.constitution === null) out.notes.push('specs/constitution.md is missing: plan without it and say so, or run `/sdd:doctor init` first.')
       break
@@ -202,9 +210,10 @@ export function renderContext(c: ContextResult): string {
   const f = c.feature
   if (f) {
     const tasks = f.tasks ? Object.entries(f.tasks).map(([s, n]) => `${n} ${s}`).join(', ') || 'none' : 'no tasks.md'
-    out.push('', `**Feature:** ${f.title || f.slug} · \`${f.dir}/\` · branch \`${f.branch}\`${f.epic ? ` · epic ${f.epic}` : ''}${f.type ? ` · ${f.type}` : ''}`)
+    out.push('', `**Feature:** ${f.title || f.slug} · \`${f.dir}/\` · branch \`${f.branch}\`${f.epic ? ` · epic ${f.epic}` : ''}${f.type ? ` · ${f.type}` : ''}${f.size ? ` · size ${f.size}` : ''}`)
     out.push(`**Status:** spec ${f.spec || '?'} · plan ${f.plan ?? 'none'} · tasks ${tasks} · review ${f.review ?? 'none'}${f.openQuestions ? ` · ${f.openQuestions} open question(s)` : ''}`)
     if (f.summary) out.push(`**Summary:** ${f.summary.replace(/\n+/g, ' ')}`)
+    if (f.research.length) out.push(`**Research:** ${f.research.map((p) => `\`${p}\``).join(', ')}`)
     if (f.criteria) out.push('', '## Acceptance criteria', ...(f.criteria.length ? f.criteria.map((a) => `- [${a.done ? 'x' : ' '}] ${a.id}: ${a.text}`) : ['- none']))
   }
   if (c.next) {
