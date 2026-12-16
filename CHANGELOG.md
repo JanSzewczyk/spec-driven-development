@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.8.0] — 2026-12-17
+
+`sdd` goes to 2.8.0.
+
+### Added
+
+- `/sdd:clarify` sizes the feature (`**Size:** S|M|L`, set with the new `sdd spec size`; XL proposes a split) and runs research agents in parallel by size. Their notes go to `specs/<slug>/research/`.
+- Research agents `history-analyst`, `docs-researcher` and `risk-analyst`. `codebase-surveyor` now runs once per project.
+- `plan-reviewer`: `/sdd:tasks` has spec, plan and tasks reviewed in a fresh context (P1/P2/P3). It fixes P1 findings in at most 2 rounds and then asks. It may edit `plan.md`.
+- Task fields `uses` / `provides` with backticked signatures; `sdd task brief` inlines them.
+- `sdd task check` also reports a `uses` no earlier task provides, a planned file no task covers, a missing `## Contracts` when tasks span several projects, and a path that does not exist and is not marked `(new)`.
+- `planning:` in `capabilities.yml`: `research` (auto|off), `review` (auto|on|off), `agents` (extra research agents).
+- A long description pasted into `/sdd:spec` is kept verbatim in `research/source.md`. Criteria it states outright are drafted as acceptance criteria.
+
+### Changed
+
+- `/sdd:clarify` settles from the code what it can, records it under `## Decisions` and asks for spec approval before `clarified`. Every acceptance criterion names how it is verified.
+- `/sdd:plan` reads the research notes, marks new files `(new)` and requires `## Contracts` for multi-project changes. Reference sources move from `plan.md` to `research/docs.md`.
+- The spec template gains `**Size:**`, `## Decisions` and "verified by" in acceptance criteria. The board and `sdd context` show the size.
+
 ## [2.7.1] — 2026-12-14
 
 `sdd` goes to 2.7.1.
