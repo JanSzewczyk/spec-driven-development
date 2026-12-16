@@ -20,7 +20,11 @@ scope:
 - generated API client from T1
 - states: loading, network error, expired token
 files: apps/web/src/features/reset/*
+uses:
+- `POST /auth/reset {email} → 202 | 429` — from T1
 ```
+
+`uses` and `provides` make the interface between tasks explicit: the same signature in backticks on both sides. `sdd task check` refuses a `uses` that no earlier task provides, and the brief hands the implementer the signatures it uses and must keep.
 
 Tasks keep **references** (AC ids, plan sections) instead of copies; the brief inlines them at hand-off time.
 

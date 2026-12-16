@@ -3,6 +3,7 @@
 **Branch:** {{type}}/{{feature_slug}}
 **Status:** draft  <!-- draft → clarified → planned → in-progress → done; each /sdd command advances it -->
 **Type:** {{type}}  <!-- feat | fix | chore | refactor | docs -->
+**Size:**  <!-- S | M | L: set by /sdd:clarify; how much research and plan review the feature gets -->
 **Owner:** {{author}}
 **Created:** {{date}}
 
@@ -23,9 +24,9 @@
 
 ## Acceptance criteria
 
-<!-- Concrete, measurable. Each AC maps to one test. Ids are stable: never renumber or reuse one. -->
+<!-- Concrete, measurable. Each AC says how it is verified: a test, or manual steps. Ids are stable: never renumber or reuse one. -->
 
-- [ ] AC1: given input X → produces output Y
+- [ ] AC1: given input X → produces output Y — verified by <test | manual steps>
 - [ ] AC2: ...
 
 ## Edge cases
@@ -37,6 +38,12 @@
 ## Non-goals (out of scope)
 
 <!-- What this feature does NOT do. Protects against scope creep. -->
+
+- ...
+
+## Decisions
+
+<!-- What was decided while clarifying, with the reason and who decided (user, or the code at a path). -->
 
 - ...
 

@@ -3,7 +3,7 @@ import { fakeCtx } from './fake-ctx.ts'
 import { removeYamlKey, setYamlList } from '../core/yaml-edit.ts'
 import { setConfigList } from '../core/config-edit.ts'
 import { applyDocStatus, applyTaskStatus } from '../core/tasks-edit.ts'
-import { acceptBlockers, addRule, newSpec, slugOfBranch, taskGraph, tickCriteria, titleCase, waves } from '../core/doc-edit.ts'
+import { acceptBlockers, addRule, newSpec, setSpecSize, slugOfBranch, taskGraph, tickCriteria, titleCase, waves } from '../core/doc-edit.ts'
 import { migrateLegacy, repairCapabilities, settingsWithDirs, workflowFrom } from '../core/init.ts'
 import { parseCapabilities, reviewChecks } from '../core/capabilities.ts'
 import { parsePlanStatus, parseReviewDetail, parseSpec, parseTasks } from '../core/parse.ts'
@@ -13,6 +13,7 @@ import { command as taskStatus } from '../cli/commands/task-status.ts'
 import { command as docStatus } from '../cli/commands/doc-status.ts'
 import { command as taskGraphCmd } from '../cli/commands/task-graph.ts'
 import { command as specNew } from '../cli/commands/spec-new.ts'
+import { command as specSize } from '../cli/commands/spec-size.ts'
 import { command as acTick } from '../cli/commands/spec-ac-tick.ts'
 import { command as reviewAccept } from '../cli/commands/review-accept.ts'
 import { command as addRuleCmd } from '../cli/commands/constitution-add-rule.ts'
@@ -192,6 +193,31 @@ test('waves and the task graph: Flow block and Order line from depends_on', () =
 })
 
 // ---------- spec ----------
+
+test('spec size adds or replaces **Size:** and refuses XL', () => {
+  const spec = '# Feature: X\n**Branch:** feat/x\n**Status:** draft\n**Type:** feat\n'
+  const added = setSpecSize(spec, 'm')
+  if (!added.ok) throw new Error(added.error)
+  expect(added.text.split('\n')[4]).toStartWith('**Size:** M  <!--')
+  expect(parseSpec(added.text).size).toBe('M')
+  const again = setSpecSize(added.text, 'L')
+  if (!again.ok) throw new Error(again.error)
+  expect(again.from).toBe('M')
+  expect(again.text).toContain('**Size:** L  <!--')
+  expect(setSpecSize(spec, 'XL').ok).toBe(false)
+  // the template seeds an empty **Size:**: unset until /sdd:clarify sizes it, then filled in place
+  const seeded = '# Feature: X\n**Branch:** feat/x\n**Type:** feat\n**Size:**  <!-- S | M | L: set by /sdd:clarify -->\n'
+  expect(parseSpec(seeded).size).toBe('')
+  const filled = setSpecSize(seeded, 'S')
+  if (!filled.ok) throw new Error(filled.error)
+  expect(filled.text.match(/\*\*Size:\*\*/g)?.length).toBe(1)
+  expect(filled.text).toContain('**Size:** S  <!-- S | M | L')
+  const f: Record<string, string> = { 'specs/x/spec.md': spec }
+  const r = specSize.run(fakeCtx(f, 'feat/x'), ['S'], {}) as any
+  expect(r.ok && r.data.to).toBe('S')
+  expect(parseSpec(f['specs/x/spec.md']).size).toBe('S')
+  expect((specSize.run(fakeCtx(f, 'feat/x'), ['XL'], {}) as any).code).toBe(2)
+})
 
 test('spec new fills the template from the branch and refuses an existing spec', () => {
   expect(slugOfBranch('feat/User Login')).toBe('user-login')

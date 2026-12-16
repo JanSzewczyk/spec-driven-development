@@ -21,20 +21,27 @@ Plan Mode the command writes `plan.md` directly and stops for you to read and ed
 
 ### 1. Load context
 
-- `sdd context plan $ARGUMENTS`: the feature (`specs/<current>/`), its Summary and acceptance
-  criteria, `projects` and the §2 commands. **STOP:** → stop with it; a feature list → show it and
-  ask which one.
-- Read the spec in full and `specs/constitution.md` (stack, conventions, architecture, WHAT NOT TO DO).
+- `sdd context plan $ARGUMENTS`: the feature (`specs/<current>/`), its size, Summary and acceptance
+  criteria, research files, `projects` and the §2 commands. **STOP:** → stop with it; a feature list
+  → show it and ask which one.
+- Read the spec in full (Decisions included) and `specs/constitution.md` (stack, conventions,
+  architecture, WHAT NOT TO DO).
 
-### 2. Survey the codebase
+### 2. Research
 
-Spawn the `sdd:codebase-surveyor` subagent (Agent tool) with the spec's Summary and acceptance
-criteria and the affected projects (name, kind, path) as `sdd context plan` printed them. It returns at most 30 lines: structure,
-conventions and existing code to **reuse** (with paths). Nothing else enters the main context.
+Read the notes **Research** lists (`specs/<slug>/research/*.md`, written by `/sdd:clarify`): the
+code to reuse, the patterns, the history, the risks, the library and reference facts.
 
-If `spec.md` links reference sources (mockups, an OpenAPI/protocol spec, ADRs, schemas), extract
-them **once, in a general-purpose subagent**, and return only what the plan needs; cache that in the plan's
-*Reference sources* section so later phases do not re-pull the raw material.
+No `codebase-*.md` (clarify was skipped) → spawn `sdd:codebase-surveyor` (Agent tool) once per
+affected project, in one message, with the brief from
+[research-brief.md](${CLAUDE_PLUGIN_ROOT}/references/research-brief.md), and write each note to
+`research/` as it says.
+
+`spec.md` links reference sources (mockups, an OpenAPI/protocol spec, ADRs, schemas) and there is
+no `research/docs.md` → spawn `sdd:docs-researcher` once with them and write its note to
+`research/docs.md`; later phases read that file instead of the raw sources. In Plan Mode no file
+but the plan file may be written yet: keep these notes and write them to `research/` together with
+`plan.md` once the plan is approved.
 
 ### 3. Decide
 
@@ -45,7 +52,7 @@ decisions in *Open questions* that the user can make now.
 ### 4. Write the plan
 
 The plan carries **decisions and scope, not description**: do not restate the spec or the
-constitution, no code, one line per file. Sections (Contracts only when something is shared):
+constitution, no code, one line per file. Sections (Contracts whenever the change spans more than one project; `none` there when nothing is shared — `sdd task check` asks for it):
 
 ```markdown
 # Plan: <feature_title>
@@ -64,8 +71,10 @@ shape and who provides/consumes it>
 ## File-by-file change list
 ### <project> (<kind> · <path>)
 - `<path>` — <why> (reuses `<existing code>`) [**contract** when others consume it]
+- `<path>` (new) — <why>
 <!-- Group by project from `projects` (one group, `root`, in a single-app repo). One line per
-     file, tests included. /sdd:tasks turns this into tasks and orders contracts first. -->
+     file, tests included; `(new)` after the path of a file the change creates. /sdd:tasks turns
+     this into tasks, orders contracts first and checks that unmarked paths exist. -->
 
 ## Risks & mitigations
 - **Risk** … **Mitigation** …
@@ -77,14 +86,14 @@ shape and who provides/consumes it>
 Optional, only when they clarify the change: **Data model** (ER diagram when the schema changes),
 **Component diagram** (flowchart when the change spans several components or projects), **API
 surface** (table), **Testing** (test layers and where tests live, per project, when the
-constitution does not settle it), **Reference sources** (from step 2). Diagrams are Mermaid. Keep the heading
+constitution does not settle it). Diagrams are Mermaid. Keep the heading
 `Open questions` as is — the board counts its bullets.
 
 ### 5. Review, save, advance
 
 **Plan Mode:** write the complete plan into the plan file Plan Mode names, call `ExitPlanMode`
 (rejected with feedback → revise and call again), and once approved write the content **verbatim** to
-`specs/<current>/plan.md`. Approval means "save the plan", not "build it" — stop there.
+`specs/<current>/plan.md` (and the research notes step 2 kept). Approval means "save the plan", not "build it" — stop there.
 **No Plan Mode:** write `specs/<current>/plan.md` and stop for the user to read and edit it.
 
 Then `sdd doc status spec planned` (a later status stays). Report the path and the
@@ -92,5 +101,6 @@ next step: `/sdd:tasks` (best after `/clear`; it re-reads `plan.md` from disk). 
 
 ## Constraints
 
-- Write only `plan.md` (plus the Plan Mode plan file while drafting).
+- Write only `plan.md` and missing notes under `research/` (plus the Plan Mode plan file while
+  drafting).
 - Do not start implementing — that is `/sdd:tasks` + `/sdd:implement`.

@@ -28,8 +28,8 @@ with a `**STOP:**` line.
 | `feature diff [--by-project \| --by-task]` | | Changed, uncommitted and untracked files per repository since the merge base, generated globs left out, project and task per file, the `git diff` command |
 | `task next [<id> \| all]` | | Open tasks in dependency order with ready / blocked by / flow, isolation |
 | `task show <id>` | | One task's fields and full id |
-| `task brief <id> [--worktree]` | | The hand-over brief with the AC texts, plan sections, §2 checks and §5 rules inlined |
-| `task check` | | tasks.md vs spec.md: uncovered or unknown AC, missing dependency, cycle, overlapping files |
+| `task brief <id> [--worktree]` | | The hand-over brief with the AC texts, plan sections, `uses`/`provides` signatures, §2 checks and §5 rules inlined |
+| `task check` | | tasks.md vs spec.md and plan.md: uncovered or unknown AC, missing dependency, cycle, overlapping files, `uses` without `provides`, planned file with no task, no Contracts across projects, missing path not marked `(new)` |
 | `task check-branch <id>` | | A reported task branch: base, `Task:` trailers, files inside the task, nothing under `specs/` |
 | `task prs [<id>…]` | | State of the task PRs, asked once |
 | `task new-id` | | The next unused task id |
@@ -48,6 +48,7 @@ with a `**STOP:**` line.
 | `task reconcile [--apply]` | ✓ | Merged / closed / open isolated tasks; `--apply` writes `review` and cleans up |
 | `task land <id>` | ✓ | `merge: auto`: rebase, fast-forward, `review`, cleanup |
 | `spec new <type> <desc>` | ✓ | `specs/<slug>/spec.md` from the template |
+| `spec size <S\|M\|L>` | ✓ | `**Size:**` of spec.md (added after `**Type:**` when missing); XL refused |
 | `spec ac-tick <ids> [--untick <ids>]` | ✓ | AC checkboxes |
 | `review accept <n,…> \| --all --reason` | ✓ | Acceptable blockers → `## Accepted`; none left → READY |
 | `constitution add-rule --title --why [--incident]` | ✓ | A `### DO NOT` entry in §5 |

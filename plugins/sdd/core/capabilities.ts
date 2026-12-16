@@ -67,7 +67,7 @@ export function text(v: YamlValue | undefined): string {
   return String(v).trim()
 }
 
-export function section(caps: Capabilities, key: 'implementation' | 'actions' | 'review'): YamlMap {
+export function section(caps: Capabilities, key: 'planning' | 'implementation' | 'actions' | 'review'): YamlMap {
   const v = caps.doc[key]
   return isMap(v) ? v : {}
 }
@@ -88,6 +88,12 @@ export function isolationOf(caps: Capabilities): Isolation {
 
 export function reviewChecks(caps: Capabilities): string[] {
   const v = section(caps, 'review').checks
+  return Array.isArray(v) ? v.map((x) => text(x)).filter(Boolean) : []
+}
+
+// `planning.agents`: extra research agents /sdd:clarify runs.
+export function planningAgents(caps: Capabilities): string[] {
+  const v = section(caps, 'planning').agents
   return Array.isArray(v) ? v.map((x) => text(x)).filter(Boolean) : []
 }
 

@@ -20,7 +20,11 @@ scope:
 - generated API client from T1
 - states: loading, network error, expired token
 files: apps/web/src/features/reset/*
+uses:
+- `POST /auth/reset {email} → 202 | 429` — from T1
 ```
+
+`uses` i `provides` robią z interfejsu między zadaniami jawny kontrakt: ta sama sygnatura w backtickach po obu stronach. `sdd task check` odrzuca `uses`, którego nie udostępnia żadne wcześniejsze zadanie, a brief przekazuje implementującemu sygnatury, których używa i które musi zachować.
 
 Zadania trzymają **odwołania** (id AC, sekcje planu) zamiast kopii; brief wstawia je w momencie przekazania.
 

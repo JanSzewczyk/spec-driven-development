@@ -49,6 +49,13 @@ A format-2 `specs/capabilities.md` is still read with a migrate warning; `/sdd:d
     | `projects` | list of `name`, `kind`, `path`, `stack`, `repo` | written by init | The projects; `repo: true` marks a sibling repository. |
     | `generated` | list of quoted globs | `[]` | Files left out of every diff and never flagged. |
   </TabItem>
+  <TabItem label="planning">
+    | Key | Values | Default | Effect |
+    |---|---|---|---|
+    | `planning.research` | `auto` · `off` | `auto` | `auto`: `/sdd:clarify` runs the research agents the spec's size calls for; `off`: none. |
+    | `planning.review` | `auto` · `on` · `off` | `auto` | `plan-reviewer` in `/sdd:tasks`; `auto`: sizes `M` and `L`. |
+    | `planning.agents` | list of `skill:<name>` / `agent:<name>` | `[]` | Extra research agents `/sdd:clarify` runs with the built-in ones. |
+  </TabItem>
   <TabItem label="implementation">
     | Key | Values | Default | Effect |
     |---|---|---|---|

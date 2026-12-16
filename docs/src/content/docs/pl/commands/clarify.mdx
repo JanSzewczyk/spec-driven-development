@@ -1,13 +1,23 @@
 ---
 title: /sdd:clarify
-description: Domknij luki w specu przed planowaniem.
+description: Ustal rozmiar funkcji, zbadaj kod, domknij luki w specu i go zatwierdź.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Steps } from '@astrojs/starlight/components';
 
-Uzupełnia szkielet utworzony przez `/sdd:spec`, więc ręczna edycja jest opcjonalna.
+Uzupełnia szkielet utworzony przez `/sdd:spec`, więc ręczna edycja jest opcjonalna. Najpierw eksploracja: pytania opierają się na tym, co już mówi kod.
 
-Claude czyta `spec.md`, znajduje luki (puste sekcje, niejednoznaczne wymagania, nietestowalne kryteria akceptacji) i zadaje **do 5 pytań**, każde z proponowaną odpowiedzią, którą możesz po prostu przyjąć. Odpowiedzi trafiają prosto do specu. To, na co nie odpowiesz, zostaje w *Open questions*; uruchom ponownie, jeśli luki pozostają.
+<Steps>
+
+1. **Rozmiar.** Szybki przegląd repozytorium ustala `**Size:** S | M | L` (`sdd spec size`). `XL` zatrzymuje się z propozycją podziału funkcji na kilka speców.
+2. **Research.** [Agenci researchu](/spec-driven-development/pl/agents/overview/#agenci-researchu), których wymaga rozmiar, działają równolegle; każda notatka trafia do `specs/<slug>/research/`. Istniejące notatki zostają.
+3. **Luki.** Puste sekcje, niejednoznaczne wymagania, kryteria akceptacji bez wejścia → wyjścia albo bez sposobu weryfikacji oraz sprzeczności między specem, wklejonym opisem (`research/source.md`) a kodem. To, co rozstrzyga kod, zapada bez pytania i trafia do **Decisions** ze źródłem.
+4. **Pytania.** Najwyżej 5, każde z proponowaną odpowiedzią, którą możesz przyjąć. Odpowiedzi trafiają prosto do specu; Twoje wybory do **Decisions**; reszta zostaje w *Open questions*.
+5. **Akceptacja.** Gdy luk nie ma, Claude pokazuje spec w dziesięciu liniach i prosi o akceptację. Dopiero wtedy spec jest `clarified`.
+
+</Steps>
+
+Każde kryterium akceptacji kończy się sposobem weryfikacji: `— verified by <test | manual steps>`. `planning.research: off` w `capabilities.yml` wyłącza research.
 
 <Aside type="tip" title="Nie pomijaj">
 Otwarte pytania prawie zawsze ujawniają prawdziwe luki, które inaczej pochłonęłyby cykle implementacji.

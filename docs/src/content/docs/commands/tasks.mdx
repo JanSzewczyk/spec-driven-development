@@ -13,6 +13,8 @@ Splits `plan.md` into **self-contained tasks** under one Epic. Format: [Tasks an
 - **Full coverage.** Every acceptance criterion is covered by a task, and every task serves at least one criterion.
 - **Shared contracts are their own task** (a schema clients are generated from, shared types, a migration). Consumers depend on it.
 - **`depends_on`** only where a task needs another's result or touches the same files.
+- **Explicit interfaces.** What a task hands to a later one is a `provides:` item there and a `uses:` item here, with the same signature in backticks.
+- **Every planned file** belongs to some task's `files`.
 - **No copies** of the plan or spec: tasks refer to AC ids and plan sections.
 - **No agents, models or TDD tags** in tasks. Who implements is configuration, not content.
 
@@ -22,9 +24,10 @@ Splits `plan.md` into **self-contained tasks** under one Epic. Format: [Tasks an
 
 1. `**Epic:** <LETTERS>` (`ULOG`) in the header, once (kept on re-runs); tasks become `<EPIC>-T<n>`.
 2. A `## Flow` section above the tasks: a Mermaid flowchart of the `depends_on` graph (GitHub and most editors draw it).
-3. The tasks, ending with an `Order:` line such as `T1 → T2 ∥ T3 → T4`.
-4. A commit of `specs/<slug>/` as `docs(<slug>): add spec, plan and tasks` with an `Epic:` trailer, so the documentation is in git before any task starts and visible to worktrees.
-5. The session title becomes `<EPIC> <feature title>` (e.g. `ULOG User Login`) when the session has a tool to rename it (Claude Code Desktop).
+3. The tasks, ending with an `Order:` line such as `T1 → T2 ∥ T3 → T4`. `sdd task check` must be clean: AC coverage, dependencies, overlapping files, `uses` without a `provides`, planned files with no task, `## Contracts` when tasks span projects, paths not marked `(new)` that do not exist.
+4. For sizes `M` and `L`, a [`plan-reviewer`](/spec-driven-development/agents/overview/#plan-reviewer) reviews spec, plan and tasks in a fresh context. Every P1 is fixed (in `tasks.md` or `plan.md`) and reviewed again, at most twice; P2 and P3 are reported.
+5. A commit of `specs/<slug>/` as `docs(<slug>): add spec, plan and tasks` with an `Epic:` trailer, so the documentation is in git before any task starts and visible to worktrees.
+6. The session title becomes `<EPIC> <feature title>` (e.g. `ULOG User Login`) when the session has a tool to rename it (Claude Code Desktop).
 
 </Steps>
 

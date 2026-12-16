@@ -69,7 +69,8 @@ commit of `<spec-branch>..<branch>` has `Task: <EPIC>-T<n>`, `git diff --name-on
 
 ## `sdd task brief <id> [--worktree]`
 
-Inline: the task (scope, files, notes), its `project` with path and stack (`repo: true` → the
+Inline: the task (scope, files, notes; its `uses` items, each with the task whose `provides` has
+the same backticked signature, and its `provides` items), its `project` with path and stack (`repo: true` → the
 sibling repo); the text of the spec ACs it lists, the spec's Summary, edge cases and non-goals; the
 plan sections named in `plan:` plus *Testing*; the project's `test`, `coverage`, `typecheck`, `lint`
 from constitution §2 and the §5 rules. Done means: every listed AC is met and has a test, the checks
@@ -82,7 +83,13 @@ commit has `Task: <EPIC>-T<n>`; `merge: pr` → push and `gh pr create --base <s
 ## `sdd task check`
 
 Fix before committing: an AC with no task, a task with no AC, an `acceptance` id not in the spec, a
-`depends_on` on a missing task, a cycle, two independent tasks with overlapping `files`.
+`depends_on` on a missing task, a cycle, two independent tasks with overlapping `files`. Signatures
+are the backticked parts of `uses:` / `provides:` items (whitespace collapsed): a `uses` signature
+no other task provides, or provided only by tasks it does not depend on (directly or not). Against
+`plan.md`: a path in the *File-by-file change list* (first backticks of a bullet; also tried under
+the path of its `### <project> (<kind> · <path>)` group) that no task's `files` matches; tasks in two
+or more projects while `## Contracts` is missing or empty; once any plan line has `(new)`, a path
+without `(new)` that does not exist.
 
 ## `sdd task graph`
 
@@ -119,6 +126,12 @@ feature branch (`git -C <repo> …`), one base per repo.
 `slug` = the branch name after its first `/`, lowercased, `[a-z0-9-]`. Copy `specs/template.md` to
 `specs/<slug>/spec.md` with `{{feature_title}}` (Title Case), `{{feature_slug}}`, `{{type}}`,
 `{{author}}` (`git config user.name`), `{{date}}` (today) and the `**Branch:**` line set to the branch.
+
+## `sdd spec size <S|M|L>`
+
+Set the value of `**Size:**` in `spec.md` (a trailing comment stays); no such line → add
+`**Size:** <S|M|L>` after `**Type:**` (else `**Status:**`, else `**Branch:**`). `XL` is refused: split
+the spec instead.
 
 ## `sdd spec ac-tick`
 

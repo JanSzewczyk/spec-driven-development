@@ -18,12 +18,12 @@ The biggest cost lever is **which model runs which phase**. A slash command cann
 
 | Agent | Model |
 |---|---|
-| `reviewer` | <Badge text="Opus" variant="danger" /> |
-| `spec-verifier` | <Badge text="Sonnet" variant="note" /> |
-| `codebase-surveyor` | <Badge text="Haiku" variant="success" /> |
+| `reviewer`, `plan-reviewer` | <Badge text="Opus" variant="danger" /> |
+| `spec-verifier`, `docs-researcher`, `risk-analyst` | <Badge text="Sonnet" variant="note" /> |
+| `codebase-surveyor`, `history-analyst` | <Badge text="Haiku" variant="success" /> |
 
 They run at their own tier regardless of the session model.
 
 <Aside type="tip" title="Keep big output out of the main loop">
-Verification agents exclude the `generated` globs from every diff. `/sdd:plan` extracts reference sources (mockups, API specs, ADRs) **once** inside a sub-agent and caches what matters in `plan.md`. Large codebase scans return only a summary.
+Verification agents exclude the `generated` globs from every diff. `docs-researcher` reads reference sources (mockups, API specs, ADRs) **once** and caches what matters in `research/docs.md`. Research agents return at most 40 lines each; their number follows the spec's size, because parallel agents cost many times the tokens of one session.
 </Aside>

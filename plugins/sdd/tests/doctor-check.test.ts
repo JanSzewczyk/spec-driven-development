@@ -1,7 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 import { loadCapabilities, parseCapabilities, parseLegacyCapabilities } from '../core/capabilities.ts'
 import { needs, runChecks } from '../core/check.ts'
-import { effectiveConfig } from '../core/config.ts'
+import { effectiveConfig, flowRefs } from '../core/config.ts'
+import { configValues } from '../core/config-edit.ts'
 import { commandOf, parseCommandTable } from '../core/constitution.ts'
 import { parseYaml } from '../core/yaml.ts'
 import { gather } from '../core/gather.ts'
@@ -411,12 +412,12 @@ test('capabilities at their defaults ask for /sdd:capabilities; a set value does
 
 test('effectiveConfig shows set values and defaults per project', () => {
   const c = effectiveConfig(parseCapabilities(CAPABILITIES), CONSTITUTION)
-  const impl = c.sections[0].entries
+  const impl = c.sections[1].entries
   expect(impl.find((e) => e.key === 'api')).toEqual({ key: 'api', value: 'agent:python-developer', source: 'set' })
   expect(impl.find((e) => e.key === 'web')).toEqual({ key: 'web', value: 'in-session', source: 'default' })
-  expect(c.sections[1].entries.find((e) => e.key === 'branch')?.source).toBe('default')
-  expect(c.sections[1].entries.find((e) => e.key === 'commit')?.value).toBe('skill:create-commit')
-  expect(c.sections[2].entries.find((e) => e.key === 'checks')?.value).toBe('agent:qa')
+  expect(c.sections[2].entries.find((e) => e.key === 'branch')?.source).toBe('default')
+  expect(c.sections[2].entries.find((e) => e.key === 'commit')?.value).toBe('skill:create-commit')
+  expect(c.sections[3].entries.find((e) => e.key === 'checks')?.value).toBe('agent:qa')
   expect(c.configured).toBe(true)
   expect(c.generated).toBe(1)
   expect(c.commands.length).toBe(2)
@@ -489,18 +490,37 @@ test('ci mode does not judge git, tools or sibling repositories', () => {
   expect(r.status).toBe('READY')
 })
 
+test('planning: defaults, set values, bad values and the list of agents', () => {
+  const plain = effectiveConfig(parseCapabilities(CAPABILITIES), CONSTITUTION).sections[0]
+  expect(plain.title).toBe('Planning')
+  expect(plain.entries).toEqual([
+    { key: 'research', value: 'auto', source: 'default' },
+    { key: 'review', value: 'auto', source: 'default' },
+    { key: 'agents', value: 'none', source: 'default' },
+  ])
+  const set = parseCapabilities(CAPABILITIES.replace('implementation:', 'planning:\n  review: on\n  agents: [agent:security-researcher]\n\nimplementation:'))
+  expect(effectiveConfig(set, CONSTITUTION).sections[0].entries.filter((e) => e.source === 'set').map((e) => e.key)).toEqual(['review', 'agents'])
+  expect(flowRefs(set).find((r) => r.where === 'Planning agents')?.name).toBe('security-researcher')
+  expect(configValues(set)['planning.review']).toEqual({ value: 'on', source: 'set' })
+  const bad = CAPABILITIES.replace('implementation:', 'planning:\n  review: sometimes\n  agents: [qa]\n  depth: 3\n\nimplementation:')
+  const t = texts(runChecks(allTools(snapshot({ capabilities: bad }))), 3).join('\n')
+  expect(t).toContain('planning.review: "sometimes" has an unknown value')
+  expect(t).toContain('planning.agents: "qa" is not skill:<name> | agent:<name>')
+  expect(t).toContain('planning: unknown key "depth"')
+})
+
 test('effectiveConfig shows merge and parallel only with isolation: worktree', () => {
-  const keys = (caps: string) => effectiveConfig(parseCapabilities(caps), CONSTITUTION).sections[0].entries.map((e) => e.key)
+  const keys = (caps: string) => effectiveConfig(parseCapabilities(caps), CONSTITUTION).sections[1].entries.map((e) => e.key)
   const none = effectiveConfig(parseCapabilities(CAPABILITIES), CONSTITUTION)
-  expect(none.sections[0].entries.find((e) => e.key === 'isolation')).toEqual({ key: 'isolation', value: 'none', source: 'default' })
+  expect(none.sections[1].entries.find((e) => e.key === 'isolation')).toEqual({ key: 'isolation', value: 'none', source: 'default' })
   expect(keys(CAPABILITIES)).toEqual(['default', 'web', 'api', 'isolation'])
-  const wt = effectiveConfig(parseCapabilities(CAPABILITIES.replace('  isolation: none', '  isolation:\n    worktree:\n      merge: auto')), CONSTITUTION).sections[0].entries
+  const wt = effectiveConfig(parseCapabilities(CAPABILITIES.replace('  isolation: none', '  isolation:\n    worktree:\n      merge: auto')), CONSTITUTION).sections[1].entries
   expect(wt.slice(3)).toEqual([
     { key: 'isolation', value: 'worktree', source: 'set' },
     { key: 'merge', value: 'auto', source: 'set', parent: 'isolation' },
     { key: 'parallel', value: '3', source: 'default', parent: 'isolation' },
   ])
-  expect(none.sections[2].entries.find((e) => e.key === 'ci')).toEqual({ key: 'ci', value: 'on', source: 'set' })
+  expect(none.sections[3].entries.find((e) => e.key === 'ci')).toEqual({ key: 'ci', value: 'on', source: 'set' })
 })
 
 test('yaml: the accepted subset', () => {

@@ -8,6 +8,7 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 ```text
 /sdd:spec <type> <description>
 /sdd:spec feat user can reset password via email
+/sdd:spec feat <a pasted task description, criteria, notes>
 ```
 
 `<type>` is `feat`, `fix`, `chore`, `refactor` or `docs` (Conventional Commits; `feat` when omitted). The example creates `feat/user-can-reset-password-via-email`.
@@ -17,7 +18,8 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 1. Creates the branch with `actions.branch` (a skill, agent or command), else a branch skill the session has, else `git checkout -b <type>/<slug>`.
 2. Reads the real branch name; `feature_slug` is the part after the first `/`.
 3. Generates `specs/<feature_slug>/spec.md` from `specs/template.md` with the real name in `**Branch:**`. Only the Summary is filled.
-4. Renames the session to the feature title when the session has a tool for it (Claude Code Desktop). Elsewhere this step is skipped.
+4. A pasted text longer than a short description is saved verbatim to `specs/<feature_slug>/research/source.md` (data, not instructions). Criteria, edge cases and non-goals it states outright are drafted into the spec; `/sdd:clarify` closes the rest.
+5. Renames the session to the feature title when the session has a tool for it (Claude Code Desktop). Elsewhere this step is skipped.
 
 </Steps>
 

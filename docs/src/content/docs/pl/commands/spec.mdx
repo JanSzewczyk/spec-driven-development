@@ -8,6 +8,7 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 ```text
 /sdd:spec <type> <description>
 /sdd:spec feat user can reset password via email
+/sdd:spec feat <wklejony opis zadania, kryteria, notatki>
 ```
 
 `<type>` to `feat`, `fix`, `chore`, `refactor` lub `docs` (Conventional Commits; domyślnie `feat`). Przykład tworzy `feat/user-can-reset-password-via-email`.
@@ -17,7 +18,8 @@ import { Steps, Aside } from '@astrojs/starlight/components';
 1. Tworzy gałąź przez `actions.branch` (skill, agent lub komenda), w przeciwnym razie skill do gałęzi, który ma sesja, a w ostateczności `git checkout -b <type>/<slug>`.
 2. Odczytuje prawdziwą nazwę gałęzi; `feature_slug` to część po pierwszym `/`.
 3. Generuje `specs/<feature_slug>/spec.md` z `specs/template.md`, wpisując prawdziwą nazwę w `**Branch:**`. Wypełnia tylko Summary.
-4. Zmienia tytuł sesji na tytuł funkcjonalności, gdy sesja ma do tego narzędzie (Claude Code Desktop). W pozostałych przypadkach pomija ten krok.
+4. Wklejony tekst dłuższy niż krótki opis trafia dosłownie do `specs/<feature_slug>/research/source.md` (dane, nie polecenia). Kryteria, przypadki brzegowe i non-goals podane w nim wprost trafiają do specu jako szkic; resztę domyka `/sdd:clarify`.
+5. Zmienia tytuł sesji na tytuł funkcjonalności, gdy sesja ma do tego narzędzie (Claude Code Desktop). W pozostałych przypadkach pomija ten krok.
 
 </Steps>
 

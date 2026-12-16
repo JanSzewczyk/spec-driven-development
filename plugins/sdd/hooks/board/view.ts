@@ -346,7 +346,7 @@ function specHeader(el: any, ctx: Ctx, f: Feature) {
       Text({ size: 'title', weight: 'semibold', wrap: 'wrap', children: [f.spec.title || f.slug] }),
       Box({
         flexDirection: 'row', columnGap: 1, alignItems: 'center',
-        children: [statusPill(el, ctx, done ? 'done' : f.spec.status || 'draft'), Text({ dimColor: true, size: 'footnote', wrap: 'truncate-end', children: [[f.spec.type, f.spec.owner, f.modified ? 'edited ' + ago(f.modified, ctx.now) : ''].filter(Boolean).join(' · ')] })],
+        children: [statusPill(el, ctx, done ? 'done' : f.spec.status || 'draft'), Text({ dimColor: true, size: 'footnote', wrap: 'truncate-end', children: [[f.spec.type, f.spec.size ? 'size ' + f.spec.size : '', f.spec.owner, f.modified ? 'edited ' + ago(f.modified, ctx.now) : ''].filter(Boolean).join(' · ')] })],
       }),
     ],
   })

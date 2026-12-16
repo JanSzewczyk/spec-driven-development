@@ -23,8 +23,8 @@ sdd config set review.checks --add agent:qa
 | `sdd feature diff [--by-project \| --by-task]` | Diff funkcji per repozytorium: baza scalenia z gałęzią domyślną, zmienione, niezacommitowane i nieśledzone pliki z projektem i zadaniem, bez globów `generated`, komenda `git diff` z łatką. |
 | `sdd task next [<id> \| all]` | Otwarte zadania w kolejności zależności z `ready`, `blockedBy` i flow, które je implementuje. |
 | `sdd task show <id>` | Pola jednego zadania i pełne id `<EPIC>-T<n>`. |
-| `sdd task brief <id> [--worktree]` | Brief, który przekazuje `/sdd:implement`: zadanie, treść AC, podsumowanie i przypadki brzegowe specyfikacji, wskazane sekcje planu, komendy §2, reguły §5, co znaczy „gotowe”; `--worktree` dodaje reguły gałęzi zadania. |
-| `sdd task check` | `tasks.md` względem `spec.md`: AC bez zadania, zadanie bez AC, nieznane AC, brakująca zależność, cykl, nakładające się pliki. |
+| `sdd task brief <id> [--worktree]` | Brief, który przekazuje `/sdd:implement`: zadanie z sygnaturami, których używa i które udostępnia, treść AC, podsumowanie i przypadki brzegowe specyfikacji, wskazane sekcje planu, komendy §2, reguły §5, co znaczy „gotowe”; `--worktree` dodaje reguły gałęzi zadania. |
+| `sdd task check` | `tasks.md` względem `spec.md` i `plan.md`: AC bez zadania, zadanie bez AC, nieznane AC, brakująca zależność, cykl, nakładające się pliki, `uses` bez pasującego `provides`, plik z planu bez zadania, zadania w kilku projektach bez `## Contracts`, nieistniejąca ścieżka bez `(new)`. |
 | `sdd task check-branch <id>` | Gałąź zadania po raporcie: zawiera gałąź SDD, każdy commit ma trailer `Task:`, diff mieści się w plikach zadania. |
 | `sdd task prs [<id>…]` | Stan pull requestów zadań, sprawdzony raz. |
 | `sdd task new-id` / `sdd spec ac-next` | Następne id zadania; następne id AC, nigdy takie, którego specyfikacja już używała. |
@@ -47,6 +47,7 @@ sdd config set review.checks --add agent:qa
 | `sdd task reconcile [--apply]` | Które izolowane zadania zostały scalone, zamknięte albo wciąż czekają; `--apply` ustawia scalonym `review` i usuwa ich worktree i gałąź. |
 | `sdd task land <id>` | `merge: auto`: rebase gałęzi zadania, fast-forward gałęzi SDD, `review`, sprzątanie. |
 | `sdd spec new <typ> <opis>` | `specs/<slug>/spec.md` z szablonu dla bieżącej gałęzi. |
+| `sdd spec size <S\|M\|L>` | `**Size:**` w `spec.md`, ustawiany przez triage `/sdd:clarify`; XL odrzucony (podziel specyfikację). |
 | `sdd spec ac-tick <ids> [--untick <ids>]` | Checkboksy kryteriów akceptacji. |
 | `sdd review accept <n,…> \| --all --reason "<dlaczego>"` | Przenosi akceptowalne blokery do `## Accepted`; gdy nie zostaje żaden → READY. |
 | `sdd constitution add-rule --title --why [--incident]` | Dopisuje wpis `### DO NOT` do §5. |

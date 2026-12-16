@@ -22,6 +22,7 @@ export const command: Command = {
       constitution: ctx.read('specs/constitution.md'),
       template: ctx.exists('specs/template.md'),
       pluginRoot: ctx.pluginRoot,
+      research: (slug) => ctx.list(`specs/${slug}/research`).filter((e) => !e.dir).map((e) => e.name),
     })
     if ('error' in r) return fail(1, r.error)
     const { next, ...rest } = r

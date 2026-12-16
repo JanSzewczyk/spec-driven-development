@@ -11,6 +11,8 @@ import {
   IMPLEMENTATION_DEFAULT,
   ISOLATION_VALUES,
   MERGE_VALUES,
+  PLANNING_DEFAULTS,
+  PLANNING_KEYS,
   PUBLISH_VALUES,
   REVIEW_DEFAULTS,
   SDD_FORMAT,
@@ -27,10 +29,16 @@ const same = (what: string, got: unknown, want: unknown) => {
 }
 const sorted = (xs: string[]) => [...xs].sort()
 
+// `^(?:a|b)$` → ['a', 'b'].
+const enumOf = (re: RegExp) => re.source.replace(/^\^\(\?:|\)\$$/g, '').split('|')
+
 // Every key the reference documents, with its enum values (null: free-form) and default.
 const KEYS: Record<string, { values: string[] | null; default: string | null }> = {
   format: { values: null, default: null },
   projects: { values: null, default: null },
+  'planning.research': { values: enumOf(PLANNING_KEYS.research), default: PLANNING_DEFAULTS.research },
+  'planning.review': { values: enumOf(PLANNING_KEYS.review), default: PLANNING_DEFAULTS.review },
+  'planning.agents': { values: null, default: null },
   'implementation.default': { values: null, default: IMPLEMENTATION_DEFAULT },
   'implementation.projects.<project>': { values: null, default: null },
   'implementation.isolation': { values: ISOLATION_VALUES.map((v) => (v === 'none' ? v : v + ':')), default: 'none' },

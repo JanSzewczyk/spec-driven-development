@@ -24,7 +24,8 @@ From the prompt:
 
 1. **Read** `spec.md` (acceptance criteria AC1…, non-goals), `plan.md` and `tasks.md` if present.
    `sdd task check` lists the tasks.md drift it can prove (unknown AC ids, missing dependencies,
-   cycles, AC with no task, overlapping files): take those as found.
+   cycles, AC with no task, overlapping files, `uses` without a `provides`, planned files with no
+   task): take those as found.
 2. **Read the diff once**: run the `git diff` command the feature diff names; read the untracked
    files whole.
 3. **Per AC:** find the code or tests in the diff that prove it. An AC shaped `input X → output Y`

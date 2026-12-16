@@ -23,8 +23,8 @@ sdd config set review.checks --add agent:qa
 | `sdd feature diff [--by-project \| --by-task]` | The feature diff per repository: merge base with the default branch, changed, uncommitted and untracked files with their project and task, generated globs left out, the `git diff` command for the patch. |
 | `sdd task next [<id> \| all]` | The open tasks in dependency order with `ready`, `blockedBy` and the flow that implements each. |
 | `sdd task show <id>` | One task's fields and its full id `<EPIC>-T<n>`. |
-| `sdd task brief <id> [--worktree]` | The brief `/sdd:implement` hands over: the task, the AC texts, the spec's summary and edge cases, the plan sections it names, the §2 checks, the §5 rules, what done means; `--worktree` adds the task-branch rules. |
-| `sdd task check` | `tasks.md` against `spec.md`: an AC with no task, a task with no AC, an unknown AC, a missing dependency, a cycle, overlapping files. |
+| `sdd task brief <id> [--worktree]` | The brief `/sdd:implement` hands over: the task with the signatures it uses and provides, the AC texts, the spec's summary and edge cases, the plan sections it names, the §2 checks, the §5 rules, what done means; `--worktree` adds the task-branch rules. |
+| `sdd task check` | `tasks.md` against `spec.md` and `plan.md`: an AC with no task, a task with no AC, an unknown AC, a missing dependency, a cycle, overlapping files, a `uses` with no matching `provides`, a planned file in no task, tasks in several projects without `## Contracts`, a path not marked `(new)` that does not exist. |
 | `sdd task check-branch <id>` | A task branch that reported back: it contains the SDD branch, every commit has the `Task:` trailer, the diff stays inside the task's files. |
 | `sdd task prs [<id>…]` | The state of the task pull requests, asked once. |
 | `sdd task new-id` / `sdd spec ac-next` | The next task id; the next AC id, never one the spec used before. |
@@ -47,6 +47,7 @@ sdd config set review.checks --add agent:qa
 | `sdd task reconcile [--apply]` | Which isolated tasks were merged, closed or still wait; `--apply` sets merged ones to `review` and removes their worktree and branch. |
 | `sdd task land <id>` | `merge: auto`: rebase the task branch, fast-forward the SDD branch, set `review`, clean up. |
 | `sdd spec new <type> <description>` | `specs/<slug>/spec.md` from the template for the current branch. |
+| `sdd spec size <S\|M\|L>` | `**Size:**` of `spec.md`, set by the triage of `/sdd:clarify`; XL is refused (split the spec). |
 | `sdd spec ac-tick <ids> [--untick <ids>]` | The acceptance criteria checkboxes. |
 | `sdd review accept <n,…> \| --all --reason "<why>"` | Moves acceptable blockers to `## Accepted`; none left → READY. |
 | `sdd constitution add-rule --title --why [--incident]` | Appends a `### DO NOT` entry to §5. |

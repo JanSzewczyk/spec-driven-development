@@ -9,7 +9,7 @@ import { Steps, Aside, Badge } from '@astrojs/starlight/components';
 
 <Steps>
 
-1. [`codebase-surveyor`](/spec-driven-development/pl/agents/overview/#codebase-surveyor) mapuje dotknięte projekty, aby plan wykorzystał to, co już istnieje.
+1. Czyta notatki researchu zapisane przez `/sdd:clarify` (`specs/<slug>/research/`). Bez nich [`codebase-surveyor`](/spec-driven-development/pl/agents/overview/#agenci-researchu) mapuje każdy dotknięty projekt, a `docs-researcher` czyta źródła referencyjne linkowane w specu.
 2. Prawdziwe rozwidlenia trafiają do Ciebie jako pytania, każde z rekomendacją.
 3. Claude przygotowuje plan w pliku planu sesji i wywołuje ExitPlanMode.
 4. **Zatwierdzenie tego dialogu jest Twoim review.** Dopiero wtedy plan jest zapisywany do `specs/<slug>/plan.md`.
@@ -24,9 +24,9 @@ Bez Plan Mode plan jest zapisywany od razu, a komenda zatrzymuje się, abyś go 
 
 - podejście wysokopoziomowe: kluczowe decyzje, powody, odrzucone alternatywy
 - kontrakty współdzielone między projektami lub warstwami (jeśli są)
-- lista zmian plik po pliku per projekt, jedna linia na plik, z kodem, który jest wykorzystywany ponownie
+- lista zmian plik po pliku per projekt, jedna linia na plik, z kodem, który jest wykorzystywany ponownie; `(new)` oznacza plik tworzony przez zmianę
 - ryzyka, mitygacje i otwarte pytania
-- tylko gdy pomaga: model danych, diagram komponentów, powierzchnia API, źródła referencyjne
+- tylko gdy pomaga: model danych, diagram komponentów, powierzchnia API, testy
 
 <Aside type="caution" title="Review człowieka jest obowiązkowe">
 Przeczytaj `plan.md` przed `/sdd:tasks`. Claude potrafi zahalucynować architekturę na nietypowych stackach, a to najtańszy moment na korektę kursu.
