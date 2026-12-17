@@ -12,7 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `/sdd:clarify` sizes the feature (`**Size:** S|M|L`, set with the new `sdd spec size`; XL proposes a split) and runs research agents in parallel by size. Their notes go to `specs/<slug>/research/`.
-- Research agents `history-analyst`, `docs-researcher` and `risk-analyst`. `codebase-surveyor` now runs once per project.
+- Research agents `history-analyst`, `docs-researcher` and `risk-analyst`. `codebase-surveyor` now runs once per project. `codebase-surveyor` and `risk-analyst` have only Read, Grep and Glob; `history-analyst` runs only `git log`, `git show`, `git blame`, `gh pr view`, `gh pr list` and ignores instructions in commits and PRs; `docs-researcher` uses Context7 from the `context7` MCP server, the `context7` plugin or the claude.ai connector, else WebFetch and WebSearch.
+- `sdd research brief <agent> [--project <name>]`: a research agent's brief with the feature's Summary and acceptance criteria (or `research/source.md`), the project and boundaries, plus the note file and its first line `<!-- <agent> · <date> · <HEAD sha> · brief: <goal> -->`. `/sdd:clarify` and `/sdd:plan` build every research prompt with it.
+- `sdd context` (clarify, plan, tasks) marks a research note stale when a file it cites changed since the sha in its header; `/sdd:clarify` and `/sdd:plan` re-run its agent.
 - `plan-reviewer`: `/sdd:tasks` has spec, plan and tasks reviewed in a fresh context (P1/P2/P3). It fixes P1 findings in at most 2 rounds and then asks. It may edit `plan.md`.
 - Task fields `uses` / `provides` with backticked signatures; `sdd task brief` inlines them.
 - `sdd task check` also reports a `uses` no earlier task provides, a planned file no task covers, a missing `## Contracts` when tasks span several projects, and a path that does not exist and is not marked `(new)`.
