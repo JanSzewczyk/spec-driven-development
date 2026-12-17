@@ -556,6 +556,7 @@ Diagnostic — run anytime to find where spec ↔ plan ↔ tasks ↔ code disagr
 |---|---|
 | Entry point | `context <skill>` |
 | Feature | `feature diff` (per repository, by project or task) |
+| Research | `research brief <agent>` (a research agent's brief, note file and header) |
 | Tasks | `task next`, `show`, `brief` (the hand-over brief), `status` (`--reopen`), `check`, `check-branch`, `graph` (Flow and Order), `new-id`, `prs`, `reconcile` (`--apply`), `land` (`merge: auto`) |
 | Documents | `doc status`, `spec new`, `spec ac-next`, `spec ac-tick`, `review show`, `review accept`, `constitution show`, `constitution add-rule`, `epic suggest` |
 | Git | `git trailer`, `git commit-docs`, `repo prepare` (sibling repositories) |
@@ -611,9 +612,9 @@ Pipeline:
 
 **Purpose:** Read-only facts before the questions and the plan. `codebase-surveyor` (Haiku, once per project): where the code lives, conventions, code to reuse. `history-analyst` (Haiku): similar past changes and why, from git and PRs. `docs-researcher` (Sonnet): library docs for the installed versions and the sources the spec links. `risk-analyst` (Sonnet): tests, contracts, migrations, config, permissions, security.
 
-**Called by:** `/sdd:clarify`, in parallel, as many as the spec's size calls for (S: surveyor; M: + history, + docs when a library is involved; L: all four; XL: split the spec). `/sdd:plan` runs the surveyor and docs-researcher only when the notes are missing. Each gets a four-part brief (goal, output, tools and sources, boundaries) from `references/research-brief.md`.
+**Called by:** `/sdd:clarify`, in parallel, as many as the spec's size calls for (S: surveyor; M: + history, + docs when a library is involved; L: all four; XL: split the spec). `/sdd:plan` runs the surveyor and docs-researcher only when the notes are missing. Each gets a four-part brief (goal, output, tools and sources, boundaries) from `sdd research brief <agent>` (`references/research-brief.md`).
 
-**Output:** at most 40 lines of Markdown — Facts, Files, Patterns to follow, Risks, Open questions — every claim with a path, commit or source; written verbatim to `specs/<slug>/research/<agent>.md`.
+**Output:** at most 40 lines of Markdown — Facts, Files, Patterns to follow, Risks, Open questions — every claim with a path, commit or source; written verbatim to `specs/<slug>/research/<agent>.md` under `<!-- <agent> · <date> · <HEAD sha> · brief: <goal> -->`. `sdd context` marks a note stale when a file it cites changed since that sha; clarify and plan re-run its agent.
 
 ### 🧪 `plan-reviewer`
 

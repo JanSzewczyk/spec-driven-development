@@ -29,7 +29,7 @@ Spec bez rozmiaru liczy się jako `M`. Ustawiony rozmiar zostaje przy ponownym u
 
 ## Research
 
-[Agenci researchu](/spec-driven-development/pl/agents/overview/#agenci-researchu) dla danego rozmiaru startują w jednej wiadomości i działają równolegle. Każdy działa tylko do odczytu i dostaje brief z czterech części: cel, format wyniku, narzędzia i źródła, granice. Każdy zwraca najwyżej 40 linii (**Facts**, **Files**, **Patterns to follow**, **Risks**, **Open questions**), każdy fakt ze ścieżką, commitem lub źródłem. Skill zapisuje każdą notatkę dosłownie w `research/`:
+[Agenci researchu](/spec-driven-development/pl/agents/overview/#agenci-researchu) dla danego rozmiaru startują w jednej wiadomości i działają równolegle. Każdy działa tylko do odczytu i dostaje brief z czterech części: cel, format wyniku, narzędzia i źródła, granice. `sdd research brief <agent>` wypisuje go z wszystkim poza celem i granicami wypełnionym z danych funkcji. Każdy zwraca najwyżej 40 linii (**Facts**, **Files**, **Patterns to follow**, **Risks**, **Open questions**), każdy fakt ze ścieżką, commitem lub źródłem. Skill zapisuje każdą notatkę dosłownie w `research/`:
 
 <FileTree>
 - specs/user-can-reset-password-via-email/
@@ -45,7 +45,7 @@ Spec bez rozmiaru liczy się jako `M`. Ustawiony rozmiar zostaje przy ponownym u
     - risks.md
 </FileTree>
 
-Jeden plik na agenta: ponowne uruchomienie agenta nadpisuje tylko jego notatkę. Istniejące notatki zostają, chyba że poprosisz albo zmienił się zakres. Notatki są wejściem: spec i plan trzymają wnioski, nie ustalenia.
+Jeden plik na agenta: ponowne uruchomienie agenta nadpisuje tylko jego notatkę. Każda notatka zaczyna się od `<!-- <agent> · <data> · <sha HEAD> · brief: <cel> -->`. Istniejące notatki zostają, chyba że poprosisz albo notatka jest nieaktualna: plik, który cytuje, zmienił się od tego sha. `sdd context` oznacza taką notatkę w linii **Research:**, a clarify i plan uruchamiają ponownie jej agenta. Notatki są wejściem: spec i plan trzymają wnioski, nie ustalenia.
 
 ## Spec: Decisions, weryfikacja, akceptacja
 

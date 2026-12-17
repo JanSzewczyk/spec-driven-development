@@ -24,7 +24,7 @@ with a `**STOP:**` line.
 
 | Command | Writes | What it does |
 |---|:-:|---|
-| `context <skill> [<arg>]` | | Everything a skill reads first: feature, statuses, AC, configuration it uses, §2 commands, the references to read now, what to run first, or why it stops |
+| `context <skill> [<arg>]` | | Everything a skill reads first: feature, statuses, AC, research notes (stale ones marked), configuration it uses, §2 commands, the references to read now, what to run first, or why it stops |
 | `feature diff [--by-project \| --by-task]` | | Changed, uncommitted and untracked files per repository since the merge base, generated globs left out, project and task per file, the `git diff` command |
 | `task next [<id> \| all]` | | Open tasks in dependency order with ready / blocked by / flow, isolation |
 | `task show <id>` | | One task's fields and full id |
@@ -34,6 +34,7 @@ with a `**STOP:**` line.
 | `task prs [<id>…]` | | State of the task PRs, asked once |
 | `task new-id` | | The next unused task id |
 | `spec ac-next` | | The next AC id, never one the spec used before |
+| `research brief <agent> [--project <name>]` | | A research agent's four-part brief (feature Summary and AC or `source.md`, project, sources, boundaries), the note file and its first line with the HEAD sha |
 | `review show` | | Verdict, tests, violated rules, failed audits, numbered blockers, accepted; READY adds the publish plan |
 | `constitution show [--section 2\|5\|6]` | | §2 commands, §5 rules, §6 testing and coverage targets |
 | `epic suggest [<slug>]` | | The Epic id from the slug, unique across specs |

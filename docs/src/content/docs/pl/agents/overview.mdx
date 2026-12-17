@@ -60,6 +60,8 @@ Tylko do odczytu. [`/sdd:clarify`](/spec-driven-development/pl/commands/clarify/
 
 Każdy dostaje brief z czterech części (cel, format wyniku, narzędzia i źródła, granice), zaczyna szeroko i zawęża, kończy po około 25 wywołaniach narzędzi i zwraca najwyżej 40 linii w jednym kształcie: **Facts**, **Files**, **Patterns to follow**, **Risks**, **Open questions**. Każde twierdzenie wskazuje ścieżkę, commit albo źródło; zamiast zgadywać, piszą „none found”. `docs-researcher` zastępuje też surowe źródła referencyjne linkowane w specu: `research/docs.md` jest ich cache.
 
+Narzędzia: `codebase-surveyor`, `risk-analyst` i `plan-reviewer` mają tylko Read, Grep i Glob. `history-analyst` ma też Bash i uruchamia tylko `git log`, `git show`, `git blame`, `gh pr view` i `gh pr list`. `docs-researcher` nie ma narzędzi zapisu ani Bash, więc dziedziczy narzędzia MCP sesji; używa tylko Context7, pod dowolną nazwą, pod jaką jest podłączony (każde narzędzie kończące się na `resolve-library-id` / `query-docs`), a bez niego WebFetch i WebSearch.
+
 | Agent | Notatka |
 |---|---|
 | `codebase-surveyor` | `codebase-<project>.md` |

@@ -19,7 +19,7 @@ sdd config set review.checks --add agent:qa
 
 | Komenda | Co robi |
 |---|---|
-| `sdd context <skill> [<arg>]` | Funkcja bieżącej gałęzi (albo wskazana), jej statusy, kryteria akceptacji i zadania, konfiguracja i komendy §2 używane przez skill, co uruchomić najpierw i pliki do przeczytania. Skill, który musi się zatrzymać, dostaje linię `**STOP:**`. |
+| `sdd context <skill> [<arg>]` | Funkcja bieżącej gałęzi (albo wskazana), jej statusy, kryteria akceptacji i zadania, jej notatki researchu (dla clarify, plan i tasks notatka jest oznaczona jako nieaktualna, gdy plik, który cytuje, zmienił się od sha w jej nagłówku), konfiguracja i komendy §2 używane przez skill, co uruchomić najpierw i pliki do przeczytania. Skill, który musi się zatrzymać, dostaje linię `**STOP:**`. |
 | `sdd feature diff [--by-project \| --by-task]` | Diff funkcji per repozytorium: baza scalenia z gałęzią domyślną, zmienione, niezacommitowane i nieśledzone pliki z projektem i zadaniem, bez globów `generated`, komenda `git diff` z łatką. |
 | `sdd task next [<id> \| all]` | Otwarte zadania w kolejności zależności z `ready`, `blockedBy` i flow, które je implementuje. |
 | `sdd task show <id>` | Pola jednego zadania i pełne id `<EPIC>-T<n>`. |
@@ -27,6 +27,7 @@ sdd config set review.checks --add agent:qa
 | `sdd task check` | `tasks.md` względem `spec.md` i `plan.md`: AC bez zadania, zadanie bez AC, nieznane AC, brakująca zależność, cykl, nakładające się pliki, `uses` bez pasującego `provides`, plik z planu bez zadania, zadania w kilku projektach bez `## Contracts`, nieistniejąca ścieżka bez `(new)`. |
 | `sdd task check-branch <id>` | Gałąź zadania po raporcie: zawiera gałąź SDD, każdy commit ma trailer `Task:`, diff mieści się w plikach zadania. |
 | `sdd task prs [<id>…]` | Stan pull requestów zadań, sprawdzony raz. |
+| `sdd research brief <agent> [--project <nazwa>]` | Czteroczęściowy brief agenta researchu (`codebase-surveyor`, `history-analyst`, `docs-researcher`, `risk-analyst` albo wpis z `planning.agents`): Summary i kryteria akceptacji funkcji albo `research/source.md`, projekt, punkt startu, granice; cel zostaje do wypełnienia. Do tego plik notatki i jej pierwsza linia z sha HEAD. `codebase-surveyor` wymaga `--project`, gdy projektów jest kilka. |
 | `sdd task new-id` / `sdd spec ac-next` | Następne id zadania; następne id AC, nigdy takie, którego specyfikacja już używała. |
 | `sdd review show` | `review.md`: werdykt, testy, złamane reguły, nieudane audyty, ponumerowane blokery, zaakceptowane pozycje; przy READY pliki do commita oraz tekst commita i PR. |
 | `sdd constitution show [--section 2\|5\|6]` | Komendy §2, reguły WHAT NOT TO DO z §5, testy i progi pokrycia z §6. |

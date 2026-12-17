@@ -30,16 +30,19 @@ Plan Mode the command writes `plan.md` directly and stops for you to read and ed
 ### 2. Research
 
 Read the notes **Research** lists (`specs/<slug>/research/*.md`, written by `/sdd:clarify`): the
-code to reuse, the patterns, the history, the risks, the library and reference facts.
+code to reuse, the patterns, the history, the risks, the library and reference facts. A note marked
+stale → re-run its agent as below before relying on it.
 
 No `codebase-*.md` (clarify was skipped) → spawn `sdd:codebase-surveyor` (Agent tool) once per
-affected project, in one message, with the brief from
-[research-brief.md](${CLAUDE_PLUGIN_ROOT}/references/research-brief.md), and write each note to
-`research/` as it says.
+affected project, in one message, each with the prompt `sdd research brief codebase-surveyor
+--project <name>` prints (goal and boundaries filled in), and write each note verbatim to the file
+it names, under the first line it prints
+([research-brief.md](${CLAUDE_PLUGIN_ROOT}/references/research-brief.md)).
 
 `spec.md` links reference sources (mockups, an OpenAPI/protocol spec, ADRs, schemas) and there is
-no `research/docs.md` → spawn `sdd:docs-researcher` once with them and write its note to
-`research/docs.md`; later phases read that file instead of the raw sources. In Plan Mode no file
+no `research/docs.md` → spawn `sdd:docs-researcher` once with `sdd research brief docs-researcher`
+(it lists the links) and write its note to `research/docs.md`; later phases read that file instead
+of the raw sources. In Plan Mode no file
 but the plan file may be written yet: keep these notes and write them to `research/` together with
 `plan.md` once the plan is approved.
 
