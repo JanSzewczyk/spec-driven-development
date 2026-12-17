@@ -6,7 +6,11 @@ description: Dlaczego framework wygląda tak, jak wygląda.
 | Decyzja | Uzasadnienie |
 |---|---|
 | **Per projekt, nie globalnie** | Projekty różnią się stackiem, komendami i flow implementacji. Globalny framework wymuszałby jednolitość. |
-| **Tylko 3 agenci** | Implementacja jest Twoja; framework weryfikuje i bada kod. Duplikowanie implementatorów byłoby zmarnowanym wysiłkiem i rozjazdem wersji. |
+| **Agenci badają, recenzują i weryfikują; żaden nie implementuje** | Implementacja jest Twoja. Siedmiu agentów zbiera fakty przed akceptacją specu, recenzuje plan i sprawdza wynik. Duplikowanie implementatorów byłoby zmarnowanym wysiłkiem i rozjazdem wersji. |
+| **Research na miarę zmiany** | `/sdd:clarify` ustala `S`, `M` lub `L` i uruchamia równolegle tylko agentów potrzebnych dla tego rozmiaru. Poprawka jednego pliku nie płaci za cztery przeglądy; `XL` jest dzielony zamiast planowany. |
+| **Notatki researchu w `research/`, nie w planie** | Jeden plik na agenta: ponowne uruchomienie agenta nadpisuje tylko jego notatkę. Spec i plan trzymają wnioski (Decisions, linie reuse), nie surowe ustalenia. |
+| **Recenzja planu w świeżym kontekście** | `plan-reviewer` nie pisał planu i nie widział rozmowy, więc wyłapuje to, co autor uznaje za oczywiste. Uwagi P1 są poprawiane przed jakimkolwiek kodem. |
+| **Interfejsy między zadaniami** | `uses` / `provides` nazywają sygnatury, które jedno zadanie przekazuje drugiemu, więc zadania w osobnych worktree uzgadniają je bez czytania swojego kodu. |
 | **Samodzielne zadania** | Zadanie niesie zakres, kryteria akceptacji i zależności, więc każdy implementator lub osoba może je podjąć jak ticket. |
 | **Conventional Commits w `/sdd:spec`** | Nazwy gałęzi i commity zgodne ze standardem branżowym; kompatybilne z semantic-release i changesets. |
 | **Plan = decyzje, zadania = tickety** | Plan zawiera decyzje i zakres; zadania się do niego odwołują zamiast go kopiować. |

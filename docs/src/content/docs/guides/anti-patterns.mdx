@@ -8,6 +8,8 @@ import { Aside } from '@astrojs/starlight/components';
 | ❌ Don't | Why | Instead |
 |---|---|---|
 | Skip `/sdd:clarify` "because I know what I want" | Open questions almost always surface real gaps | Run it; accept the proposed answers you agree with |
+| Approve the spec without reading the research notes | The notes in `research/` show what the code already does and what it risks | Skim them before you answer the approval question |
+| Plan an `XL` feature in one spec | Too many files for one plan and one review; tasks drift | Split it into specs that ship on their own |
 | Skip review of `plan.md` | Claude can hallucinate architecture on unusual stacks | Read it before `/sdd:tasks` |
 | Run unrelated tasks in one chat | Context bloats, hallucinations rise | One task per session |
 | `git commit` by hand instead of `/sdd:review` | Bypasses `spec-verifier`, `reviewer` and AC ticking | Let review commit |

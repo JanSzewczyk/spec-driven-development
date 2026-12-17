@@ -31,7 +31,9 @@ Feature: **"User can reset password via email"**, across an API, a web app and a
    /sdd:clarify
    ```
 
-   Claude asks: should expired tokens return 410 or 401? Is the rate limit per IP, per email, or both? What if SMTP delivery fails, retry or fail loud? You answer; the spec is updated.
+   Three projects make it `**Size:** L`, so all four research agents run in parallel and write `research/codebase-api.md`, `codebase-web.md`, `codebase-mobile.md`, `history.md`, `docs.md` and `risks.md`. What the code answers becomes a Decision (`D1: tokens hashed with the existing argon2 helper (apps/api/app/auth/hash.py:12)`).
+
+   Claude asks only what the code cannot answer: should expired tokens return 410 or 401? Is the rate limit per IP, per email, or both? What if SMTP delivery fails, retry or fail loud? You answer, every AC gets a "verified by", and you approve the spec: status `clarified`.
 
 4. **Plan** (Shift+Tab for Plan Mode)
 
@@ -39,7 +41,7 @@ Feature: **"User can reset password via email"**, across an API, a web app and a
    /sdd:plan
    ```
 
-   `plan.md` gets a data model (`User`, `PasswordResetToken`), a component diagram, the API surface (`POST /actions/resetPassword`), an 8-file change list and the code to reuse. **Read it and correct anything wrong.**
+   Reads the research notes instead of surveying again. `plan.md` gets a data model (`User`, `PasswordResetToken`), a component diagram, the API surface (`POST /auth/reset`, `POST /auth/reset/confirm`), an 8-file change list and the code to reuse. **Read it and correct anything wrong.**
 
 5. **Tasks**
 
@@ -47,7 +49,7 @@ Feature: **"User can reset password via email"**, across an API, a web app and a
    /sdd:tasks
    ```
 
-   One Epic: the shared contract first, then API, web and mobile.
+   One Epic: the shared contract first, then API, web and mobile. `sdd task check` passes; `plan-reviewer` finds one P1 (no task covers the token-cleanup migration), it is fixed in `T1`, and the second review returns **PASS**.
 
    <Tabs>
      <TabItem label="T1 · api">
@@ -62,6 +64,9 @@ Feature: **"User can reset password via email"**, across an API, a web app and a
        - request/confirm schemas exposed in OpenAPI
        - endpoints, token storage, expiry (30 min), same response for unknown e-mails
        files: apps/api/app/auth/*
+       provides:
+       - `POST /auth/reset {email} → 202 | 429`
+       - `POST /auth/reset/confirm {token, password} → 204 | 410`
        ```
      </TabItem>
      <TabItem label="T2 · web">
@@ -71,6 +76,8 @@ Feature: **"User can reset password via email"**, across an API, a web app and a
        status: draft
        depends_on: [T1]
        acceptance: AC1, AC4
+       uses:
+       - `POST /auth/reset {email} → 202 | 429` — from T1
        …
        ```
      </TabItem>
@@ -113,10 +120,10 @@ Feature: **"User can reset password via email"**, across an API, a web app and a
 |---|---|
 | `/sdd:doctor init` | 30 s |
 | `/sdd:spec` | 1 min plus your edits |
-| `/sdd:clarify` | 5 min |
+| `/sdd:clarify` | 5–10 min (research runs in parallel) |
 | `/sdd:plan` | 3 min |
 | Human review of `plan.md` | 5–10 min |
-| `/sdd:tasks` | 1 min |
+| `/sdd:tasks` | 2–3 min (with the plan review) |
 | `/sdd:implement` | depends on your flow |
 | `/sdd:review` | 5 min |
 | **Total** | **~2–4 h** for a medium feature |

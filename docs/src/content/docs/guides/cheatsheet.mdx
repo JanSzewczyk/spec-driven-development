@@ -17,7 +17,7 @@ import Pipeline from '../../../components/Pipeline.astro';
 /sdd:capabilities           # pick implementer, actions, checks
 
 /sdd:spec feat <what>       # branch + spec.md
-/sdd:clarify                # up to 5 questions
+/sdd:clarify                # size, research, questions, approval
 /sdd:plan                   # in Plan Mode → plan.md
 /sdd:tasks                  # tasks.md + commit
 /sdd:implement T2 | all     # hand off to your flow
@@ -32,7 +32,8 @@ import Pipeline from '../../../components/Pipeline.astro';
 |---|---|---|
 | `specs/constitution.md` | `init`, `/sdd:constitution`, `/sdd:retro` | Stack, commands, rules |
 | `specs/capabilities.yml` | `init` (projects), `/sdd:capabilities` | Flows, actions, review |
-| `specs/<slug>/spec.md` | `/sdd:spec`, `/sdd:clarify`, `/sdd:review` | What and why, AC |
+| `specs/<slug>/spec.md` | `/sdd:spec`, `/sdd:clarify`, `/sdd:review` | What and why, Size, Decisions, AC |
+| `specs/<slug>/research/` | `/sdd:spec` (`source.md`), `/sdd:clarify` (agents' notes) | Pasted description, research notes |
 | `specs/<slug>/plan.md` | `/sdd:plan` | Decisions, scope |
 | `specs/<slug>/tasks.md` | `/sdd:tasks`, `/sdd:implement` | Epic and tasks |
 | `specs/<slug>/review.md` | `/sdd:review` | Verdict, blockers |

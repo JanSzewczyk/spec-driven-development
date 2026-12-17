@@ -3,19 +3,12 @@ title: Agenci
 description: "Siedmiu sub-agentów: czterech zbiera research, jeden recenzuje plan, dwóch weryfikuje kod."
 ---
 
-import { Badge, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
+import AgentRoster from '../../../../components/AgentRoster.astro';
 
 Komendy wywołują agentów przez narzędzie Agent; nigdy nie wywołujesz ich bezpośrednio. Implementacja to dowolny skonfigurowany przez Ciebie flow.
 
-| Agent | Model | Rola |
-|---|---|---|
-| [`spec-verifier`](#spec-verifier) | <Badge text="Sonnet" variant="note" /> | Czyta diff względem dokumentacji. Nigdy nie pisze kodu ani nie ocenia jakości. |
-| [`reviewer`](#reviewer) | <Badge text="Opus" variant="danger" /> | Końcowy audyt. Decyduje o READY lub NOT READY. |
-| [`codebase-surveyor`](#agenci-researchu) | <Badge text="Haiku" variant="success" /> | Mapuje kod jednego projektu: gdzie leży, konwencje, co wykorzystać ponownie. |
-| [`history-analyst`](#agenci-researchu) | <Badge text="Haiku" variant="success" /> | Podobne wcześniejsze zmiany i powody, dla których kod wygląda tak, a nie inaczej (git, PR-y). |
-| [`docs-researcher`](#agenci-researchu) | <Badge text="Sonnet" variant="note" /> | Dokumentacja bibliotek w zainstalowanych wersjach i źródła linkowane w specu. |
-| [`risk-analyst`](#agenci-researchu) | <Badge text="Sonnet" variant="note" /> | Testy, kontrakty, migracje, konfiguracja, uprawnienia, bezpieczeństwo. |
-| [`plan-reviewer`](#plan-reviewer) | <Badge text="Opus" variant="danger" /> | Recenzuje spec, plan i zadania w świeżym kontekście, przed kodem. P1/P2/P3. |
+<AgentRoster />
 
 ## spec-verifier
 

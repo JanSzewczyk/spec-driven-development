@@ -30,6 +30,24 @@ The acceptance criteria are too vague. Rewrite them to be measurable (`input X â
 </details>
 
 <details>
+<summary><strong>/sdd:clarify stops with "XL: split the spec"</strong></summary>
+
+The quick look found a change too large for one plan. Split the feature into specs that ship on their own (`/sdd:spec` for each), or narrow the scope and set `**Size:** L` in `spec.md` yourself: `/sdd:clarify` keeps a size that is already set.
+</details>
+
+<details>
+<summary><strong>/sdd:tasks asks whether to commit with a P1 open</strong></summary>
+
+`plan-reviewer` still reports a blocking finding after two fix rounds. Read it: fix `plan.md` or `tasks.md` by hand and re-run `/sdd:tasks`, or commit anyway if the finding is wrong. Set `planning.review: off` to skip the review.
+</details>
+
+<details>
+<summary><strong>sdd task check: "is in the plan's change list but in no task's files"</strong></summary>
+
+A file the plan changes is in no task's `files`. Add it to the task that changes it, or remove it from the plan. A path that does not exist yet needs `(new)` in the plan, or the check reports `missing-path`.
+</details>
+
+<details>
 <summary><strong>/sdd:plan works without Plan Mode</strong></summary>
 
 Plan Mode is recommended, not required. The plan is written directly and the command stops for you to read it. Enable Plan Mode (Shift+Tab) for safety.

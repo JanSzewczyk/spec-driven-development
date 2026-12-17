@@ -1,0 +1,79 @@
+---
+import Diagram from "./Diagram.astro";
+const pl = Astro.currentLocale === "pl";
+const t = pl
+  ? {
+      triage: "triage",
+      size: "Size S · M · L",
+      split: "Podziel",
+      par: "równolegle → research/",
+      gaps: "luki",
+      q: "Pytania · Decisions · verified by",
+      you: "Ty",
+      approve: "Akceptujesz spec → clarified",
+      reads: "czyta research/",
+      fresh: "świeży kontekst",
+      fix: "Popraw",
+      rounds: "P1 · ≤ 2 rundy",
+      commit: "commit specs/<slug>/",
+      alt: "Planowanie: /sdd:spec zapisuje opis, /sdd:clarify ustala rozmiar, uruchamia równolegle agentów researchu, zadaje pytania i prosi o akceptację specu; /sdd:plan czyta notatki; /sdd:tasks sprawdza zadania, plan-reviewer recenzuje, P1 wraca do poprawki, PASS kończy się commitem",
+    }
+  : {
+      triage: "triage",
+      size: "Size S · M · L",
+      split: "Split it",
+      par: "in parallel → research/",
+      gaps: "gaps",
+      q: "Questions · Decisions · verified by",
+      you: "you",
+      approve: "Approve the spec → clarified",
+      reads: "reads research/",
+      fresh: "fresh context",
+      fix: "Fix",
+      rounds: "P1 · ≤ 2 rounds",
+      commit: "commit specs/<slug>/",
+      alt: "Planning: /sdd:spec saves the description, /sdd:clarify sizes the feature, runs research agents in parallel, asks questions and asks for spec approval; /sdd:plan reads the notes; /sdd:tasks checks the tasks, plan-reviewer reviews them, a P1 goes back to be fixed, PASS ends in a commit",
+    };
+
+const agents = [
+  { name: "codebase-surveyor", sizes: "S · M · L" },
+  { name: "history-analyst", sizes: "M · L" },
+  { name: "docs-researcher", sizes: "M · L" },
+  { name: "risk-analyst", sizes: "L" },
+];
+const cell = (i: number) => ({ x: i % 2 ? 236 : 24, y: i < 2 ? 286 : 344 });
+
+const nodes = [
+  { x: 130, y: 10, w: 200, h: 58, kind: "cmd", align: "middle", lines: [{ t: "/sdd:spec", s: "cmd" }, { t: "spec.md · research/source.md", s: "sub" }] },
+  { x: 130, y: 98, w: 200, h: 40, kind: "cmd", align: "middle", lines: [{ t: "/sdd:clarify", s: "cmd" }] },
+  { x: 140, y: 168, w: 180, h: 56, align: "middle", lines: [{ t: t.triage, s: "tag" }, { t: t.size, s: "title" }] },
+  { x: 340, y: 168, w: 112, h: 56, kind: "bad", align: "middle", lines: [{ t: "XL", s: "tag" }, { t: t.split, s: "title" }] },
+  ...agents.map((a, i) => ({ ...cell(i), w: 200, h: 50, align: "middle", lines: [{ t: a.name, s: "mono" }, { t: a.sizes, s: "sub" }] })),
+  { x: 70, y: 434, w: 320, h: 56, align: "middle", lines: [{ t: t.gaps, s: "tag" }, { t: t.q, s: "title" }] },
+  { x: 70, y: 520, w: 320, h: 56, kind: "human", align: "middle", lines: [{ t: t.you, s: "tag" }, { t: t.approve, s: "title" }] },
+  { x: 130, y: 606, w: 200, h: 58, kind: "cmd", align: "middle", lines: [{ t: "/sdd:plan", s: "cmd" }, { t: t.reads, s: "sub" }] },
+  { x: 130, y: 694, w: 200, h: 40, kind: "cmd", align: "middle", lines: [{ t: "/sdd:tasks", s: "cmd" }] },
+  { x: 130, y: 764, w: 200, h: 56, align: "middle", lines: [{ t: "check", s: "tag" }, { t: "sdd task check", s: "mono" }] },
+  { x: 130, y: 850, w: 200, h: 56, align: "middle", lines: [{ t: t.fresh, s: "tag" }, { t: "plan-reviewer", s: "mono" }] },
+  { x: 345, y: 850, w: 107, h: 56, kind: "bad", align: "middle", lines: [{ t: t.rounds, s: "tag" }, { t: t.fix, s: "title" }] },
+  { x: 130, y: 936, w: 200, h: 56, kind: "ok", align: "middle", lines: [{ t: "PASS", s: "tag" }, { t: t.commit, s: "mono" }] },
+];
+
+const edges = [
+  { pts: [[230, 68], [230, 98]] },
+  { pts: [[230, 138], [230, 168]] },
+  { pts: [[320, 196], [340, 196]] },
+  { pts: [[230, 224], [230, 254]] },
+  { pts: [[230, 404], [230, 434]] },
+  { pts: [[230, 490], [230, 520]] },
+  { pts: [[230, 576], [230, 606]] },
+  { pts: [[230, 664], [230, 694]] },
+  { pts: [[230, 734], [230, 764]] },
+  { pts: [[230, 820], [230, 850]] },
+  { pts: [[330, 878], [345, 878]] },
+  { pts: [[398, 850], [398, 792], [330, 792]], dashed: true },
+  { pts: [[230, 906], [230, 936]] },
+];
+---
+
+<Diagram width={460} height={1002} nodes={nodes} edges={edges} frames={[{ x: 10, y: 254, w: 440, h: 150, title: t.par }]} alt={t.alt} maxWidth={500} />

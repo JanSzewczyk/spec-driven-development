@@ -30,6 +30,24 @@ Kryteria akceptacji są zbyt mgliste. Przepisz je tak, by były mierzalne (`inpu
 </details>
 
 <details>
+<summary><strong>/sdd:clarify zatrzymuje się z „XL: podziel spec”</strong></summary>
+
+Szybki przegląd znalazł zmianę za dużą na jeden plan. Podziel funkcję na specy, które da się wydać osobno (`/sdd:spec` dla każdego), albo zawęź zakres i sam wpisz `**Size:** L` w `spec.md`: `/sdd:clarify` zachowuje ustawiony rozmiar.
+</details>
+
+<details>
+<summary><strong>/sdd:tasks pyta, czy commitować z otwartym P1</strong></summary>
+
+`plan-reviewer` po dwóch rundach poprawek nadal zgłasza blokującą uwagę. Przeczytaj ją: popraw `plan.md` lub `tasks.md` ręcznie i uruchom `/sdd:tasks` ponownie albo commituj, jeśli uwaga jest błędna. `planning.review: off` wyłącza recenzję.
+</details>
+
+<details>
+<summary><strong>sdd task check: „is in the plan's change list but in no task's files”</strong></summary>
+
+Plik, który zmienia plan, nie jest w `files` żadnego zadania. Dodaj go do zadania, które go zmienia, albo usuń z planu. Ścieżka, która jeszcze nie istnieje, wymaga `(new)` w planie, inaczej check zgłasza `missing-path`.
+</details>
+
+<details>
 <summary><strong>/sdd:plan działa bez Plan Mode</strong></summary>
 
 Plan Mode jest zalecany, nie wymagany. Plan jest zapisywany od razu, a komenda zatrzymuje się, abyś go przeczytał. Włącz Plan Mode (Shift+Tab) dla bezpieczeństwa.

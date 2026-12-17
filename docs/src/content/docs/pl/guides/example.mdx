@@ -31,7 +31,9 @@ Funkcja: **„Użytkownik może zresetować hasło przez e-mail"**, w API, aplik
    /sdd:clarify
    ```
 
-   Claude pyta: czy wygasłe tokeny mają zwracać 410 czy 401? Czy limit jest per IP, per e-mail, czy oba? Co gdy wysyłka SMTP się nie powiedzie, ponowić czy zgłosić błąd? Odpowiadasz; spec zostaje zaktualizowany.
+   Trzy projekty dają `**Size:** L`, więc wszyscy czterej agenci researchu działają równolegle i zapisują `research/codebase-api.md`, `codebase-web.md`, `codebase-mobile.md`, `history.md`, `docs.md` i `risks.md`. To, na co odpowiada kod, staje się decyzją (`D1: tokeny haszowane istniejącym helperem argon2 (apps/api/app/auth/hash.py:12)`).
+
+   Claude pyta tylko o to, czego kod nie rozstrzyga: czy wygasłe tokeny mają zwracać 410 czy 401? Czy limit jest per IP, per e-mail, czy oba? Co gdy wysyłka SMTP się nie powiedzie, ponowić czy zgłosić błąd? Odpowiadasz, każde AC dostaje „verified by”, a Ty akceptujesz spec: status `clarified`.
 
 4. **Plan** (Shift+Tab dla Plan Mode)
 
@@ -39,7 +41,7 @@ Funkcja: **„Użytkownik może zresetować hasło przez e-mail"**, w API, aplik
    /sdd:plan
    ```
 
-   `plan.md` dostaje model danych (`User`, `PasswordResetToken`), diagram komponentów, powierzchnię API (`POST /actions/resetPassword`), listę zmian w 8 plikach i kod do ponownego użycia. **Przeczytaj go i popraw wszystko, co jest błędne.**
+   Czyta notatki researchu zamiast ponownie przeglądać kod. `plan.md` dostaje model danych (`User`, `PasswordResetToken`), diagram komponentów, powierzchnię API (`POST /auth/reset`, `POST /auth/reset/confirm`), listę zmian w 8 plikach i kod do ponownego użycia. **Przeczytaj go i popraw wszystko, co jest błędne.**
 
 5. **Tasks**
 
@@ -47,7 +49,7 @@ Funkcja: **„Użytkownik może zresetować hasło przez e-mail"**, w API, aplik
    /sdd:tasks
    ```
 
-   Jeden Epic: najpierw wspólny kontrakt, potem API, web i mobile.
+   Jeden Epic: najpierw wspólny kontrakt, potem API, web i mobile. `sdd task check` przechodzi; `plan-reviewer` znajduje jedno P1 (żadne zadanie nie obejmuje migracji czyszczącej tokeny), poprawka trafia do `T1`, a druga recenzja zwraca **PASS**.
 
    <Tabs>
      <TabItem label="T1 · api">
@@ -62,6 +64,9 @@ Funkcja: **„Użytkownik może zresetować hasło przez e-mail"**, w API, aplik
        - request/confirm schemas exposed in OpenAPI
        - endpoints, token storage, expiry (30 min), same response for unknown e-mails
        files: apps/api/app/auth/*
+       provides:
+       - `POST /auth/reset {email} → 202 | 429`
+       - `POST /auth/reset/confirm {token, password} → 204 | 410`
        ```
      </TabItem>
      <TabItem label="T2 · web">
@@ -71,6 +76,8 @@ Funkcja: **„Użytkownik może zresetować hasło przez e-mail"**, w API, aplik
        status: draft
        depends_on: [T1]
        acceptance: AC1, AC4
+       uses:
+       - `POST /auth/reset {email} → 202 | 429` — from T1
        …
        ```
      </TabItem>
@@ -113,10 +120,10 @@ Funkcja: **„Użytkownik może zresetować hasło przez e-mail"**, w API, aplik
 |---|---|
 | `/sdd:doctor init` | 30 s |
 | `/sdd:spec` | 1 min plus Twoje edycje |
-| `/sdd:clarify` | 5 min |
+| `/sdd:clarify` | 5–10 min (research działa równolegle) |
 | `/sdd:plan` | 3 min |
 | Review `plan.md` przez człowieka | 5–10 min |
-| `/sdd:tasks` | 1 min |
+| `/sdd:tasks` | 2–3 min (z recenzją planu) |
 | `/sdd:implement` | zależy od Twojego flow |
 | `/sdd:review` | 5 min |
 | **Razem** | **~2–4 h** dla średniej funkcji |
