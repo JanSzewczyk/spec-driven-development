@@ -1,6 +1,6 @@
 // `sdd context <skill> [<argument>]`: what a skill reads before its first step, in one call.
 import { renderContext, skillContext, SKILLS } from '../../core/context.ts'
-import { fail } from '../command.ts'
+import { fail, git } from '../command.ts'
 import type { Command } from '../command.ts'
 
 export const command: Command = {
@@ -12,6 +12,7 @@ export const command: Command = {
   run(ctx, args) {
     if (!args[0]) return fail(1, `give a skill: ${SKILLS.join(', ')}`)
     const caps = ctx.capabilities()
+    const diffs = new Map<string, string[] | { error: string }>() // one git diff per sha and repository
     const r = skillContext({
       skill: args[0],
       arg: args.slice(1).join(' '),
@@ -23,6 +24,15 @@ export const command: Command = {
       template: ctx.exists('specs/template.md'),
       pluginRoot: ctx.pluginRoot,
       research: (slug) => ctx.list(`specs/${slug}/research`).filter((e) => !e.dir).map((e) => e.name),
+      note: (path) => ctx.read(path),
+      changedSince: (sha, cwd) => {
+        const key = `${cwd ?? '.'} ${sha}`
+        if (!diffs.has(key)) {
+          const r = git(ctx, ['git', 'diff', '--name-only', `${sha}..HEAD`], cwd)
+          diffs.set(key, r.ok ? r.out.split('\n').filter(Boolean) : { error: r.error })
+        }
+        return diffs.get(key)!
+      },
     })
     if ('error' in r) return fail(1, r.error)
     const { next, ...rest } = r

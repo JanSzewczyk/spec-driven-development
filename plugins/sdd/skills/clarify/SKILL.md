@@ -33,10 +33,11 @@ propose the split into separate specs, say why, and stop.
 ### 3. Research
 
 `planning.research: off` → skip this step. Otherwise run the agents the size calls for, plus every
-`planning.agents` entry (`agent:` → Agent tool, `skill:` → Skill tool; its note goes to
-`research/<name>.md`), in one message, with the four-part brief, and write each note to
-`specs/<slug>/research/` as the research brief says. Keep notes that already exist unless the user
-asks for a new run or the scope changed. Read the notes; they feed steps 4 and 5.
+`planning.agents` entry (`agent:` → Agent tool, `skill:` → Skill tool), in one message. Each
+prompt is `sdd research brief <agent>` (`--project <name>` for each `codebase-surveyor`) with its
+goal and boundaries filled in; write each note verbatim to the file it names, under the first line it
+prints. Keep notes that already exist unless the user asks for a new run; re-run the agent of every
+note **Research:** marks stale. Read the notes; they feed steps 4 and 5.
 
 ### 4. Find the gaps
 

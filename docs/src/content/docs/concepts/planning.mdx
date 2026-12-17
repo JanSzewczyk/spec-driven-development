@@ -29,7 +29,7 @@ A spec with no size counts as `M`. A size already set is kept on a re-run.
 
 ## Research
 
-The [research agents](/spec-driven-development/agents/overview/#research-agents) for the size start in one message and run in parallel. Each is read-only and gets a brief with four parts: goal, output format, tools and sources, boundaries. Each returns at most 40 lines (**Facts**, **Files**, **Patterns to follow**, **Risks**, **Open questions**), every fact with a path, a commit or a source. The skill writes each note verbatim to `research/`:
+The [research agents](/spec-driven-development/agents/overview/#research-agents) for the size start in one message and run in parallel. Each is read-only and gets a brief with four parts: goal, output format, tools and sources, boundaries. `sdd research brief <agent>` prints it with everything but the goal and the boundaries filled in from the feature. Each returns at most 40 lines (**Facts**, **Files**, **Patterns to follow**, **Risks**, **Open questions**), every fact with a path, a commit or a source. The skill writes each note verbatim to `research/`:
 
 <FileTree>
 - specs/user-can-reset-password-via-email/
@@ -45,7 +45,7 @@ The [research agents](/spec-driven-development/agents/overview/#research-agents)
     - risks.md
 </FileTree>
 
-One file per agent: re-running one agent overwrites only its note. Existing notes are kept unless you ask or the scope changed. The notes are input: spec and plan keep the conclusions, not the findings.
+One file per agent: re-running one agent overwrites only its note. Each note starts with `<!-- <agent> · <date> · <HEAD sha> · brief: <goal> -->`. Existing notes are kept unless you ask or the note is stale: a file it cites changed since that sha. `sdd context` marks such a note on its **Research:** line, and clarify and plan re-run its agent. The notes are input: spec and plan keep the conclusions, not the findings.
 
 ## Spec: Decisions, verification, approval
 

@@ -24,23 +24,31 @@ and stop. A spec with no `**Size:**` counts as `M`.
 ## Running the agents
 
 Spawn every agent of the row **in one message**, so they run in parallel (Agent tool,
-`subagent_type` `sdd:<name>`). `codebase-surveyor` runs once per affected project. Research agents
-are read-only: each returns its note, and the skill writes it **verbatim** to
-`specs/<slug>/research/<file>`, under a first line `<!-- <agent> · <date> · brief: <goal> -->`:
+`subagent_type` `sdd:<name>`). `codebase-surveyor` runs once per affected project. Each prompt
+comes from `sdd research brief <agent> [--project <name>]`: it prints the brief, the note file and
+the note's first line. Research agents are read-only: each returns its note, and the skill writes it
+**verbatim** to that file, under the first line
+`<!-- <agent> · <date> · <HEAD short sha> · brief: <goal> -->`:
 
 | Agent | File |
 |---|---|
-| `codebase-surveyor` | `codebase-<project>.md` |
+| `codebase-surveyor` | `codebase-<project>.md` (`--project` required with several projects) |
 | `history-analyst` | `history.md` |
 | `docs-researcher` | `docs.md` |
 | `risk-analyst` | `risks.md` |
+| a `planning.agents` entry | `<name>.md` |
 
-A file that already exists is kept; run its agent again only when the user asks or the spec's
-scope changed. The pasted description lives in `research/source.md` (written by `/sdd:spec`).
+A note that already exists is kept, unless the user asks for a new run or `sdd context` marks it
+**stale** on the **Research:** line: a path the note cites changed since the sha in its header. Re-run
+the agent of a stale note. A note whose header has no sha (the older header) is never marked; a
+`stale check failed` note (its sha left the history after a rebase) is re-run as well. Paths in a
+sibling repository are checked only for that project's `codebase-<project>.md`. The pasted
+description lives in `research/source.md` (written by `/sdd:spec`).
 
 ## The brief
 
-Every prompt has four parts. Without them agents duplicate work or leave gaps.
+Every prompt has four parts. Without them agents duplicate work or leave gaps. `sdd research
+brief` fills all but the goal and the boundaries; replace those two placeholders:
 
 ```text
 GOAL: <the one question this agent answers for this feature>

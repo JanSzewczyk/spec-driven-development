@@ -27,6 +27,7 @@ import { command as constitutionShow } from '../cli/commands/constitution-show.t
 import { command as epicSuggest } from '../cli/commands/epic-suggest.ts'
 import { command as capabilitiesCandidates } from '../cli/commands/capabilities-candidates.ts'
 import { command as doctorCheck } from '../cli/commands/doctor-check.ts'
+import { command as researchBrief } from '../cli/commands/research-brief.ts'
 
 import { command as docStatus } from '../cli/commands/doc-status.ts'
 import { command as specSize } from '../cli/commands/spec-size.ts'
@@ -39,7 +40,7 @@ import { command as configMigrate } from '../cli/commands/config-migrate.ts'
 import { command as initSettings } from '../cli/commands/init-settings.ts'
 import { command as initWorkflow } from '../cli/commands/init-workflow.ts'
 
-const READ = [context, featureDiff, taskBrief, taskCheck, taskCheckBranch, taskPrs, taskNewId, specAcNext, reviewShow, constitutionShow, epicSuggest, capabilitiesCandidates, doctorCheck]
+const READ = [context, featureDiff, taskBrief, taskCheck, taskCheckBranch, taskPrs, taskNewId, specAcNext, reviewShow, constitutionShow, epicSuggest, capabilitiesCandidates, doctorCheck, researchBrief]
 import { command as taskReconcile } from '../cli/commands/task-reconcile.ts'
 import { command as taskLand } from '../cli/commands/task-land.ts'
 import { command as gitTrailer } from '../cli/commands/git-trailer.ts'
@@ -284,7 +285,7 @@ test('every command follows the contract and shows in help', () => {
   expect(commands.map((c) => `${c.group} ${c.action}`)).toEqual([
     'config get', 'config set', 'task next', 'task show', 'task status',
     'context *', 'feature diff', 'task brief', 'task check', 'task check-branch', 'task prs', 'task new-id',
-    'spec ac-next', 'review show', 'constitution show', 'epic suggest', 'capabilities candidates', 'doctor check',
+    'spec ac-next', 'review show', 'constitution show', 'epic suggest', 'capabilities candidates', 'doctor check', 'research brief',
     'doc status', 'spec size', 'task graph', 'spec new', 'spec ac-tick', 'review accept', 'constitution add-rule', 'config migrate', 'init settings', 'init workflow',
     'task reconcile', 'task land', 'git trailer', 'git commit-docs', 'repo prepare',
   ])

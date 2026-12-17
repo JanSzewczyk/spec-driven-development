@@ -19,7 +19,7 @@ sdd config set review.checks --add agent:qa
 
 | Command | What it does |
 |---|---|
-| `sdd context <skill> [<arg>]` | The feature of the current branch (or the one named), its statuses, acceptance criteria and tasks, the configuration and §2 commands the skill uses, what to run first and the references to read now. A skill that must stop gets a `**STOP:**` line. |
+| `sdd context <skill> [<arg>]` | The feature of the current branch (or the one named), its statuses, acceptance criteria and tasks, its research notes (for clarify, plan and tasks a note is marked stale when a file it cites changed since the sha in its header), the configuration and §2 commands the skill uses, what to run first and the references to read now. A skill that must stop gets a `**STOP:**` line. |
 | `sdd feature diff [--by-project \| --by-task]` | The feature diff per repository: merge base with the default branch, changed, uncommitted and untracked files with their project and task, generated globs left out, the `git diff` command for the patch. |
 | `sdd task next [<id> \| all]` | The open tasks in dependency order with `ready`, `blockedBy` and the flow that implements each. |
 | `sdd task show <id>` | One task's fields and its full id `<EPIC>-T<n>`. |
@@ -27,6 +27,7 @@ sdd config set review.checks --add agent:qa
 | `sdd task check` | `tasks.md` against `spec.md` and `plan.md`: an AC with no task, a task with no AC, an unknown AC, a missing dependency, a cycle, overlapping files, a `uses` with no matching `provides`, a planned file in no task, tasks in several projects without `## Contracts`, a path not marked `(new)` that does not exist. |
 | `sdd task check-branch <id>` | A task branch that reported back: it contains the SDD branch, every commit has the `Task:` trailer, the diff stays inside the task's files. |
 | `sdd task prs [<id>…]` | The state of the task pull requests, asked once. |
+| `sdd research brief <agent> [--project <name>]` | The four-part brief of a research agent (`codebase-surveyor`, `history-analyst`, `docs-researcher`, `risk-analyst` or a `planning.agents` entry): feature Summary and acceptance criteria or `research/source.md`, the project, where to start, boundaries; the goal is left to fill in. Also the note file and its first line with the HEAD sha. `codebase-surveyor` needs `--project` when there are several projects. |
 | `sdd task new-id` / `sdd spec ac-next` | The next task id; the next AC id, never one the spec used before. |
 | `sdd review show` | `review.md`: verdict, tests, violated rules, failed audits, numbered blockers, accepted items; on READY the files to stage and the commit and PR text. |
 | `sdd constitution show [--section 2\|5\|6]` | §2 commands, §5 WHAT NOT TO DO rules, §6 testing and coverage targets. |

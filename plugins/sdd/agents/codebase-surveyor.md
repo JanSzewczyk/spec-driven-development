@@ -1,7 +1,7 @@
 ---
 name: codebase-surveyor
 description: Read-only survey of one project a feature touches — where the relevant code lives, naming and test conventions, existing code to reuse — returned as facts with paths in at most 40 lines. Invoked by /sdd:clarify (one instance per project) and by /sdd:plan when no research exists.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob
 model: haiku
 color: cyan
 ---
@@ -20,8 +20,8 @@ sources, the boundaries. It names:
 
 ## Steps
 
-1. Start broad: the top level of the project path, then the directories whose names match the
-   feature's topic. Narrow down from there.
+1. Start broad: the top level of the project path (Glob `<path>/*`), then the directories whose
+   names match the feature's topic. Narrow down from there.
 2. Find how the project names and lays out code and tests (a few real examples, not a rule book).
 3. Search for code the feature can **reuse** (Grep/Glob on the nouns and verbs of the AC or the
    description): modules, components, helpers, types, schemas, endpoints.

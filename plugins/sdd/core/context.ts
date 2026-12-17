@@ -13,6 +13,8 @@ import { findSection, tidy } from './markdown.ts'
 import { nextTasks } from './next.ts'
 import type { NextResult } from './next.ts'
 import { parseEpicId, parsePlanStatus, parseReview, parseSpec, parseTasks } from './parse.ts'
+import { describeStale, staleNotes } from './research.ts'
+import type { NoteState } from './research.ts'
 
 export const SKILLS = ['spec', 'clarify', 'plan', 'tasks', 'implement', 'review', 'analyze', 'retro', 'capabilities', 'doctor', 'constitution'] as const
 export type SkillName = (typeof SKILLS)[number]
@@ -48,7 +50,12 @@ export type ContextInput = {
   template: boolean // specs/template.md exists
   pluginRoot: string
   research?: (slug: string) => string[] // file names in specs/<slug>/research/
+  note?: (path: string) => string | null // a research note, by its path from the repository root
+  changedSince?: (sha: string, cwd?: string) => string[] | { error: string } // `git diff --name-only <sha>..HEAD`
 }
+
+// Skills that read the research notes: each note whose cited files changed since its sha is flagged.
+const READS_RESEARCH: string[] = ['clarify', 'plan', 'tasks']
 
 export type FeatureView = {
   slug: string
@@ -59,6 +66,7 @@ export type FeatureView = {
   type: string
   size: string // `**Size:**` S | M | L; '' when not set yet
   research: string[] // files under specs/<slug>/research/, relative to the repository
+  stale?: NoteState[] // clarify, plan, tasks: notes whose cited files changed since their sha
   spec: string // status
   plan: string | null // status, null when there is no plan.md
   tasks: Record<string, number> | null // count by status
@@ -154,6 +162,15 @@ export function skillContext(input: ContextInput): ContextResult | { error: stri
   const feature = named ?? featureOfBranch(input.features, input.branch)
   if (!feature) return { ...stop(`No specs/*/spec.md has **Branch:** ${input.branch || '(no branch)'}. List the specs and ask which feature.`), features: list(input.features) }
   out.feature = featureView(feature, need.criteria, input.research?.(feature.slug) ?? [])
+  if (READS_RESEARCH.includes(skill) && input.note && input.changedSince) {
+    const notes = out.feature.research.flatMap((path) => {
+      const text = input.note!(path)
+      const sibling = out.projects.find((p) => p.repo && path.endsWith(`/codebase-${p.name}.md`))
+      return text === null ? [] : [{ path, text, ...(sibling ? { cwd: sibling.path } : {}) }]
+    })
+    out.feature.stale = staleNotes(notes, input.changedSince)
+    if (skill !== 'tasks' && out.feature.stale.length) out.notes.push('Stale research notes: re-run the agent of each one (`sdd research brief <agent>`) before relying on it.')
+  }
   const tasks = feature.tasks ? parseTasks(feature.tasks) : []
   const repos = out.projects.filter((p) => p.repo)
 
@@ -213,7 +230,13 @@ export function renderContext(c: ContextResult): string {
     out.push('', `**Feature:** ${f.title || f.slug} · \`${f.dir}/\` · branch \`${f.branch}\`${f.epic ? ` · epic ${f.epic}` : ''}${f.type ? ` · ${f.type}` : ''}${f.size ? ` · size ${f.size}` : ''}`)
     out.push(`**Status:** spec ${f.spec || '?'} · plan ${f.plan ?? 'none'} · tasks ${tasks} · review ${f.review ?? 'none'}${f.openQuestions ? ` · ${f.openQuestions} open question(s)` : ''}`)
     if (f.summary) out.push(`**Summary:** ${f.summary.replace(/\n+/g, ' ')}`)
-    if (f.research.length) out.push(`**Research:** ${f.research.map((p) => `\`${p}\``).join(', ')}`)
+    if (f.research.length) {
+      const flag = (p: string) => {
+        const s = f.stale?.find((x) => x.path === p)
+        return s ? ` (${describeStale(s)})` : ''
+      }
+      out.push(`**Research:** ${f.research.map((p) => `\`${p}\`${flag(p)}`).join(', ')}`)
+    }
     if (f.criteria) out.push('', '## Acceptance criteria', ...(f.criteria.length ? f.criteria.map((a) => `- [${a.done ? 'x' : ' '}] ${a.id}: ${a.text}`) : ['- none']))
   }
   if (c.next) {

@@ -26,6 +26,8 @@ import { command as constitutionShow } from '../cli/commands/constitution-show.t
 import { command as epicSuggest } from '../cli/commands/epic-suggest.ts'
 import { command as candidates } from '../cli/commands/capabilities-candidates.ts'
 import { command as doctorCheck } from '../cli/commands/doctor-check.ts'
+import { command as researchBriefCmd } from '../cli/commands/research-brief.ts'
+import { citedPaths, parseNoteHeader, staleNotes } from '../core/research.ts'
 
 const SPEC = `# Feature: User login
 **Branch:** feat/user-login
@@ -276,6 +278,96 @@ test('context: clarify loads the research brief; size and research files show', 
   const plan = context.run(fakeCtx(files()), ['plan'], {}) as any
   expect(plan.data.feature.research).toEqual([])
   expect(plan.text).not.toContain('**Research:**')
+})
+
+test('context: a note whose cited files changed since its sha is stale; old headers are never checked', () => {
+  const f: Record<string, string> = {
+    ...files(),
+    'specs/user-login/research/codebase-api.md': '<!-- codebase-surveyor · 2026-12-01 · abc1234 · brief: where login lives -->\n## codebase · api\n- handler (`apps/api/login.py:12`), helper `apps/api/auth/` (`def456a`)\n',
+    'specs/user-login/research/history.md': '<!-- history-analyst · 2026-12-01 · brief: past login changes -->\n- `apps/api/login.py` changed in `abc1234`\n',
+    'specs/user-login/research/risks.md': '<!-- risk-analyst · 2026-12-01 · 0000000 · brief: risks -->\n- `apps/web/login.tsx`\n',
+    'specs/user-login/research/docs.md': '<!-- docs-researcher · 2026-12-01 · abc1234 · brief: fastapi -->\n- `apps/web/README.md`\n',
+  }
+  const calls: string[] = []
+  const runs = {
+    'git diff --name-only abc1234..HEAD': { stdout: 'apps/api/login.py\napps/api/auth/token.py\n' },
+    'git diff --name-only 0000000..HEAD': { exitCode: 128, stderr: 'fatal: bad revision' },
+  }
+  const r = context.run(fakeCtx(f, 'feat/user-login', runs, { calls }), ['plan'], {}) as any
+  expect(r.text).toContain('`specs/user-login/research/codebase-api.md` (stale: 2 cited files changed since abc1234)')
+  expect(r.text).toContain('`specs/user-login/research/risks.md` (stale check failed: 0000000 is not in the history)')
+  expect(r.text).toContain('`specs/user-login/research/history.md`,')
+  expect(r.text).toContain('`specs/user-login/research/docs.md`,')
+  expect(r.text).toContain('Stale research notes: re-run the agent')
+  expect(calls.filter((c) => c.startsWith('git diff')).length).toBe(2)
+  const impl = context.run(fakeCtx(f, 'feat/user-login', runs, { calls: [] }), ['review'], {}) as any
+  expect(impl.data.feature?.stale).toBe(undefined)
+})
+
+test('research notes: header, cited paths, staleness', () => {
+  expect(parseNoteHeader('<!-- risk-analyst · 2026-12-01 · abc1234 · brief: what · breaks -->\n')).toEqual({ agent: 'risk-analyst', date: '2026-12-01', sha: 'abc1234', goal: 'what · breaks' })
+  expect(parseNoteHeader('<!-- risk-analyst · 2026-12-01 · brief: x -->')?.sha).toBe(null)
+  expect(parseNoteHeader('# no header')).toBe(null)
+  expect(citedPaths('`src/a.ts:10-20` `abc1234` `npm run test` `README.md` `x`')).toEqual(['src/a.ts', 'README.md'])
+  expect(staleNotes([{ path: 'n.md', text: '<!-- a · d · abc1234 · brief: g -->\n`../web/src/x.ts:4` `src/y.ts`', cwd: '../web' }], (sha, cwd) => (cwd === '../web' ? ['src/x.ts', 'src/y.ts'] : []))).toEqual([{ path: 'n.md', sha: 'abc1234', changed: ['../web/src/x.ts', 'src/y.ts'] }])
+  expect(staleNotes([{ path: 'n.md', text: '<!-- a · d · abc1234 · brief: g -->\n`../web/src/x.ts`' }], () => ['src/x.ts'])).toEqual([])
+})
+
+test('research brief: AC, project, file and header; surveyor needs --project; unknown agent refused', () => {
+  const runs = { 'git rev-parse --short HEAD': { stdout: 'abc1234\n' } }
+  const no = researchBriefCmd.run(fakeCtx(files(), 'feat/user-login', runs), ['codebase-surveyor'], {}) as any
+  expect(no.ok).toBe(false)
+  expect(no.code).toBe(2)
+  expect(no.error).toContain('--project <web | api>')
+  const r = researchBriefCmd.run(fakeCtx(files(), 'feat/user-login', runs), ['codebase-surveyor'], { project: 'api' }) as any
+  expect(r.ok).toBe(true)
+  expect(r.data.file).toBe('specs/user-login/research/codebase-api.md')
+  expect(r.data.subagent).toBe('sdd:codebase-surveyor')
+  expect(r.data.header).toMatch(/^<!-- codebase-surveyor · \d{4}-\d{2}-\d{2} · abc1234 · brief: <GOAL> -->$/)
+  expect(r.text).toContain('GOAL: <the one question')
+  expect(r.text).toContain('  Feature: User login — Users sign in with email and password. Sessions last a day.')
+  expect(r.text).toContain('  - AC2: wrong password → 401 and no cookie')
+  expect(r.text).toContain('  Project: api (apps/api · FastAPI)')
+  expect(r.text).not.toContain('Project: web')
+  expect(r.text).toContain('at most 40 lines')
+  expect(r.text).toContain('BOUNDARIES: <directories in and out of scope>. Do not propose a solution.')
+  const h = researchBriefCmd.run(fakeCtx(files(), 'feat/user-login', runs), ['history-analyst'], {}) as any
+  expect(h.data.file).toBe('specs/user-login/research/history.md')
+  expect(h.text).toContain('Project: web')
+  expect(h.text).toContain('Project: api')
+  const bad = researchBriefCmd.run(fakeCtx(files(), 'feat/user-login', runs), ['security-scout'], {}) as any
+  expect(bad.code).toBe(2)
+  expect(bad.error).toContain('not a research agent')
+  expect((researchBriefCmd.run(fakeCtx(files(), 'feat/user-login', runs), [], {}) as any).code).toBe(1)
+  expect((researchBriefCmd.run(fakeCtx(files(), 'feat/user-login', runs), ['risk-analyst'], { project: 'nope' }) as any).code).toBe(2)
+})
+
+test('research brief: a draft points at source.md; docs lists spec links; planning.agents entries are known', () => {
+  const f: Record<string, string> = {
+    ...files(),
+    'specs/capabilities.yml': CAPS + 'planning:\n  agents: [agent:security-scout, agent:testing:qa-engineer, skill:sec:audit]\n',
+    'specs/billing/spec.md': '# Feature: Billing\n**Branch:** feat/billing\n**Status:** draft\n\n## Summary\n\nInvoices. API: [spec](docs/openapi.yml), see https://stripe.com/docs/api\n\n## Acceptance criteria\n\n- [ ] AC1: given input X → produces output Y — verified by <test>\n',
+    'specs/billing/research/source.md': 'pasted',
+  }
+  const d = researchBriefCmd.run(fakeCtx(f, 'feat/billing'), ['docs-researcher'], {}) as any
+  expect(d.ok).toBe(true)
+  expect(d.text).toContain('The spec is a draft; the description: `specs/billing/research/source.md`')
+  expect(d.text).not.toContain('AC1')
+  expect(d.text).toContain('Reference sources linked from spec.md: docs/openapi.yml, https://stripe.com/docs/api')
+  expect(d.data.header).toContain('docs-researcher · ')
+  expect(d.data.header).not.toContain('undefined')
+  const x = researchBriefCmd.run(fakeCtx(f, 'feat/billing'), ['security-scout'], {}) as any
+  expect(x.ok).toBe(true)
+  expect(x.data.file).toBe('specs/billing/research/security-scout.md')
+  expect(x.data.subagent).toBe('security-scout')
+  const q = researchBriefCmd.run(fakeCtx(f, 'feat/billing'), ['testing:qa-engineer'], {}) as any
+  expect(q.data.subagent).toBe('testing:qa-engineer')
+  expect(q.data.file).toBe('specs/billing/research/qa-engineer.md')
+  expect((researchBriefCmd.run(fakeCtx(f, 'feat/billing'), ['qa-engineer'], {}) as any).data.subagent).toBe('testing:qa-engineer')
+  const s = researchBriefCmd.run(fakeCtx(f, 'feat/billing'), ['skill:sec:audit'], {}) as any
+  expect(s.data.skill).toBe('sec:audit')
+  expect(s.text).toContain('Skill tool, skill `sec:audit`')
+  expect(s.data.file).toBe('specs/billing/research/audit.md')
 })
 
 // ---------- diff ----------
