@@ -3,19 +3,12 @@ title: Agents
 description: "The seven sub-agents: four research, one reviews the plan, two verify the code."
 ---
 
-import { Badge, Aside } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
+import AgentRoster from '../../../components/AgentRoster.astro';
 
 Commands invoke agents through the Agent tool; you never call them directly. Implementation is whatever flow you configure.
 
-| Agent | Model | Role |
-|---|---|---|
-| [`spec-verifier`](#spec-verifier) | <Badge text="Sonnet" variant="note" /> | Reads the diff against the docs. Never writes code or judges quality. |
-| [`reviewer`](#reviewer) | <Badge text="Opus" variant="danger" /> | Final audit. Decides READY or NOT READY. |
-| [`codebase-surveyor`](#research-agents) | <Badge text="Haiku" variant="success" /> | Maps the code of one project: where it lives, conventions, what to reuse. |
-| [`history-analyst`](#research-agents) | <Badge text="Haiku" variant="success" /> | Similar past changes and why the code is the way it is (git, PRs). |
-| [`docs-researcher`](#research-agents) | <Badge text="Sonnet" variant="note" /> | Library docs for the installed versions and the sources the spec links. |
-| [`risk-analyst`](#research-agents) | <Badge text="Sonnet" variant="note" /> | Tests, contracts, migrations, config, permissions, security in play. |
-| [`plan-reviewer`](#plan-reviewer) | <Badge text="Opus" variant="danger" /> | Reviews spec, plan and tasks in a fresh context before any code. P1/P2/P3. |
+<AgentRoster />
 
 ## spec-verifier
 

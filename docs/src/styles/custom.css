@@ -111,6 +111,7 @@
   font-weight: 500;
   border-radius: 999px;
   padding: 0.1em 0.65em;
+  white-space: nowrap;
 }
 
 /* Typography: serif headings, calm weights */

@@ -18,17 +18,19 @@ import Architecture from '../../../../components/Architecture.astro';
 |---|---|---|---|
 | **Constitution** | [`/sdd:constitution`](/spec-driven-development/pl/commands/constitution/) | Stack, konwencje, **WHAT NOT TO DO** z uzasadnieniem, filozofia testów. | `constitution.md` |
 | **Specify** | [`/sdd:spec`](/spec-driven-development/pl/commands/spec/) | Gałąź i spec wyłącznie biznesowy. | `spec.md` |
-| **Clarify** | [`/sdd:clarify`](/spec-driven-development/pl/commands/clarify/) | Znajduje luki, zadaje do 5 pytań z proponowanymi odpowiedziami. | `spec.md` |
+| **Clarify** | [`/sdd:clarify`](/spec-driven-development/pl/commands/clarify/) | Ustala rozmiar, uruchamia równolegle agentów researchu, zadaje do 5 pytań, zapisuje Decisions, prosi o akceptację specu. | `spec.md`, `research/` |
 | **Plan** | [`/sdd:plan`](/spec-driven-development/pl/commands/plan/) | Decyzje, kontrakty, zmiany plik po pliku, ryzyka. Plan Mode. | `plan.md` |
-| **Tasks** | [`/sdd:tasks`](/spec-driven-development/pl/commands/tasks/) | Samodzielne zadania w stylu Jiry pod jednym Epikiem. | `tasks.md` + commit |
+| **Tasks** | [`/sdd:tasks`](/spec-driven-development/pl/commands/tasks/) | Samodzielne zadania w stylu Jiry pod jednym Epikiem, sprawdzane przez `sdd task check` i `plan-reviewer`. | `tasks.md` + commit |
 | **Implement** | [`/sdd:implement`](/spec-driven-development/pl/commands/implement/) | Brief na zadanie, przekazany do Twojego flow. Nie weryfikuje. | commity zadań |
 | **Review** | [`/sdd:review`](/spec-driven-development/pl/commands/review/) | Testy, verifier, sprawdzenia, potem READY lub NOT READY. | `review.md` + PR |
 | **Retro** | [`/sdd:retro`](/spec-driven-development/pl/commands/retro/) | Błędy zamieniają się w reguły konstytucji. | konstytucja §5 |
 | **Analyze** | [`/sdd:analyze`](/spec-driven-development/pl/commands/analyze/) | Kontrola rozjazdu między specem, planem, zadaniami i kodem. | nic |
 
 <Aside type="tip" title="Trzy punkty kontrolne człowieka">
-Decydujesz przy **Clarify** (odpowiedzi), **Plan** (zatwierdzenie dialogu) i **Review** (potwierdzenie commita i PR). Wszystko pomiędzy jest mechaniczne.
+Decydujesz przy **Clarify** (odpowiedzi i akceptacja specu), **Plan** (zatwierdzenie dialogu) i **Review** (potwierdzenie commita i PR). Research, recenzja planu i sprawdzenia zadań działają pomiędzy bez Ciebie; `plan-reviewer` pyta tylko, gdy po dwóch rundach poprawek zostaje P1.
 </Aside>
+
+Rozmiar, research, akceptacja specu, interfejsy zadań i recenzja planu w szczegółach: [Planowanie i research](/spec-driven-development/pl/concepts/planning/).
 
 ## Jak części do siebie pasują
 

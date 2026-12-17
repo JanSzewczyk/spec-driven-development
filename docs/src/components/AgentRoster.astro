@@ -1,0 +1,212 @@
+---
+/* The seven agents, grouped by the command that runs them. Models mirror the `model:` frontmatter
+   of plugins/sdd/agents/*.md. */
+const pl = Astro.currentLocale === "pl";
+
+type Model = "haiku" | "sonnet" | "opus";
+const models: Record<Model, string> = { haiku: "Haiku", sonnet: "Sonnet", opus: "Opus" };
+
+const groups = pl
+  ? [
+      {
+        title: "Research",
+        when: "/sdd:clarify, równolegle, według rozmiaru",
+        agents: [
+          { name: "codebase-surveyor", href: "#agenci-researchu", model: "haiku", role: "Mapuje kod jednego projektu: gdzie leży, konwencje, co wykorzystać ponownie.", note: "research/codebase-<project>.md" },
+          { name: "history-analyst", href: "#agenci-researchu", model: "haiku", role: "Podobne wcześniejsze zmiany i powód, dla którego kod wygląda tak, jak wygląda (git, PR-y).", note: "research/history.md" },
+          { name: "docs-researcher", href: "#agenci-researchu", model: "sonnet", role: "Dokumentacja bibliotek w zainstalowanych wersjach i źródła podlinkowane w specu.", note: "research/docs.md" },
+          { name: "risk-analyst", href: "#agenci-researchu", model: "sonnet", role: "Testy, kontrakty, migracje, konfiguracja, uprawnienia, bezpieczeństwo, których dotyczy zmiana.", note: "research/risks.md" },
+        ],
+      },
+      {
+        title: "Recenzja planu",
+        when: "/sdd:tasks, w świeżym kontekście",
+        agents: [{ name: "plan-reviewer", href: "#plan-reviewer", model: "opus", role: "Recenzuje spec, plan i zadania przed jakimkolwiek kodem. Uwagi P1, P2, P3.", note: "PASS | FIX" }],
+      },
+      {
+        title: "Weryfikacja",
+        when: "/sdd:review",
+        agents: [
+          { name: "spec-verifier", href: "#spec-verifier", model: "sonnet", role: "Czyta diff względem dokumentacji. Nigdy nie pisze kodu ani nie ocenia jakości.", note: "JSON" },
+          { name: "reviewer", href: "#reviewer", model: "opus", role: "Końcowy audyt. Decyduje READY lub NOT READY.", note: "review.md" },
+        ],
+      },
+    ]
+  : [
+      {
+        title: "Research",
+        when: "/sdd:clarify, in parallel, by size",
+        agents: [
+          { name: "codebase-surveyor", href: "#research-agents", model: "haiku", role: "Maps the code of one project: where it lives, conventions, what to reuse.", note: "research/codebase-<project>.md" },
+          { name: "history-analyst", href: "#research-agents", model: "haiku", role: "Similar past changes and why the code is the way it is (git, PRs).", note: "research/history.md" },
+          { name: "docs-researcher", href: "#research-agents", model: "sonnet", role: "Library docs for the installed versions and the sources the spec links.", note: "research/docs.md" },
+          { name: "risk-analyst", href: "#research-agents", model: "sonnet", role: "Tests, contracts, migrations, config, permissions and security in play.", note: "research/risks.md" },
+        ],
+      },
+      {
+        title: "Plan review",
+        when: "/sdd:tasks, in a fresh context",
+        agents: [{ name: "plan-reviewer", href: "#plan-reviewer", model: "opus", role: "Reviews spec, plan and tasks before any code. Findings P1, P2, P3.", note: "PASS | FIX" }],
+      },
+      {
+        title: "Verification",
+        when: "/sdd:review",
+        agents: [
+          { name: "spec-verifier", href: "#spec-verifier", model: "sonnet", role: "Reads the diff against the docs. Never writes code or judges quality.", note: "JSON" },
+          { name: "reviewer", href: "#reviewer", model: "opus", role: "Final audit. Decides READY or NOT READY.", note: "review.md" },
+        ],
+      },
+    ];
+const label = pl ? "Model" : "Model";
+---
+
+<div class="roster not-content">
+  {
+    groups.map((g) => (
+      <section class="group">
+        <header>
+          <h3>{g.title}</h3>
+          <code>{g.when}</code>
+        </header>
+        <ul>
+          {g.agents.map((a) => (
+            <li>
+              <a href={a.href} class="name">
+                {a.name}
+              </a>
+              <span class="model" data-model={a.model} title={`${label}: ${models[a.model as Model]}`}>
+                <i aria-hidden="true" />
+                {models[a.model as Model]}
+              </span>
+              <p class="role">{a.role}</p>
+              <code class="note">{a.note}</code>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .roster {
+    display: grid;
+    gap: 1.75rem;
+    margin-block: 1.75rem 0.5rem;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 0.6rem;
+  }
+  h3 {
+    margin: 0;
+    font-family: var(--sl-font);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+  header code {
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+    background: none;
+    padding: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--sl-color-hairline);
+    border-radius: 0.6rem;
+    overflow: hidden;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name model"
+      "role role"
+      "note note";
+    gap: 0.35rem 1rem;
+    margin: 0;
+    padding: 0.95rem 1.1rem;
+    background: var(--sl-color-gray-7);
+  }
+  li + li {
+    border-top: 1px solid var(--sl-color-hairline);
+  }
+  .name {
+    grid-area: name;
+    align-self: center;
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  .name:hover {
+    color: var(--sl-color-text-accent);
+  }
+  .model {
+    grid-area: model;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    justify-self: end;
+    align-self: center;
+    min-width: 5.5rem;
+    justify-content: center;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--c-text);
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+  }
+  .model i {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--c-dot);
+  }
+  .model[data-model="haiku"] {
+    --c-dot: var(--sl-color-green);
+    --c-text: var(--sl-color-green-high);
+    --c-bg: var(--sl-color-green-low);
+    --c-line: color-mix(in srgb, var(--sl-color-green) 40%, transparent);
+  }
+  .model[data-model="sonnet"] {
+    --c-dot: var(--sl-color-blue);
+    --c-text: var(--sl-color-blue-high);
+    --c-bg: var(--sl-color-blue-low);
+    --c-line: color-mix(in srgb, var(--sl-color-blue) 40%, transparent);
+  }
+  .model[data-model="opus"] {
+    --c-dot: var(--sl-color-orange);
+    --c-text: var(--sl-color-orange-high);
+    --c-bg: var(--sl-color-orange-low);
+    --c-line: color-mix(in srgb, var(--sl-color-orange) 40%, transparent);
+  }
+  .role {
+    grid-area: role;
+    margin: 0;
+    font-size: var(--sl-text-sm);
+    line-height: 1.55;
+    color: var(--sl-color-gray-2);
+  }
+  .note {
+    grid-area: note;
+    justify-self: start;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+    background: none;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+</style>

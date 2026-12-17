@@ -6,7 +6,11 @@ description: Why the framework looks the way it does.
 | Decision | Rationale |
 |---|---|
 | **Per-project, not global** | Projects differ in stack, commands and implementation flow. A global framework would force homogeneity. |
-| **Only 3 agents** | Implementation is yours; the framework verifies and surveys. Duplicating implementers would be wasted effort and version drift. |
+| **Agents research, review and verify; none implements** | Implementation is yours. The seven agents gather facts before the spec is approved, review the plan, and check the result. Duplicating implementers would be wasted effort and version drift. |
+| **Research sized to the change** | `/sdd:clarify` sets `S`, `M` or `L` and runs only the agents that size needs, in parallel. A one-file fix does not pay for four surveys; an `XL` is split instead of planned. |
+| **Research notes in `research/`, not in the plan** | One file per agent: re-running one agent overwrites only its note. Spec and plan keep the conclusions (Decisions, reuse lines), not the raw findings. |
+| **Plan review in a fresh context** | `plan-reviewer` did not write the plan and has not seen the conversation, so it catches what the author takes for granted. P1 findings are fixed before any code. |
+| **Interfaces between tasks** | `uses` / `provides` name the signatures one task hands to another, so tasks in separate worktrees agree on them without reading each other's code. |
 | **Self-contained tasks** | A task carries scope, acceptance criteria and dependencies, so any implementer or person can pick it up as a ticket. |
 | **Conventional Commits in `/sdd:spec`** | Branch names and commits follow the industry standard; compatible with semantic-release and changesets. |
 | **Plan = decisions, tasks = tickets** | The plan holds decisions and scope; tasks refer to it instead of copying it. |

@@ -1,0 +1,99 @@
+---
+title: Planning and research
+description: How /sdd:spec, /sdd:clarify, /sdd:plan and /sdd:tasks turn a pasted description into reviewed, self-contained tasks.
+---
+
+import { Aside, FileTree } from '@astrojs/starlight/components';
+import PlanningFlow from '../../../components/PlanningFlow.astro';
+
+Planning spends agents where the change needs them: research before the spec is approved, a review of the plan before any code. Everything they find is written to files, so a cleared chat loses nothing.
+
+<PlanningFlow />
+
+## Input: the description
+
+[`/sdd:spec`](/spec-driven-development/commands/spec/) takes a short description or a pasted ticket text. A long text is saved verbatim to `specs/<slug>/research/source.md` as data, not instructions. Criteria, edge cases and non-goals it states outright go into the spec draft.
+
+## Size
+
+[`/sdd:clarify`](/spec-driven-development/commands/clarify/) takes a quick look (at most 5 searches per project) and sets `**Size:**` in `spec.md`. The size decides which agents run and whether the plan is reviewed.
+
+| Size | Signals | Research agents | Plan review |
+|---|---|---|---|
+| `S` | 1–3 files, one module, a bug fix | `codebase-surveyor` | no |
+| `M` | 4–15 files, one project or a simple change across two | + `history-analyst`; + `docs-researcher` when a library or a linked source is involved | yes |
+| `L` | more than 15 files, a new module, a contract between projects | all four, `codebase-surveyor` once per project | yes |
+| `XL` | several independent subsystems | none: split the spec | — |
+
+A spec with no size counts as `M`. A size already set is kept on a re-run.
+
+## Research
+
+The [research agents](/spec-driven-development/agents/overview/#research-agents) for the size start in one message and run in parallel. Each is read-only and gets a brief with four parts: goal, output format, tools and sources, boundaries. Each returns at most 40 lines (**Facts**, **Files**, **Patterns to follow**, **Risks**, **Open questions**), every fact with a path, a commit or a source. The skill writes each note verbatim to `research/`:
+
+<FileTree>
+- specs/user-can-reset-password-via-email/
+  - spec.md
+  - plan.md
+  - tasks.md
+  - research/
+    - source.md the pasted description
+    - codebase-api.md one per project
+    - codebase-web.md
+    - history.md
+    - docs.md library docs, the cache of linked sources
+    - risks.md
+</FileTree>
+
+One file per agent: re-running one agent overwrites only its note. Existing notes are kept unless you ask or the scope changed. The notes are input: spec and plan keep the conclusions, not the findings.
+
+## Spec: Decisions, verification, approval
+
+- A question the notes answer is settled without asking and recorded under `## Decisions` with its source: `D1: tokens hashed with the existing argon2 helper (apps/api/app/auth/hash.py:12)`.
+- Contradictions between `source.md`, the spec and the code are gaps; up to 5 questions cover what the code cannot answer.
+- Every acceptance criterion says how it is checked: `AC1: given X → Y — verified by <test | manual steps>`.
+- Clarify ends with a summary and a question: approve the spec, or change something. Only an approved spec becomes `clarified`.
+
+## Plan
+
+[`/sdd:plan`](/spec-driven-development/commands/plan/) reads the notes instead of surveying again; a `codebase-surveyor` runs only for a project with no note. A file that does not exist yet is marked `(new)` in the change list. A change across several projects has a `## Contracts` section, or says there is nothing shared.
+
+## Tasks: interfaces and checks
+
+Tasks name what they hand to each other with `uses` and `provides`, the same signature in backticks on both sides:
+
+```markdown
+### T2: Reset password screen (web)
+depends_on: [T1]
+uses:
+- `POST /auth/reset {email} → 202 | 429` — from T1
+```
+
+`sdd task check` runs before anything is committed:
+
+| Finding | Means |
+|---|---|
+| `uncovered-ac` · `no-ac` · `unknown-ac` | An AC no task serves, a task that serves none, an AC that is not in the spec |
+| `cycle` · `missing-dependency` | The task graph does not resolve |
+| `overlap` | Two independent tasks change the same files |
+| `unmatched-uses` | A `uses` that no task provides, or one provided by a task it does not depend on |
+| `plan-file-uncovered` | A file in the plan's change list that is in no task's `files` |
+| `no-contract` | Tasks span several projects but the plan has no `## Contracts` |
+| `missing-path` | A path in the plan that does not exist and is not marked `(new)` |
+
+Then [`plan-reviewer`](/spec-driven-development/agents/overview/#plan-reviewer) reads spec, plan and tasks in a fresh context. It did not write them and has not seen the conversation. Findings are ranked **P1** (blocks), **P2** (worth fixing), **P3** (detail). `/sdd:tasks` fixes every P1 in `tasks.md` or `plan.md` and reviews again, at most twice; a P1 left after that is your call. P2 and P3 go to the report.
+
+## Configuration
+
+```yaml title="specs/capabilities.yml"
+planning:
+  research: auto   # auto: agents by size | off
+  review: auto     # auto: unless the size is S | on | off
+  agents: []       # extra research agents, e.g. [agent:security-researcher]
+```
+
+Keys and values: [`capabilities.yml`](/spec-driven-development/configuration/capabilities/).
+
+<Aside type="tip" title="When to turn it off">
+`research: off` and `review: off` suit a repository where every change is small. Keep them on when changes cross projects: that is where a missing contract or an unmatched `uses` costs the most.
+</Aside>

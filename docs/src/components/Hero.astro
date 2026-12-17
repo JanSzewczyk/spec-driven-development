@@ -7,45 +7,135 @@ const { title = data.title, tagline, actions = [] } = data.hero || {};
 const pl = Astro.currentLocale === "pl";
 const t = pl
   ? {
-      stage: "Przykładowa sesja: funkcja resetu hasła",
+      stage: "Przykładowa sesja: reset hasła w API, web i mobile",
       install: "Zainstaluj w Claude Code",
       copy: "Kopiuj",
       copied: "Skopiowano",
       copyLabel: "Skopiuj komendy instalacji",
+      running: "w toku…",
+      agents: "Agenci",
+      live: "na żywo",
+      done: "gotowe",
+      replay: "Odtwórz",
     }
   : {
-      stage: "Example session: a password-reset feature",
+      stage: "Example session: password reset across API, web and mobile",
       install: "Install in Claude Code",
       copy: "Copy",
       copied: "Copied",
       copyLabel: "Copy install commands",
+      running: "running…",
+      agents: "Agents",
+      live: "live",
+      done: "done",
+      replay: "Replay",
     };
 
 type Kind = "draft" | "ready" | "progress" | "done";
-interface Line {
+type Chip = "haiku" | "sonnet" | "opus" | "cli" | "flow";
+interface Lane {
+  name: string;
+  chip: Chip;
+  label?: string;
+  out: string;
+  delay: number;
+  dur: number;
+}
+interface Phase {
   cmd: string;
   arg?: string;
   out: string;
   pill: string;
   kind: Kind;
+  idle?: string;
+  hold?: number;
+  lanes: Lane[];
 }
-const lines: Line[] = pl
-  ? [
-      { cmd: "/sdd:spec", arg: "feat user can reset password via email", out: "gałąź feat/password-reset, spec.md", pill: "draft", kind: "draft" },
-      { cmd: "/sdd:clarify", out: "3 pytania zamknięte", pill: "clarified", kind: "ready" },
-      { cmd: "/sdd:plan", out: "plan.md zatwierdzony w Plan Mode", pill: "planned", kind: "ready" },
-      { cmd: "/sdd:tasks", out: "tasks.md, 5 zadań", pill: "tasks-ready", kind: "ready" },
-      { cmd: "/sdd:implement", arg: "all", out: "T1 do T5 zaimplementowane", pill: "in-progress", kind: "progress" },
-      { cmd: "/sdd:review", out: "READY, 12 z 12 kryteriów spełnionych", pill: "done", kind: "done" },
-    ]
-  : [
-      { cmd: "/sdd:spec", arg: "feat user can reset password via email", out: "branch feat/password-reset, spec.md", pill: "draft", kind: "draft" },
-      { cmd: "/sdd:clarify", out: "3 questions closed", pill: "clarified", kind: "ready" },
-      { cmd: "/sdd:plan", out: "plan.md approved in Plan Mode", pill: "planned", kind: "ready" },
-      { cmd: "/sdd:tasks", out: "tasks.md, 5 tasks", pill: "tasks-ready", kind: "ready" },
-      { cmd: "/sdd:implement", arg: "all", out: "T1 to T5 implemented", pill: "in-progress", kind: "progress" },
-      { cmd: "/sdd:review", out: "READY, 12 of 12 criteria met", pill: "done", kind: "done" },
-    ];
+
+const chipText: Record<Chip, string> = { haiku: "Haiku", sonnet: "Sonnet", opus: "Opus", cli: "CLI", flow: "" };
+
+/* The scenario of guides/example: one feature, three projects, size L, four tasks, four criteria.
+   Who runs where and on which model follows plugins/sdd/agents/*.md. */
+const phases: Phase[] = [
+  {
+    cmd: "/sdd:spec",
+    arg: "feat user can reset password via email",
+    out: pl ? "gałąź, spec.md, research/source.md" : "branch, spec.md, research/source.md",
+    pill: "draft",
+    kind: "draft",
+    idle: pl ? "Bez agentów: sesja pisze szkic specu" : "No agents: the session drafts the spec",
+    hold: 1.1,
+    lanes: [],
+  },
+  {
+    cmd: "/sdd:clarify",
+    out: pl ? "Size L · 6 notatek · 3 pytania · zatwierdzony" : "Size L · 6 notes · 3 questions · approved",
+    pill: "clarified",
+    kind: "ready",
+    lanes: [
+      { name: "codebase-surveyor", chip: "haiku", out: "×3", delay: 0, dur: 2.3 },
+      { name: "history-analyst", chip: "haiku", out: "history.md", delay: 0, dur: 1.6 },
+      { name: "docs-researcher", chip: "sonnet", out: "docs.md", delay: 0, dur: 2.7 },
+      { name: "risk-analyst", chip: "sonnet", out: "risks.md", delay: 0, dur: 2.0 },
+    ],
+  },
+  {
+    cmd: "/sdd:plan",
+    out: pl ? "plan.md zatwierdzony w Plan Mode" : "plan.md approved in Plan Mode",
+    pill: "planned",
+    kind: "ready",
+    idle: pl ? "Plan Mode: czyta research/, Ty zatwierdzasz" : "Plan Mode: reads research/, you approve",
+    hold: 1.4,
+    lanes: [],
+  },
+  {
+    cmd: "/sdd:tasks",
+    out: pl ? "4 zadania · check czysty · recenzja PASS" : "4 tasks · check clean · review PASS",
+    pill: "tasks-ready",
+    kind: "ready",
+    lanes: [
+      { name: "sdd task check", chip: "cli", out: pl ? "czysto" : "clean", delay: 0, dur: 0.7 },
+      { name: "plan-reviewer", chip: "opus", out: "P1 → PASS", delay: 0.7, dur: 2.2 },
+    ],
+  },
+  {
+    cmd: "/sdd:implement",
+    arg: "all",
+    out: pl ? "T1 → T2 ∥ T3 → T4, scommitowane" : "T1 → T2 ∥ T3 → T4, committed",
+    pill: "in-progress",
+    kind: "progress",
+    lanes: [
+      { name: "T1 · api", chip: "flow", label: "agent", out: "commit", delay: 0, dur: 1.4 },
+      { name: "T2 · web", chip: "flow", label: "skill", out: "commit", delay: 1.4, dur: 1.4 },
+      { name: "T3 · mobile", chip: "flow", label: pl ? "sesja" : "session", out: "commit", delay: 1.4, dur: 1.7 },
+      { name: "T4 · e2e", chip: "flow", label: pl ? "sesja" : "session", out: "commit", delay: 3.1, dur: 1.0 },
+    ],
+  },
+  {
+    cmd: "/sdd:review",
+    out: pl ? "READY · 4 z 4 kryteriów spełnione" : "READY · 4 of 4 criteria met",
+    pill: "done",
+    kind: "done",
+    lanes: [
+      { name: pl ? "testy" : "tests", chip: "cli", out: "23/23", delay: 0, dur: 1.2 },
+      { name: "spec-verifier", chip: "sonnet", out: "4/4 AC", delay: 0, dur: 1.7 },
+      { name: "reviewer", chip: "opus", out: "READY", delay: 1.7, dur: 1.3 },
+    ],
+  },
+];
+/* The archived 2.0 landing shares this component: it keeps the session of that release, with no agent lanes. */
+const legacy = /\/2\.0(\/|$)/.test(Astro.url.pathname);
+const legacyPhases: Phase[] = [
+  { cmd: "/sdd:spec", arg: "feat user can reset password via email", out: pl ? "gałąź feat/password-reset, spec.md" : "branch feat/password-reset, spec.md", pill: "draft", kind: "draft", hold: 0.5, lanes: [] },
+  { cmd: "/sdd:clarify", out: pl ? "3 pytania zamknięte" : "3 questions closed", pill: "clarified", kind: "ready", hold: 0.5, lanes: [] },
+  { cmd: "/sdd:plan", out: pl ? "plan.md zatwierdzony w Plan Mode" : "plan.md approved in Plan Mode", pill: "planned", kind: "ready", hold: 0.5, lanes: [] },
+  { cmd: "/sdd:tasks", out: pl ? "tasks.md, 5 zadań" : "tasks.md, 5 tasks", pill: "tasks-ready", kind: "ready", hold: 0.5, lanes: [] },
+  { cmd: "/sdd:implement", arg: "all", out: pl ? "T1 do T5 zaimplementowane" : "T1 to T5 implemented", pill: "in-progress", kind: "progress", hold: 0.5, lanes: [] },
+  { cmd: "/sdd:review", out: pl ? "READY, 12 z 12 kryteriów spełnionych" : "READY, 12 of 12 criteria met", pill: "done", kind: "done", hold: 0.5, lanes: [] },
+];
+const session = legacy ? legacyPhases : phases;
+const last = session[session.length - 1];
+const SLOTS = 4;
 
 const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\n/plugin install sdd@spec-driven-development";
 ---
@@ -76,32 +166,82 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
   </div>
 
   <figure class="stage" aria-label={t.stage}>
-    <div class="bar" aria-hidden="true">
-      <span class="dots"><i></i><i></i><i></i></span>
-      <span class="path">specs/password-reset/</span>
+    <div class="bar">
+      <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="path">{legacy ? "specs/password-reset/" : "specs/user-can-reset-password-via-email/"}</span>
+      <button type="button" class="replay" hidden>
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.78M2.75 2.5v2.75H5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        {t.replay}
+      </button>
     </div>
     <ol class="log">
       {
-        lines.map((l, i) => (
-          <li style={`--i:${i}`}>
+        session.map((p) => (
+          <li data-state="done">
             <p class="cmd">
               <span class="prompt" aria-hidden="true">&gt;</span>
-              <b>{l.cmd}</b>
-              {l.arg && <span class="arg">{l.arg}</span>}
+              <b>{p.cmd}</b>
+              {p.arg && <span class="arg">{p.arg}</span>}
             </p>
             <p class="res">
-              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                <path d="m3.5 8.5 3 3 6-7" pathLength="1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              <span class="out">{l.out}</span>
-              <span class="pill" data-kind={l.kind}>{l.pill}</span>
+              <span class="ico" aria-hidden="true">
+                <svg class="spin" viewBox="0 0 16 16" width="14" height="14">
+                  <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="20 40" />
+                </svg>
+                <svg class="check" viewBox="0 0 16 16" width="14" height="14">
+                  <path d="m3.5 8.5 3 3 6-7" pathLength="1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="txt">
+                <span class="busy">{t.running}</span>
+                <span class="fin">
+                  <span class="out">{p.out}</span>
+                  <span class="pill" data-kind={p.kind}>{p.pill}</span>
+                </span>
+              </span>
             </p>
           </li>
         ))
       }
     </ol>
+    {!legacy && <div class="lanes" aria-hidden="true">
+      <div class="lanes-head">
+        <span class="lanes-title">{t.agents}</span>
+        <code class="lanes-cmd">{last.cmd}</code>
+        <span class="lanes-state" data-live="false">
+          <i></i>
+          <span class="when-live">{t.live}</span>
+          <span class="when-done">{t.done}</span>
+        </span>
+      </div>
+      <p class="idle" hidden></p>
+      <ul>
+        {
+          Array.from({ length: SLOTS }, (_, i) => last.lanes[i]).map((l) => (
+            <li data-state={l ? "done" : "empty"}>
+              <span class="st">
+                <svg class="spin" viewBox="0 0 16 16" width="12" height="12">
+                  <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="20 40" />
+                </svg>
+                <svg class="check" viewBox="0 0 16 16" width="12" height="12">
+                  <path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+              <span class="ln">{l?.name}</span>
+              <span class="chip" data-chip={l?.chip}>{l ? l.label ?? chipText[l.chip] : ""}</span>
+              <span class="track"><span class="fill"></span></span>
+              <span class="lo">{l?.out}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>}
   </figure>
 </div>
+
+<script type="application/json" id="hero-phases" set:html={JSON.stringify({ phases: session, chipText })} />
 
 <script is:inline>
   /* Section reveal is opt-in: hidden states exist only once this flag is set */
@@ -110,6 +250,86 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
     setTimeout(() => {
       if (!document.documentElement.dataset.revealLive) document.documentElement.classList.remove("reveal-ready");
     }, 3000);
+    /* The session replays from empty: hide the finished state before the first paint */
+    const steps = document.querySelectorAll(".hero .log > li");
+    steps.forEach((s) => (s.dataset.state = "pending"));
+    setTimeout(() => {
+      if (!document.querySelector(".hero .stage.animated")) steps.forEach((s) => (s.dataset.state = "done"));
+    }, 3000);
+  }
+</script>
+
+<script>
+  /* The session plays once: each command runs, its agents fill their lanes, then it settles.
+     Without JS or with reduced motion the finished state rendered by the server stays as is. */
+  type Lane = { name: string; chip: string; label?: string; out: string; delay: number; dur: number };
+  type Phase = { cmd: string; idle?: string; hold?: number; lanes: Lane[] };
+  const stage = document.querySelector<HTMLElement>(".hero .stage");
+  const json = document.getElementById("hero-phases");
+  if (stage && json && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const { phases, chipText } = JSON.parse(json.textContent ?? "{}") as { phases: Phase[]; chipText: Record<string, string> };
+    const steps = Array.from(stage.querySelectorAll<HTMLLIElement>(".log > li"));
+    const slots = Array.from(stage.querySelectorAll<HTMLLIElement>(".lanes li"));
+    const cmd = stage.querySelector<HTMLElement>(".lanes-cmd");
+    const live = stage.querySelector<HTMLElement>(".lanes-state");
+    const idle = stage.querySelector<HTMLElement>(".idle");
+    const list = stage.querySelector<HTMLElement>(".lanes ul");
+    const replay = stage.querySelector<HTMLButtonElement>(".replay")!;
+    const SPEED = 0.85;
+    let run = 0;
+    const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000 * SPEED));
+
+    const fill = (li: HTMLLIElement, l?: Lane) => {
+      li.dataset.state = l ? "wait" : "empty";
+      li.querySelector(".ln")!.textContent = l?.name ?? "";
+      const chip = li.querySelector<HTMLElement>(".chip")!;
+      chip.dataset.chip = l?.chip ?? "";
+      chip.textContent = l ? l.label ?? chipText[l.chip] : "";
+      li.querySelector(".lo")!.textContent = l?.out ?? "";
+      li.style.setProperty("--dur", `${(l?.dur ?? 0) * SPEED}s`);
+    };
+
+    const play = async () => {
+      const id = ++run;
+      replay.hidden = true;
+      steps.forEach((s) => (s.dataset.state = "pending"));
+      for (const [i, p] of phases.entries()) {
+        if (id !== run) return;
+        steps[i].dataset.state = "run";
+        if (cmd && live && idle && list) {
+          cmd.textContent = p.cmd;
+          live.dataset.live = "true";
+          idle.hidden = p.lanes.length > 0;
+          idle.textContent = p.idle ?? "";
+          list.hidden = p.lanes.length === 0;
+        }
+        slots.forEach((li, k) => fill(li, p.lanes[k]));
+        p.lanes.forEach((l, k) => {
+          setTimeout(() => id === run && (slots[k].dataset.state = "run"), l.delay * 1000 * SPEED);
+          setTimeout(() => id === run && (slots[k].dataset.state = "done"), (l.delay + l.dur) * 1000 * SPEED);
+        });
+        const span = p.lanes.length ? Math.max(...p.lanes.map((l) => l.delay + l.dur)) : (p.hold ?? 1);
+        await sleep(span + 0.35);
+        if (id !== run) return;
+        steps[i].dataset.state = "done";
+        if (live) live.dataset.live = "false";
+        await sleep(0.45);
+      }
+      replay.hidden = false;
+    };
+
+    replay.addEventListener("click", play);
+    stage.classList.add("animated");
+    /* start when the stage is first seen: below the fold on a phone */
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        setTimeout(play, 400);
+      },
+      { threshold: 0.35 },
+    );
+    seen.observe(stage);
   }
 </script>
 
@@ -167,7 +387,6 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
     });
   });
 </script>
-
 <style>
   .hero {
     display: grid;
@@ -178,9 +397,16 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
   }
   @media (min-width: 64rem) {
     .hero {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 28.5rem);
-      gap: 3.5rem;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 29rem);
+      gap: 2.5rem;
       padding-block: clamp(2.5rem, 7vh, 5rem) 2rem;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 33rem);
+      gap: 3rem;
     }
   }
 
@@ -276,35 +502,45 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
     color: var(--sl-color-green-high);
   }
 
-  /* Stage: a terminal that is dark in both themes */
+
+  /* Stage: a session window that is dark in both themes */
   .stage {
     --t-bg: #0b0e15;
+    --t-panel: #0e121c;
     --t-line: #1e2535;
     --t-text: #e5e7eb;
     --t-dim: #9ca3af;
+    --t-faint: #6b7280;
     --t-cmd: #93c5fd;
+    --t-ok: #34d399;
+    --t-run: #fbbf24;
     margin: 0;
     min-width: 0;
     border: 1px solid var(--t-line);
-    border-radius: 0.75rem;
+    border-radius: 0.85rem;
     background: var(--t-bg);
     color: var(--t-text);
     box-shadow:
       0 1px 0 rgb(255 255 255 / 0.04) inset,
-      0 28px 56px -28px rgb(37 99 235 / 0.45),
+      0 30px 60px -30px rgb(37 99 235 / 0.5),
       0 8px 20px -12px rgb(0 0 0 / 0.5);
     overflow: hidden;
+  }
+  .stage p {
+    margin: 0;
   }
   .bar {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.7rem 1rem;
+    min-height: 2.6rem;
+    padding: 0.45rem 0.6rem 0.45rem 1rem;
     border-bottom: 1px solid var(--t-line);
     background: #0f1320;
   }
   .dots {
     display: inline-flex;
+    flex: none;
     gap: 0.4rem;
   }
   .dots i {
@@ -314,35 +550,67 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
     background: #2a3246;
   }
   .path {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-family: var(--sl-font-mono);
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     color: var(--t-dim);
   }
+  .replay {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 1.75rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--t-line);
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--t-dim);
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .replay[hidden] {
+    display: none;
+  }
+  .replay:hover {
+    color: var(--t-text);
+    border-color: #334155;
+  }
+  .replay:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Log: one line per command, its result below */
   .log {
     list-style: none;
     margin: 0;
-    padding: 1.1rem 1.1rem 1.25rem;
+    padding: 1rem 1.1rem 1.05rem;
     display: grid;
-    gap: 0.95rem;
+    gap: 0.7rem;
     font-family: var(--sl-font-mono);
   }
   .log li {
     margin: 0;
     display: grid;
-    gap: 0.3rem;
-  }
-  .log p {
-    margin: 0;
+    gap: 0.2rem;
+    transition: opacity 0.3s ease-out;
   }
   .cmd {
     display: flex;
     flex-wrap: wrap;
     gap: 0 0.5rem;
-    font-size: 0.8rem;
-    line-height: 1.55;
+    font-size: 0.78rem;
+    line-height: 1.5;
   }
   .prompt {
-    color: var(--t-dim);
+    color: var(--t-faint);
   }
   .cmd b {
     font-weight: 600;
@@ -353,26 +621,53 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
     overflow-wrap: anywhere;
   }
   .res {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.5rem;
+    min-height: 1.3rem;
+    padding-inline-start: 1.05rem;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: var(--t-dim);
+  }
+  .ico {
+    display: inline-grid;
+    padding-top: 0.12rem;
+  }
+  /* "running…" and the result share one cell, so a line is as tall as its result from the start */
+  .txt {
+    display: grid;
+    min-width: 0;
+  }
+  .busy,
+  .fin {
+    grid-area: 1 / 1;
+  }
+  .fin {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.3rem 0.55rem;
-    padding-inline-start: 1.1rem;
-    font-size: 0.74rem;
-    line-height: 1.5;
-    color: var(--t-dim);
+    gap: 0.2rem 0.5rem;
+    min-width: 0;
   }
-  .res svg {
-    flex: none;
-    color: #34d399;
+  .ico svg,
+  .st svg {
+    grid-area: 1 / 1;
+  }
+  .check {
+    color: var(--t-ok);
+  }
+  .spin {
+    color: var(--t-run);
   }
   .out {
     min-width: 0;
   }
   .pill {
-    padding: 0.05rem 0.5rem;
+    padding: 0.02rem 0.5rem;
     border-radius: 999px;
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     font-weight: 500;
     color: var(--c);
     background: color-mix(in srgb, var(--c) 14%, transparent);
@@ -390,16 +685,198 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
   .pill[data-kind="done"] {
     --c: #34d399;
   }
+  .busy {
+    color: var(--t-run);
+  }
+  /* states: pending (not reached), run (agents working), done */
+  .log li[data-state="pending"] {
+    opacity: 0;
+  }
+  /* states only toggle visibility: every line keeps its final size, so the window never resizes */
+  .log li[data-state="pending"] .res,
+  .log li[data-state="run"] :is(.check, .fin),
+  .log li[data-state="done"] :is(.spin, .busy) {
+    visibility: hidden;
+  }
+
+  /* Lanes: what runs now, one row per agent, like the board's live strip */
+  .lanes {
+    padding: 0.8rem 1.1rem 1rem;
+    border-top: 1px solid var(--t-line);
+    background: var(--t-panel);
+    font-family: var(--sl-font-mono);
+  }
+  .lanes-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.55rem;
+    font-size: 0.66rem;
+  }
+  .lanes-title {
+    font-family: var(--sl-font);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--t-faint);
+  }
+  .lanes-cmd {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0.68rem;
+    color: var(--t-cmd);
+  }
+  .lanes-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-inline-start: auto;
+    color: var(--t-dim);
+  }
+  .lanes-state i {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--t-ok);
+  }
+  .lanes-state[data-live="true"] i {
+    background: var(--t-run);
+  }
+  .lanes-state[data-live="true"] .when-done,
+  .lanes-state[data-live="false"] .when-live {
+    display: none;
+  }
+  .lanes ul,
+  .idle {
+    height: calc(4 * 1.55rem + 3 * 0.3rem);
+  }
+  .lanes ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-auto-rows: 1.55rem;
+    gap: 0.3rem;
+  }
+  .lanes ul[hidden],
+  .idle[hidden] {
+    display: none;
+  }
+  .idle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--t-line);
+    border-radius: 0.4rem;
+    font-size: 0.7rem;
+    color: var(--t-dim);
+  }
+  .lanes li {
+    display: grid;
+    grid-template-columns: 0.9rem minmax(0, 8.6rem) 3.6rem minmax(1.5rem, 1fr) minmax(0, 4.6rem);
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0;
+    font-size: 0.7rem;
+    transition: opacity 0.25s ease-out;
+  }
+  .lanes li[data-state="empty"] {
+    visibility: hidden;
+  }
+  .lanes li[data-state="wait"] {
+    opacity: 0.45;
+  }
+  .st {
+    display: inline-grid;
+  }
+  .lanes li:not([data-state="run"]) .st .spin,
+  .lanes li:not([data-state="done"]) .st .check {
+    visibility: hidden;
+  }
+  .ln {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--t-text);
+  }
+  .chip {
+    justify-self: start;
+    padding: 0.02rem 0.45rem;
+    border-radius: 999px;
+    font-family: var(--sl-font);
+    font-size: 0.62rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--c, #cbd5e1);
+    background: color-mix(in srgb, var(--c, #94a3b8) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c, #94a3b8) 36%, transparent);
+  }
+  .chip[data-chip="haiku"] {
+    --c: #34d399;
+  }
+  .chip[data-chip="sonnet"] {
+    --c: #60a5fa;
+  }
+  .chip[data-chip="opus"] {
+    --c: #fbbf24;
+  }
+  .chip[data-chip="cli"],
+  .chip[data-chip="flow"] {
+    --c: #a5b4fc;
+  }
+  .track {
+    position: relative;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: #1a2132;
+    overflow: hidden;
+  }
+  .fill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #2563eb, #60a5fa);
+    transform-origin: left;
+    transform: scaleX(1);
+  }
+  .lanes li[data-state="done"] .fill {
+    background: linear-gradient(90deg, #059669, #34d399);
+  }
+  .lanes li[data-state="wait"] .fill {
+    transform: scaleX(0);
+  }
+  .lo {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: end;
+    color: var(--t-dim);
+  }
+  .lanes li:not([data-state="done"]) .lo {
+    visibility: hidden;
+  }
+
+  @media (max-width: 30rem) {
+    .lanes li {
+      grid-template-columns: 0.8rem minmax(0, 1fr) 3.3rem minmax(0, 4.5rem);
+      gap: 0.4rem;
+    }
+    /* phones: the spinner and the check carry the state, the bar gives its room to the result */
+    .track {
+      display: none;
+    }
+  }
 
   .copy-btn:active {
     transform: scale(0.97);
   }
-  .res svg path {
+  .ico .check path {
     stroke-dasharray: 1;
   }
 
-  /* One authored moment: the copy settles in, then the session writes itself line by line.
-     Each line is a beat: command, then the check draws, then the status pill lands. */
+  /* Motion: the copy settles in, then the session plays once. Each command runs, its agents fill
+     their lanes in parallel, and the line settles with a check and its status pill. */
   @media (prefers-reduced-motion: no-preference) {
     .copy > * {
       animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -417,26 +894,33 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
     .stage {
       animation: rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
     }
-    .log li {
-      --d: calc(0.6s + var(--i) * 0.46s);
+    .spin {
+      animation: turn 0.9s linear infinite;
+      transform-origin: center;
     }
-    .log .cmd {
-      animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--d) both;
+    .animated .log li[data-state="run"] .cmd {
+      animation: rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    .log .res {
-      animation: fade 0.3s ease-out calc(var(--d) + 0.22s) both;
+    .animated .log li[data-state="done"] .check path {
+      animation: draw 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    .res svg path {
-      animation: draw 0.35s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--d) + 0.26s) both;
-    }
-    .pill {
+    .animated .log li[data-state="done"] .pill {
       transform-origin: left center;
-      animation: pop 0.4s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--d) + 0.4s) both;
+      animation: pop 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
     }
-    .log li:last-child .pill {
+    .animated .log li:last-child[data-state="done"] .pill {
       animation:
-        pop 0.4s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--d) + 0.4s) both,
-        ping 1.1s ease-out calc(var(--d) + 0.55s) 1 both;
+        pop 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both,
+        ping 1.1s ease-out 0.3s 1 both;
+    }
+    .animated .lanes li[data-state="run"] .fill {
+      animation: grow var(--dur, 1s) cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+    .animated .lanes li[data-state="done"] .lo {
+      animation: fade 0.3s ease-out both;
+    }
+    .animated .lanes-state[data-live="true"] i {
+      animation: pulse 1.2s ease-in-out infinite;
     }
     @keyframes rise {
       from {
@@ -447,6 +931,19 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
     @keyframes fade {
       from {
         opacity: 0;
+      }
+    }
+    @keyframes turn {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    @keyframes grow {
+      from {
+        transform: scaleX(0);
+      }
+      to {
+        transform: scaleX(1);
       }
     }
     @keyframes draw {
@@ -469,6 +966,11 @@ const installCmd = "/plugin marketplace add JanSzewczyk/spec-driven-development\
       }
       to {
         box-shadow: 0 0 0 9px transparent;
+      }
+    }
+    @keyframes pulse {
+      50% {
+        opacity: 0.35;
       }
     }
   }

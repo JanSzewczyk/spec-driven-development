@@ -68,6 +68,7 @@ export default defineConfig({
           translations: { pl: "Koncepcje" },
           items: [
             "concepts/workflow",
+            "concepts/planning",
             "concepts/tasks",
             "concepts/status-lifecycle",
             "concepts/projects",

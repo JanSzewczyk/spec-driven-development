@@ -18,17 +18,19 @@ import Architecture from '../../../components/Architecture.astro';
 |---|---|---|---|
 | **Constitution** | [`/sdd:constitution`](/spec-driven-development/commands/constitution/) | Stack, conventions, **WHAT NOT TO DO** with rationale, testing philosophy. | `constitution.md` |
 | **Specify** | [`/sdd:spec`](/spec-driven-development/commands/spec/) | Branch plus a business-only spec. | `spec.md` |
-| **Clarify** | [`/sdd:clarify`](/spec-driven-development/commands/clarify/) | Finds gaps, asks up to 5 questions with proposed answers. | `spec.md` |
+| **Clarify** | [`/sdd:clarify`](/spec-driven-development/commands/clarify/) | Sizes the feature, runs research agents in parallel, asks up to 5 questions, records Decisions, asks you to approve the spec. | `spec.md`, `research/` |
 | **Plan** | [`/sdd:plan`](/spec-driven-development/commands/plan/) | Decisions, contracts, file-by-file changes, risks. Plan Mode. | `plan.md` |
-| **Tasks** | [`/sdd:tasks`](/spec-driven-development/commands/tasks/) | Self-contained, Jira-like tasks under one Epic. | `tasks.md` + commit |
+| **Tasks** | [`/sdd:tasks`](/spec-driven-development/commands/tasks/) | Self-contained, Jira-like tasks under one Epic, checked by `sdd task check` and `plan-reviewer`. | `tasks.md` + commit |
 | **Implement** | [`/sdd:implement`](/spec-driven-development/commands/implement/) | Brief per task, handed to your flow. Does not verify. | task commits |
 | **Review** | [`/sdd:review`](/spec-driven-development/commands/review/) | Tests, verifier, checks, then READY or NOT READY. | `review.md` + PR |
 | **Retro** | [`/sdd:retro`](/spec-driven-development/commands/retro/) | Mistakes become constitution rules. | constitution §5 |
 | **Analyze** | [`/sdd:analyze`](/spec-driven-development/commands/analyze/) | Drift check across spec, plan, tasks and code. | nothing |
 
 <Aside type="tip" title="Three human checkpoints">
-You decide at **Clarify** (answers), **Plan** (approving the dialog) and **Review** (confirming commit and PR). Everything between is mechanical.
+You decide at **Clarify** (answers and approving the spec), **Plan** (approving the dialog) and **Review** (confirming commit and PR). Research, plan review and task checks between them run without you; `plan-reviewer` asks only when two fix rounds leave a P1.
 </Aside>
+
+Size, research, spec approval, task interfaces and the plan review in detail: [Planning and research](/spec-driven-development/concepts/planning/).
 
 ## How the pieces fit
 

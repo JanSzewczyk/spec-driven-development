@@ -10,9 +10,9 @@ const steps = [
   { cmd: "doctor", show: "/sdd:doctor init", en: ["Init", "Bootstraps specs/, detects projects"], pl: ["Init", "Tworzy specs/, wykrywa projekty"], writes: "specs/" },
   { cmd: "constitution", en: ["Constitution", "Stack, rules and WHAT NOT TO DO"], pl: ["Constitution", "Stack, reguły i WHAT NOT TO DO"], writes: "constitution.md" },
   { cmd: "spec", en: ["Specify", "Branch and a business-only spec"], pl: ["Specify", "Gałąź i spec wyłącznie biznesowy"], writes: "spec.md" },
-  { cmd: "clarify", en: ["Clarify", "Up to 5 questions with proposed answers"], pl: ["Clarify", "Do 5 pytań z proponowanymi odpowiedziami"], writes: "spec.md" },
+  { cmd: "clarify", en: ["Clarify", "Size, parallel research, questions, approval"], pl: ["Clarify", "Rozmiar, research równolegle, pytania, akceptacja"], writes: "spec.md + research/" },
   { cmd: "plan", en: ["Plan", "Decisions, scope and risks, in Plan Mode"], pl: ["Plan", "Decyzje, zakres i ryzyka, w Plan Mode"], writes: "plan.md" },
-  { cmd: "tasks", en: ["Tasks", "Self-contained, Jira-like tickets"], pl: ["Tasks", "Samodzielne tickety w stylu Jiry"], writes: "tasks.md" },
+  { cmd: "tasks", en: ["Tasks", "Jira-like tickets and a plan review"], pl: ["Tasks", "Tickety w stylu Jiry i recenzja planu"], writes: "tasks.md" },
   { cmd: "implement", en: ["Implement", "Hand-off to your own flow"], pl: ["Implement", "Przekazanie do Twojego flow"], writes: pl ? "commity" : "commits" },
   { cmd: "review", en: ["Review", "Verdict: READY or NOT READY"], pl: ["Review", "Werdykt: READY lub NOT READY"], writes: "review.md" },
 ].map((s) => ({ ...s, show: s.show ?? `/sdd:${s.cmd}`, label: (pl ? s.pl : s.en)[0], note: (pl ? s.pl : s.en)[1] }));
