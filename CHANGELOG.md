@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.0] — 2026-12-18
+
+`sdd` goes to 2.9.0.
+
+### Changed
+
+- `/sdd:plan` calls `EnterPlanMode` when the session is not in Plan Mode, so the plan ends in an `ExitPlanMode` approval you can accept or send back with feedback. Declined → the plan is written directly, as before.
+- `/sdd:plan` updates an existing `plan.md` instead of drafting from scratch; `sdd context plan` notes that the plan exists.
+- The spec moves to `planned` only after the plan is approved. Without Plan Mode the plan stays a draft until you say it is approved.
+- A stale `history.md` or `risks.md` note is re-run in `/sdd:plan` like the other research notes.
+
 ## [2.8.0] — 2026-12-17
 
 `sdd` goes to 2.8.0.
