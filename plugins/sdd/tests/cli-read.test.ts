@@ -231,6 +231,7 @@ test('context: plan gets the feature, criteria, projects and §2 commands', () =
   const text = renderContext(r)
   expect(text).toContain('- [x] AC1: valid credentials')
   expect(text).toContain('epic ULOG')
+  expect(text).toContain('plan.md exists (status ')
 })
 
 test('context: implement carries the next tasks and loads worktree.md only with isolation worktree', () => {

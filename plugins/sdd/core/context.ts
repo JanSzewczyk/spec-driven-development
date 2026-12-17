@@ -180,6 +180,7 @@ export function skillContext(input: ContextInput): ContextResult | { error: stri
       break
     case 'plan':
       if (input.constitution === null) out.notes.push('specs/constitution.md is missing: plan without it and say so, or run `/sdd:doctor init` first.')
+      if (feature.plan !== null) out.notes.push(`specs/${feature.slug}/plan.md exists (status ${feature.plan}): read it and update it, do not draft from scratch.`)
       break
     case 'tasks':
       if (feature.plan === null) return stop(`specs/${feature.slug}/plan.md is missing. Run \`/sdd:plan\` first.`)
