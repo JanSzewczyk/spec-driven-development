@@ -5,18 +5,18 @@ description: Generate plan.md in Plan Mode.
 
 import { Steps, Aside, Badge } from '@astrojs/starlight/components';
 
-<Badge text="Run in Plan Mode (Shift+Tab)" variant="caution" />
+<Badge text="Enters Plan Mode itself" variant="caution" />
 
 <Steps>
 
-1. Reads the research notes `/sdd:clarify` wrote (`specs/<slug>/research/`). Without them a [`codebase-surveyor`](/spec-driven-development/agents/overview/#research-agents) maps each affected project, and `docs-researcher` reads the reference sources the spec links.
+1. Enters Plan Mode (you confirm) and reads the existing `plan.md` when there is one: it is updated, not redrafted. Reads the research notes `/sdd:clarify` wrote (`specs/<slug>/research/`). Without them a [`codebase-surveyor`](/spec-driven-development/agents/overview/#research-agents) maps each affected project, and `docs-researcher` reads the reference sources the spec links.
 2. Real forks are put to you as questions, each with a recommendation.
-3. Claude drafts the plan in the session's plan file and calls ExitPlanMode.
-4. **Approving that dialog is your review.** Only then is it saved to `specs/<slug>/plan.md`.
+3. Claude drafts the plan (or the update) in the session's plan file and calls ExitPlanMode. Send it back with feedback as often as needed.
+4. **Approving that dialog is your review.** Only then is it saved to `specs/<slug>/plan.md` and the spec moves to `planned`.
 
 </Steps>
 
-Without Plan Mode the plan is written directly and the command stops for you to read it.
+If you decline Plan Mode, the plan is written directly as a draft and the spec stays as it is until you say the plan is approved.
 
 ## What `plan.md` holds
 

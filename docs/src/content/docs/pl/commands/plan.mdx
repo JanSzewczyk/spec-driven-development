@@ -5,18 +5,18 @@ description: Generuje plan.md w Plan Mode.
 
 import { Steps, Aside, Badge } from '@astrojs/starlight/components';
 
-<Badge text="Uruchom w Plan Mode (Shift+Tab)" variant="caution" />
+<Badge text="Sam wchodzi w Plan Mode" variant="caution" />
 
 <Steps>
 
-1. Czyta notatki researchu zapisane przez `/sdd:clarify` (`specs/<slug>/research/`). Bez nich [`codebase-surveyor`](/spec-driven-development/pl/agents/overview/#agenci-researchu) mapuje każdy dotknięty projekt, a `docs-researcher` czyta źródła referencyjne linkowane w specu.
+1. Wchodzi w Plan Mode (potwierdzasz) i czyta istniejący `plan.md`, jeśli jest: aktualizuje go zamiast pisać od nowa. Czyta notatki researchu zapisane przez `/sdd:clarify` (`specs/<slug>/research/`). Bez nich [`codebase-surveyor`](/spec-driven-development/pl/agents/overview/#agenci-researchu) mapuje każdy dotknięty projekt, a `docs-researcher` czyta źródła referencyjne linkowane w specu.
 2. Prawdziwe rozwidlenia trafiają do Ciebie jako pytania, każde z rekomendacją.
-3. Claude przygotowuje plan w pliku planu sesji i wywołuje ExitPlanMode.
-4. **Zatwierdzenie tego dialogu jest Twoim review.** Dopiero wtedy plan jest zapisywany do `specs/<slug>/plan.md`.
+3. Claude przygotowuje plan (lub jego aktualizację) w pliku planu sesji i wywołuje ExitPlanMode. Możesz odesłać go z uwagami dowolną liczbę razy.
+4. **Zatwierdzenie tego dialogu jest Twoim review.** Dopiero wtedy plan jest zapisywany do `specs/<slug>/plan.md`, a spec przechodzi w `planned`.
 
 </Steps>
 
-Bez Plan Mode plan jest zapisywany od razu, a komenda zatrzymuje się, abyś go przeczytał.
+Jeśli odmówisz wejścia w Plan Mode, plan jest zapisywany od razu jako szkic, a spec zostaje bez zmian, dopóki nie potwierdzisz planu.
 
 ## Co zawiera `plan.md`
 
