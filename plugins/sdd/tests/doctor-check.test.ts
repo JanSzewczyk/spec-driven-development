@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { loadCapabilities, parseCapabilities, parseLegacyCapabilities } from '../core/capabilities.ts'
+import { implementationSettings, loadCapabilities, parseCapabilities, parseLegacyCapabilities, rolesOf } from '../core/capabilities.ts'
 import { needs, runChecks } from '../core/check.ts'
 import { effectiveConfig, flowRefs } from '../core/config.ts'
 import { configValues } from '../core/config-edit.ts'
@@ -30,7 +30,7 @@ const CONSTITUTION = `# Project Constitution
 - x
 `
 
-const CAPABILITIES = `format: 3
+const CAPABILITIES = `format: 4
 
 projects:
   - name: web
@@ -43,10 +43,11 @@ projects:
     stack: Python 3.13, FastAPI; uv
 
 implementation:
-  default: in-session
+  default:
+    code: in-session
   projects:
-    api: agent:python-developer
-  isolation: none
+    api:
+      code: agent:python-developer
 
 actions:
   branch: null
@@ -237,15 +238,15 @@ test('commandOf skips cd and env assignments', () => {
 })
 
 test('capabilities: legacy ui key and unknown values warn', () => {
-  const caps = CAPABILITIES.replace('tests: run', 'tests: run\n  ui: auto').replace('default: in-session', 'default: someone')
+  const caps = CAPABILITIES.replace('tests: run', 'tests: run\n  ui: auto').replace('code: in-session', 'code: someone')
   const r = runChecks(allTools(snapshot({ capabilities: caps })))
   const t = texts(r, 3).join('\n')
   expect(t).toContain('`ui:`')
-  expect(t).toContain('implementation.default: "someone"')
+  expect(t).toContain('implementation.default.code: "someone"')
 })
 
 test('capabilities: projects and constitution must agree', () => {
-  const caps = CAPABILITIES.replace('- name: api', '- name: worker').replace('    api: agent:python-developer', '    worker: agent:python-developer')
+  const caps = CAPABILITIES.replace('- name: api', '- name: worker').replace('    api:\n', '    worker:\n')
   const t = texts(runChecks(allTools(snapshot({ capabilities: caps }))), 3).join('\n')
   expect(t).toContain('"worker" is in specs/capabilities.yml but not in constitution')
   expect(t).toContain('"api" is in constitution section 2 but not in specs/capabilities.yml')
@@ -264,10 +265,10 @@ test('legacy capabilities.md: read like the YAML file, plus one migrate warning'
   expect(parseLegacyCapabilities(LEGACY.replace('## Projects', '## Stack profile')).projects.length).toBe(2)
 })
 
-test('legacy capabilities.md: isolation, merge and parallel move under worktree; commit is dropped', () => {
+test('legacy capabilities.md: merge, parallel and commit are dropped; isolation is kept to be reported', () => {
   const md = LEGACY.replace('commit: off', 'commit: task\nisolation: worktree\nmerge: auto\nparallel: 2')
-  expect(parseLegacyCapabilities(md).doc.implementation).toEqual({ default: 'in-session', projects: { api: 'agent:python-developer' }, isolation: { worktree: { merge: 'auto', parallel: '2' } } })
-  expect((parseLegacyCapabilities(LEGACY.replace('commit: off', 'merge: auto')).doc.implementation as any).isolation).toBeUndefined()
+  expect(parseLegacyCapabilities(md).doc.implementation).toEqual({ default: 'in-session', projects: { api: 'agent:python-developer' }, isolation: 'worktree' })
+  expect((parseLegacyCapabilities(LEGACY.replace('commit: off', 'isolation: none')).doc.implementation as any).isolation).toBeUndefined()
 })
 
 test('legacy capabilities.md: an npm-scoped project line is read', () => {
@@ -284,7 +285,7 @@ test('the YAML file wins over the legacy one', () => {
 test('capabilities: a YAML syntax error fails check 3 with its line', () => {
   const r = runChecks(allTools(snapshot({ capabilities: CAPABILITIES.replace('  tests: run', '  tests: &x run') })))
   expect(r.checks[2].status).toBe('fail')
-  expect(texts(r, 3)).toEqual([expect.stringMatching(/^line 25: anchors/)])
+  expect(texts(r, 3)).toEqual([expect.stringMatching(/^line 26: anchors/)])
 })
 
 test('capabilities: an npm-scoped project name must be quoted', () => {
@@ -297,7 +298,7 @@ test('capabilities: an npm-scoped project name must be quoted', () => {
 })
 
 test('capabilities: unknown keys, wrong shapes and an old format warn', () => {
-  const caps = CAPABILITIES.replace('format: 3', 'format: 2\nextra: 1').replace('  ci: on', '  ci: on\n  verbose: yes').replace('checks: [agent:qa]', 'checks: agent:qa').replace('    stack: Python 3.13, FastAPI; uv', '    stack: x\n    repo: maybe\n    owner: me')
+  const caps = CAPABILITIES.replace('format: 4', 'format: 2\nextra: 1').replace('  ci: on', '  ci: on\n  verbose: yes').replace('checks: [agent:qa]', 'checks: agent:qa').replace('    stack: Python 3.13, FastAPI; uv', '    stack: x\n    repo: maybe\n    owner: me')
   const t = texts(runChecks(allTools(snapshot({ capabilities: caps }))), 3).join('\n')
   expect(t).toContain('`format` is 2')
   expect(t).toContain('unknown key "extra"')
@@ -405,7 +406,7 @@ test('a command: value whose executable is missing is a tooling warning', () => 
 })
 
 test('capabilities at their defaults ask for /sdd:capabilities; a set value does not', () => {
-  const defaults = CAPABILITIES.replace('    api: agent:python-developer\n', '').replace('commit: skill:create-commit', 'commit: null').replace('checks: [agent:qa]', 'checks: []')
+  const defaults = CAPABILITIES.replace('    api:\n      code: agent:python-developer\n', '').replace('commit: skill:create-commit', 'commit: null').replace('checks: [agent:qa]', 'checks: []')
   expect(texts(runChecks(allTools(snapshot({ capabilities: defaults }))), 3).join('\n')).toContain('/sdd:capabilities')
   expect(texts(runChecks(allTools(snapshot())), 3).join('\n')).not.toContain('/sdd:capabilities')
 })
@@ -413,8 +414,9 @@ test('capabilities at their defaults ask for /sdd:capabilities; a set value does
 test('effectiveConfig shows set values and defaults per project', () => {
   const c = effectiveConfig(parseCapabilities(CAPABILITIES), CONSTITUTION)
   const impl = c.sections[1].entries
-  expect(impl.find((e) => e.key === 'api')).toEqual({ key: 'api', value: 'agent:python-developer', source: 'set' })
-  expect(impl.find((e) => e.key === 'web')).toEqual({ key: 'web', value: 'in-session', source: 'default' })
+  expect(impl.find((e) => e.key === 'api')).toEqual({ key: 'api', value: 'agent:python-developer', source: 'set', path: 'implementation.projects.api.code' })
+  expect(impl.find((e) => e.key === 'web')).toEqual({ key: 'web', value: 'in-session', source: 'default', path: 'implementation.projects.web.code' })
+  expect(impl.find((e) => e.key === 'tests' && e.parent === 'api')).toEqual({ key: 'tests', value: 'none', source: 'default', parent: 'api', path: 'implementation.projects.api.tests' })
   expect(c.sections[2].entries.find((e) => e.key === 'branch')?.source).toBe('default')
   expect(c.sections[2].entries.find((e) => e.key === 'commit')?.value).toBe('skill:create-commit')
   expect(c.sections[3].entries.find((e) => e.key === 'checks')?.value).toBe('agent:qa')
@@ -423,31 +425,40 @@ test('effectiveConfig shows set values and defaults per project', () => {
   expect(c.commands.length).toBe(2)
 })
 
-test('capabilities: isolation is none or worktree with its options under it', () => {
-  const run = (iso: string) => texts(runChecks(allTools(snapshot({ capabilities: CAPABILITIES.replace('  isolation: none', iso) }))), 3)
-  expect(run('  isolation: none')).toEqual([])
-  expect(run('  isolation:\n    worktree:')).toEqual([])
-  expect(run('  isolation: { worktree: {} }')).toEqual([])
-  expect(run('  isolation:\n    worktree:\n      merge: auto\n      parallel: 2')).toEqual([])
-  expect(run('  isolation: worktree').join()).toContain('write `worktree:` as a key')
-  expect(run('  isolation:\n    none: true').join()).toContain('not key(s) `none`')
-  expect(run('  isolation:\n    worktree:\n      merge: sideways\n      parallel: 0\n      fast: 1').join('\n')).toContain('`isolation.worktree.merge`: "sideways"')
-  expect(run('  isolation:\n    worktree:\n      parallel: 0').join()).toContain('`isolation.worktree.parallel`: "0"')
-  expect(run('  isolation:\n    worktree:\n      fast: 1').join()).toContain('unknown key "fast"')
-  expect(run('  isolation: none\n  merge: pr').join()).toContain('`merge` belongs under `isolation.worktree`')
-  const commit = runChecks(allTools(snapshot({ capabilities: CAPABILITIES.replace('  isolation: none', '  isolation: none\n  commit: off') }))).checks[2].findings
-  expect(commit.find((f) => f.text.includes('`commit` is no longer read'))?.fix).toBe('init')
+test('capabilities: roles, settings and the keys older versions read', () => {
+  const run = (from: string, to: string) => runChecks(allTools(snapshot({ capabilities: CAPABILITIES.replace(from, to) }))).checks[2].findings
+  const t = (from: string, to: string) => run(from, to).map((f) => f.text).join('\n')
+  expect(run('  default:\n    code: in-session', '  default:\n    code: in-session\n    tests: agent:tester')).toEqual([])
+  expect(t('    code: in-session', '    code: in-session\n    review: agent:x')).toContain('unknown key "review"')
+  expect(t('    code: in-session', '    code: none')).toContain('implementation.default.code: "none"')
+  expect(t('    code: in-session', '    code: in-session\n    tests: in-session')).toContain('implementation.default.tests: "in-session"')
+  expect(t('  projects:\n', '  developer_tests: some\n  parallel: 0\n  projects:\n')).toContain('implementation.developer_tests: "some" has an unknown value')
+  expect(t('  projects:\n', '  parallel: 0\n  projects:\n')).toContain('implementation.parallel: "0"')
+  for (const old of ['isolation: none', 'merge: pr', 'commit: off']) {
+    expect(run('  projects:\n', `  ${old}\n  projects:\n`).map((f) => f.fix)).toEqual(['init'])
+  }
+  const single = run('  default:\n    code: in-session', '  default: in-session')
+  expect(single.map((f) => [f.text.includes('old form'), f.fix])).toEqual([[true, 'init']])
+})
+
+test('rolesOf: a project inherits each role from the default; a format-3 value names the code role', () => {
+  const caps = parseCapabilities('implementation:\n  default:\n    code: agent:dev\n    tests: agent:qa\n  projects:\n    web:\n      code: agent:fe\n    api: agent:py\n    docs:\n      tests: none\n')
+  expect(rolesOf(caps, 'web')).toEqual({ code: 'agent:fe', tests: 'agent:qa' })
+  expect(rolesOf(caps, 'api')).toEqual({ code: 'agent:py', tests: 'agent:qa' })
+  expect(rolesOf(caps, 'docs')).toEqual({ code: 'agent:dev', tests: 'none' })
+  expect(rolesOf(null, 'x')).toEqual({ code: 'in-session', tests: 'none' })
+  expect(implementationSettings(caps)).toEqual({ developerTests: 'none', parallel: 2, fixRounds: 2 })
 })
 
 test('capabilities: project overrides must name a listed project', () => {
-  const t = texts(runChecks(allTools(snapshot({ capabilities: CAPABILITIES.replace('    api: agent:python-developer', '    api: agent:python-developer\n    ghost: in-session').replace('  default: auto', '  default: auto\n  projects:\n    web: nope') }))), 3).join('\n')
+  const t = texts(runChecks(allTools(snapshot({ capabilities: CAPABILITIES.replace('  projects:\n    api:\n', '  projects:\n    ghost: { code: in-session }\n    api:\n').replace('  default: auto', '  default: auto\n  projects:\n    web: nope') }))), 3).join('\n')
   expect(t).toContain('implementation.projects: "ghost" is not a listed project')
   expect(t).toContain('review.projects.web: "nope" is not skill:<name> | agent:<name>')
 })
 
 test('capabilities: an old format marker, an unset ci and a missing or old workflow ask for init', () => {
   const run = (over: Partial<Snapshot>) => runChecks(allTools(snapshot(over))).checks[2].findings
-  expect(run({ capabilities: CAPABILITIES.replace('format: 3\n', '') }).find((f) => f.text.includes('`format` is not set'))?.fix).toBe('init')
+  expect(run({ capabilities: CAPABILITIES.replace('format: 4\n', '') }).find((f) => f.text.includes('`format` is not set'))?.fix).toBe('init')
   expect(run({ capabilities: CAPABILITIES.replace('  ci: on\n', '') }).find((f) => f.text.includes('`review.ci` is not set'))?.fix).toBe('init')
   expect(run({ workflow: null }).find((f) => f.text.includes('is missing'))?.fix).toBe('init')
   expect(run({ workflow: '# sdd-workflow: 1\n' }).find((f) => f.text.includes('older than the template'))?.fix).toBe('init')
@@ -465,13 +476,12 @@ test('features: epic id is required, well formed and unique', () => {
   expect(t(TASKS.replace('LOG', 'LOG-7f3a'), TASKS.replace('LOG', 'OUT'))).not.toContain('epic id')
 })
 
-test('features: task branch and pr are validated', () => {
-  const run = (extra: string, caps = CAPABILITIES) => texts(runChecks(allTools(snapshot({ capabilities: caps, features: [{ slug: 'login', spec: SPEC, plan: PLAN, tasks: TASKS.replace('status: draft\ndepends_on: []', 'status: in-progress\ndepends_on: []\n' + extra), review: null }] }))), 7).join('\n')
-  expect(run('branch: feat/login--LOG-T1\npr: #12')).toBe('')
-  expect(run('branch: feat/other')).toContain('is not feat/login--LOG-T1')
-  expect(run('pr: soon')).toContain('pr "soon" is not a pull request')
-  const isolated = CAPABILITIES.replace('  isolation: none', '  isolation:\n    worktree:')
-  expect(run('', isolated)).toContain('in-progress with isolation: worktree but no `branch:`')
+test('features: leftover task branches and an unknown tests: value warn', () => {
+  const run = (extra: string, status = 'in-progress') => texts(runChecks(allTools(snapshot({ features: [{ slug: 'login', spec: SPEC, plan: PLAN, tasks: TASKS.replace('status: draft\ndepends_on: []', `status: ${status}\ndepends_on: []\n` + extra), review: null }] }))), 7).join('\n')
+  expect(run('branch: feat/login--LOG-T1')).toContain('left from task isolation')
+  expect(run('branch: feat/login--LOG-T1', 'review')).toBe('')
+  expect(run('tests: none')).toBe('')
+  expect(run('tests: maybe')).toContain('tests "maybe" is not `none`')
 })
 
 test('parseEpicId and the task branch and pr fields', () => {
@@ -509,18 +519,11 @@ test('planning: defaults, set values, bad values and the list of agents', () => 
   expect(t).toContain('planning: unknown key "depth"')
 })
 
-test('effectiveConfig shows merge and parallel only with isolation: worktree', () => {
-  const keys = (caps: string) => effectiveConfig(parseCapabilities(caps), CONSTITUTION).sections[1].entries.map((e) => e.key)
-  const none = effectiveConfig(parseCapabilities(CAPABILITIES), CONSTITUTION)
-  expect(none.sections[1].entries.find((e) => e.key === 'isolation')).toEqual({ key: 'isolation', value: 'none', source: 'default' })
-  expect(keys(CAPABILITIES)).toEqual(['default', 'web', 'api', 'isolation'])
-  const wt = effectiveConfig(parseCapabilities(CAPABILITIES.replace('  isolation: none', '  isolation:\n    worktree:\n      merge: auto')), CONSTITUTION).sections[1].entries
-  expect(wt.slice(3)).toEqual([
-    { key: 'isolation', value: 'worktree', source: 'set' },
-    { key: 'merge', value: 'auto', source: 'set', parent: 'isolation' },
-    { key: 'parallel', value: '3', source: 'default', parent: 'isolation' },
-  ])
-  expect(none.sections[3].entries.find((e) => e.key === 'ci')).toEqual({ key: 'ci', value: 'on', source: 'set' })
+test('effectiveConfig nests each tests role under its code line, settings after them', () => {
+  const impl = effectiveConfig(parseCapabilities(CAPABILITIES.replace('  projects:\n', '  parallel: 3\n  projects:\n')), CONSTITUTION).sections[1].entries
+  expect(impl.map((e) => (e.parent ? `${e.parent}/${e.key}` : e.key))).toEqual(['default', 'default/tests', 'web', 'web/tests', 'api', 'api/tests', 'developer_tests', 'parallel', 'fix_rounds'])
+  expect(impl.find((e) => e.key === 'parallel')).toEqual({ key: 'parallel', value: '3', source: 'set' })
+  expect(flowRefs(parseCapabilities(CAPABILITIES.replace('      code: agent:python-developer', '      code: agent:python-developer\n      tests: agent:tester'))).find((r) => r.name === 'tester')?.where).toBe('Implementation api tests')
 })
 
 test('yaml: the accepted subset', () => {

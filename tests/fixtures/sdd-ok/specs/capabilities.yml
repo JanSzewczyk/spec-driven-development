@@ -1,4 +1,4 @@
-format: 3
+format: 4
 
 projects:
   - name: web
@@ -11,10 +11,12 @@ projects:
     stack: Python 3.13, FastAPI; uv
 
 implementation:
-  default: in-session
+  default:
+    code: in-session
+    tests: none
   projects:
-    api: agent:python-developer
-  isolation: none
+    api:
+      code: agent:python-developer
 
 actions:
   branch: null

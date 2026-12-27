@@ -124,7 +124,7 @@ export function removeYamlKey(text: string, path: string[]): string {
   return lines.join('\n')
 }
 
-// Sets path (e.g. ['implementation', 'isolation', 'worktree', 'merge']) to value. Missing keys are
+// Sets path (e.g. ['implementation', 'projects', 'web', 'code']) to value. Missing keys are
 // added at the end of their parent; a null / `{}` / `none` value on the way becomes a mapping;
 // setting a mapping to null or `none` replaces its block.
 export function setYamlScalar(text: string, path: string[], value: string): YamlEdit {
@@ -183,4 +183,18 @@ export function setYamlScalar(text: string, path: string[], value: string): Yaml
     parentIndent = indentOf(lines[at])
   }
   return { ok: false, error: 'empty key' }
+}
+
+// Turns the scalar at path into a mapping that holds it under `child` (`api: agent:x` →
+// `api:` / `  code: agent:x`), keeping the line's comment. The text is unchanged when the key is
+// absent, already a mapping, a flow collection or has no value.
+export function wrapYamlScalar(text: string, path: string[], child: string): string {
+  const lines = text.split('\n')
+  const hit = locate(lines, path)
+  if (!hit || lines.slice(hit.at + 1, hit.end).some(isContent)) return text
+  const m = lines[hit.at].match(KEY)!
+  const [current, comment] = splitComment(m[3])
+  if (NULLISH.test(current) || current.startsWith('{') || current.startsWith('[')) return text
+  lines.splice(hit.at, 1, keyLine(m[1], m[2], '', comment, lines[hit.at]), `${m[1]}  ${child}: ${current}`)
+  return lines.join('\n')
 }

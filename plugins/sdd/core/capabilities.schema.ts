@@ -7,7 +7,7 @@ export default {
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "format": { "description": "Artifact format version; /sdd:doctor init migrates a lower one. The value is the current format.", "type": "integer", "const": 3 },
+    "format": { "description": "Artifact format version; /sdd:doctor init migrates a lower one. The value is the current format.", "type": "integer", "const": 4 },
     "projects": {
       "description": "Rewritten by /sdd:doctor init. One entry per project.",
       "type": "array",
@@ -34,33 +34,15 @@ export default {
       }
     },
     "implementation": {
+      "description": "Who writes the code and who writes the tests of a task.",
       "type": ["object", "null"],
       "additionalProperties": false,
       "properties": {
-        "default": { "description": "Who implements a task when no project line matches.", "$ref": "#/$defs/flow", "default": "in-session" },
-        "projects": { "description": "Who implements a task, per project.", "type": ["object", "null"], "additionalProperties": { "$ref": "#/$defs/flow" } },
-        "isolation": {
-          "description": "none: this session implements and commits every task. worktree: each task in its own sub-session, worktree and branch.",
-          "oneOf": [
-            { "type": "null" },
-            { "enum": ["none"] },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["worktree"],
-              "properties": {
-                "worktree": {
-                  "type": ["object", "null"],
-                  "additionalProperties": false,
-                  "properties": {
-                    "merge": { "description": "pr: a PR per task, a human merges. auto: rebase + fast-forward.", "enum": ["pr", "auto"], "default": "pr" },
-                    "parallel": { "description": "Tasks running at once.", "type": ["integer", "string"], "pattern": "^[1-9]\\d*$", "minimum": 1, "default": 3 }
-                  }
-                }
-              }
-            }
-          ]
-        }
+        "default": { "description": "Roles used when a project line does not set them.", "$ref": "#/$defs/roles" },
+        "projects": { "description": "Roles per project.", "type": ["object", "null"], "additionalProperties": { "$ref": "#/$defs/roles" } },
+        "developer_tests": { "description": "With a tests role set. none: the tester writes every new test. basic: the code role writes basic tests and the tester adds independent ones.", "enum": ["none", "basic", null], "default": "none" },
+        "parallel": { "description": "Independent tasks implemented at the same time; 1: one at a time.", "type": ["integer", "string", "null"], "pattern": "^[1-9]\\d*$", "minimum": 1, "default": 2 },
+        "fix_rounds": { "description": "How often test defects go back to the code role before the run stops.", "type": ["integer", "string", "null"], "pattern": "^\\d+$", "minimum": 0, "default": 2 }
       }
     },
     "actions": {
@@ -92,7 +74,16 @@ export default {
     }
   },
   "$defs": {
-    "flow": { "type": ["string", "null"], "pattern": "^(?:(?:skill|agent|command):\\S.*|in-session)$" },
+    "roles": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "code": { "description": "Who writes the code.", "$ref": "#/$defs/codeFlow", "default": "in-session" },
+        "tests": { "description": "Who writes the tests; none: the code role writes them with the code.", "$ref": "#/$defs/testsFlow", "default": "none" }
+      }
+    },
+    "codeFlow": { "type": ["string", "null"], "pattern": "^(?:(?:skill|agent|command):\\S.*|in-session)$" },
+    "testsFlow": { "type": ["string", "null"], "pattern": "^(?:(?:skill|agent|command):\\S.*|none)$" },
     "action": { "type": ["string", "null"], "pattern": "^(?:skill|agent|command):\\S" },
     "skillOrAgent": { "type": "string", "pattern": "^(?:skill|agent):\\S" }
   }

@@ -5,7 +5,7 @@ import type { Command } from '../command.ts'
 export const command: Command = {
   group: 'task',
   action: 'next',
-  summary: 'feature, epic, isolation and the open tasks in dependency order (ready, blockers, flow); default all',
+  summary: 'feature, epic and the open tasks in dependency order (ready, blockers, code and tests roles) and the wave to hand over now; default all',
   usage: '[<id> | all]',
   readOnly: true,
   run(ctx, args) {

@@ -28,8 +28,8 @@ export const LEGACY_SECTIONS = { projects: 'Projects', oldProjects: 'Stack profi
 // The shape of capabilities.yml (keys, allowed values, defaults, patterns) is defined once, in
 // capabilities.schema.json (capabilities.schema.ts is its generated copy). Everything below is read from it; edit the schema, not these lines.
 const props = schema.properties
-const iso = props.implementation.properties.isolation.oneOf
-const worktree = iso[2].properties.worktree.properties
+const impl = props.implementation.properties
+const roles = schema.$defs.roles.properties
 const review = props.review.properties
 const planning = props.planning.properties
 const strings = (xs: (string | null)[]) => xs.filter((x): x is string => x !== null)
@@ -41,23 +41,29 @@ export const IMPLEMENTATION_KEYS = Object.keys(props.implementation.properties)
 export const ACTION_KEYS = Object.keys(props.actions.properties)
 
 // Allowed values: the regexes below are built from them.
-export const ISOLATION_VALUES: string[] = [...iso[1].enum, ...iso[2].required]
-export const MERGE_VALUES: string[] = worktree.merge.enum
+export const DEVELOPER_TESTS_VALUES = strings(impl.developer_tests.enum)
 export const TESTS_VALUES = strings(review.tests.enum)
 export const PUBLISH_VALUES = strings(review.publish.enum)
 export const CI_VALUES = strings(review.ci.enum)
 
-// Who does a step: skill:<name> | agent:<name> | command:<shell> | in-session.
-export const FLOW_VALUE = new RegExp(schema.$defs.flow.pattern)
-export const IMPLEMENTATION_DEFAULT: string = props.implementation.properties.default.default
-// Keys under `isolation.worktree`, with the values they accept and their defaults.
-export const WORKTREE_KEYS: Record<string, RegExp> = {
-  merge: oneOf(MERGE_VALUES), // who merges a task branch: a human through a PR, or the session
-  parallel: new RegExp(worktree.parallel.pattern), // tasks running at once
+// The two roles of a task: skill:<name> | agent:<name> | command:<shell>, else in-session (code) or none (tests).
+export const ROLE_KEYS = Object.keys(roles)
+export const ROLE_VALUES: Record<string, RegExp> = {
+  code: new RegExp(schema.$defs.codeFlow.pattern),
+  tests: new RegExp(schema.$defs.testsFlow.pattern),
 }
-export const WORKTREE_DEFAULTS: Record<string, string> = { merge: worktree.merge.default, parallel: String(worktree.parallel.default) }
-// Format-2 keys of `## Implementation` that format 3 dropped or moved under `isolation`.
-export const LEGACY_IMPLEMENTATION_KEYS = ['commit', 'isolation', 'merge', 'parallel']
+export const ROLE_DEFAULTS = { code: roles.code.default as string, tests: roles.tests.default as string }
+// `implementation:` keys with one value.
+export const IMPLEMENTATION_SETTINGS: Record<string, RegExp> = {
+  developer_tests: oneOf(DEVELOPER_TESTS_VALUES),
+  parallel: new RegExp(impl.parallel.pattern),
+  fix_rounds: new RegExp(impl.fix_rounds.pattern),
+}
+export const IMPLEMENTATION_SETTING_DEFAULTS: Record<string, string> = {
+  developer_tests: impl.developer_tests.default,
+  parallel: String(impl.parallel.default),
+  fix_rounds: String(impl.fix_rounds.default),
+}
 // `review:` keys with one value; `projects` and `checks` are checked apart.
 export const REVIEW_KEYS: Record<string, RegExp> = {
   tests: oneOf(TESTS_VALUES),
@@ -90,9 +96,6 @@ export const SDD_FORMAT_MARKER = /<!--\s*sdd-format:\s*(\d+)\s*-->/
 // Epic id in tasks.md: 2-8 capital letters from the slug (ULOG). Older ids carry a
 // dash and 4 hex characters (ULOG-7f3a); ids never change, so those stay valid.
 export const EPIC_ID = /^[A-Z]{2,8}(?:-[0-9a-f]{4})?$/
-// Task branch: `<spec branch>--<epic>-T<n>`; the separator is `--` because `feat/x/...` collides with the ref `feat/x`.
-export const taskBranch = (specBranch: string, epic: string, taskId: string) => `${specBranch}--${epic}-${taskId}`
-
 // The sdd-check workflow the doctor installs; its first lines carry `# sdd-workflow: <n>`.
 export const WORKFLOW_PATH = '.github/workflows/sdd-check.yml'
 export const WORKFLOW_VERSION = 2

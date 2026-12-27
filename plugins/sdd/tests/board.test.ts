@@ -861,7 +861,7 @@ test('mid-run, a later task still shows what it waits on', async ($, on) => {
   await ui.unmount()
 })
 
-const CAPS = `format: 3
+const CAPS = `format: 4
 
 projects:
   - name: api
@@ -870,10 +870,11 @@ projects:
     stack: Python
 
 implementation:
-  default: in-session
+  default:
+    code: in-session
   projects:
-    api: agent:python-developer
-  isolation: none
+    api:
+      code: agent:python-developer
 
 actions:
   branch: null
@@ -940,7 +941,7 @@ test('the configuration pane shows set values, defaults and commands', async ($,
 })
 
 test('the configuration pane flags a project that is all defaults', async ($, on) => {
-  const bare = CAPS.replace('    api: agent:python-developer\n', '')
+  const bare = CAPS.replace('    api:\n      code: agent:python-developer\n', '')
   stubProject($, on, true, { files: { 'specs/capabilities.yml': bare, 'specs/constitution.md': CONSTITUTION } })
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
   const ui = await $.ui.mount({ ...PANE, requestId: 'sdd-board-config', surface: 'terminal' })
@@ -960,32 +961,20 @@ test('the configuration pane reads a legacy capabilities.md and offers the migra
   await ui.unmount()
 })
 
-const WORKTREE_CAPS = CAPS.replace('  isolation: none', '  isolation:\n    worktree:\n      merge: pr\n      parallel: 5')
-
-test('merge and parallel hang under isolation: worktree behind a connector', async ($, on) => {
-  stubProject($, on, true, { files: { 'specs/capabilities.yml': WORKTREE_CAPS, 'specs/constitution.md': CONSTITUTION } })
-  await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
-  const ui = await $.ui.mount({ ...PANE, requestId: 'sdd-board-config', surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: '├' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: '└' })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: 'parallel' })).toBeDefined()
-  await ui.unmount()
-})
-
-test('without isolation: worktree there is nothing to nest', async ($, on) => {
+test('each tests role hangs under its code line behind a connector', async ($, on) => {
   stubProject($, on, true, { files: { 'specs/capabilities.yml': CAPS, 'specs/constitution.md': CONSTITUTION } })
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
   const ui = await $.ui.mount({ ...PANE, requestId: 'sdd-board-config', surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: '├' })).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: '└' })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: '└' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'tests' })).toBeDefined()
   await ui.unmount()
 })
 
 test('on Desktop the nested options get connectors and no separator between them', async ($, on) => {
-  stubProject($, on, true, { files: { 'specs/capabilities.yml': WORKTREE_CAPS, 'specs/constitution.md': CONSTITUTION } })
+  stubProject($, on, true, { files: { 'specs/capabilities.yml': CAPS, 'specs/constitution.md': CONSTITUTION } })
   await $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' })
   const ui = await $.ui.mount({ ...PANE, requestId: 'sdd-board-config', surface: 'desktop' })
-  expect(await ui.find({ type: 'Text', text: 'parallel' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'tests' })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: '├' })).toBeUndefined()
   await ui.unmount()
 })
