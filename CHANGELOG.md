@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.10.0] — 2026-12-27
+
+`sdd` goes to 2.10.0.
+
+### Added
+
+- `/sdd:implement` hands each task to a code implementer and then to a tester. Defects go back to the code implementer for up to `fix_rounds` rounds; the session runs test, typecheck and lint itself.
+- Independent tasks with separate files run at the same time in one working tree (`parallel`, default 2).
+- `implementation.developer_tests` (`none` | `basic`), `implementation.parallel` and `implementation.fix_rounds` in `capabilities.yml`.
+- `tests: none` on a task in `tasks.md` skips the tester.
+- `sdd task changes`; `sdd task brief --role code|tests` and `--wave`, with a fixed report block.
+
+### Changed
+
+- `capabilities.yml` is format 4: `implementation.default` and `implementation.projects.<name>` hold the roles `code` and `tests`. A format-3 file is still read; `/sdd:doctor init` migrates it.
+- The session makes one commit per task, after the checks pass.
+- `/sdd:capabilities` proposes both roles; `/sdd:tasks` puts code two tasks share into an earlier task.
+
+### Removed
+
+- Task isolation (`isolation`, `merge`), per-task branches and pull requests, and Claude Desktop sessions in the implement flow. An open task with `branch:` or `pr:` stops `/sdd:implement` until its branch is merged or the line is deleted.
+- `sdd task land`, `task reconcile`, `task prs`, `task check-branch` and the `--worktree`, `--branch`, `--pr` flags.
+- The session renames in `/sdd:spec` and `/sdd:tasks`.
+
 ## [2.9.0] — 2026-12-18
 
 `sdd` goes to 2.9.0.
