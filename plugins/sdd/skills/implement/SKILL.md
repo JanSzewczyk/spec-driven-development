@@ -101,13 +101,18 @@ is not proof. Red → step 4.4.
 
 ## 5. Close
 
-For each task, one at a time: `sdd task status <id> review`, then commit its files only (its own from
-`sdd task changes` plus those you assigned to it; never `specs/`, never `git add -A`):
-`actions.commit` with those paths when set, else `git add -- <files>` and
-`git commit -m '<type>(<slug>): <task title>' -- <files>`. Then `sdd git trailer Task <id>`. A
-`repo: true` task is committed in its repository (`git -C <path>`), with
-`--trailer 'Task: <EPIC>-T<n>'`. Status changes in `tasks.md`, `spec.md` and `plan.md` stay
-uncommitted; `/sdd:review` commits them.
+For each task, one at a time:
+
+1. `sdd task status <id> review`.
+2. Commit its files only (its own from `sdd task changes` plus those you assigned to it; never
+   `specs/`, never `git add -A`):
+   - `actions.commit` set → hand it those paths; once its commit exists, `sdd git trailer Task <id>`
+     (it amends `HEAD`, so never run it before the commit);
+   - else `git add -- <files>`, then
+     `git commit -m '<type>(<slug>): <task title>' --trailer 'Task: <EPIC>-T<n>' -- <files>`.
+
+A `repo: true` task is committed in its repository (`git -C <path>`), with the same `--trailer`.
+Status changes in `tasks.md`, `spec.md` and `plan.md` stay uncommitted; `/sdd:review` commits them.
 
 **Failed task:** it stays `in-progress` with its changes uncommitted, and no further wave starts. The
 other tasks of its wave are committed only when every gate error is in files of the failed task;
