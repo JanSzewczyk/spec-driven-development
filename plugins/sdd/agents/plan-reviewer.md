@@ -32,6 +32,8 @@ From the prompt:
 5. **Realism:** paths the plan changes exist (Glob), paths marked `(new)` do not; the layout and
    patterns the plan follows match the code next to it (read one neighbour per project).
 6. **Spec compliance:** no task goes beyond the spec or against a non-goal; no Decision is ignored.
+7. **Tests:** a task with `tests: none` changes no behaviour (else P1). Tasks without a `depends_on`
+   between them can run at the same time: shared code they both need is in an earlier task.
 
 ## Output
 

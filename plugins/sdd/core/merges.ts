@@ -1,12 +1,12 @@
-// Whether an isolated task's work has reached the SDD branch, before Reconcile records it in tasks.md
-// (references/status-lifecycle.md). Pure: the host runs git and gh and hands the output over.
+// Whether a task on its own branch (task isolation, older versions) has reached the SDD branch; the
+// board shows it. Pure: the host runs git and gh and hands the output over.
 import type { Task } from './parse.ts'
 
 export type PrState = 'OPEN' | 'MERGED' | 'CLOSED'
 // merged: on the SDD branch, status not written yet; closed: PR closed unmerged; open: PR still open.
 export type MergeState = 'merged' | 'closed' | 'open'
 
-// `<spec-branch>--<EPIC>-T<n>` (skills/implement/references/worktree.md) → the spec branch, else null.
+// `<spec-branch>--<EPIC>-T<n>` → the spec branch, else null.
 // Epic ids may hold '-' and lowercase letters (LOG-7f3a).
 export function taskBranchBase(branch: string): string | null {
   const m = /^(.+?)--.+-T\d+$/.exec(branch)
@@ -87,7 +87,7 @@ export function hasTaskTrailer(message: string, id: string): boolean {
   return new RegExp('^Task:[ \\t]*' + esc + '[ \\t]*$', 'mi').test(message)
 }
 
-// The Reconcile rules: a task with `pr:` follows its PR; one with only `branch:` is merged once it has
+// A task with `pr:` follows its PR; one with only `branch:` is merged once it has
 // landed: the branch is an ancestor of the SDD branch and its tip is a task commit (`Task:` trailer). A
 // fresh branch, or one cut from main, is an ancestor too, but has no task commit yet.
 // null: not isolated, already recorded, or not known yet.

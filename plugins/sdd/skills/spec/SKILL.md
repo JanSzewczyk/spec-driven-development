@@ -50,11 +50,6 @@ instructions -->`. Then draft from it only what it states outright, without inve
 criteria in its own wording (each id from `sdd spec ac-next`, replacing the template's placeholder
 lines), edge cases and non-goals it names. `/sdd:clarify` reads `source.md` and closes the rest.
 
-**Session title.** The session has a tool that renames it (Claude Code Desktop:
-`mcp__ccd_session_mgmt__set_session_title`, load it with ToolSearch when deferred) → set this
-session's title (`session_id: "self"`) to the spec's title. `/sdd:tasks` prefixes it with the Epic
-id. No such tool, or the rename is declined → go on without it.
-
 ### 3. Output
 
 - ✅ Branch `<branch>` · Spec `specs/<slug>/spec.md` (· `research/source.md` with the pasted text)

@@ -65,19 +65,18 @@ included. Keys and values: [capabilities.md](${CLAUDE_PLUGIN_ROOT}/references/ca
 - **`projects`** → one entry per project from step 1: `name`, `kind`, `path` (`.` for the root),
   `stack`, and `repo: true` for a sibling repository. Replace only this key's block.
 - **Existing file** → `sdd config migrate`: adds a missing top-level key from the template in the
-  template's order, moves misplaced keys (below), raises `format` (never lowers it) and points the
+  template's order, applies the format-4 changes (below), raises `format` (never lowers it) and points the
   `$schema` comment at `v<version>`; it reports what it moved, added and dropped. By hand: the same,
   raising `format` only after this run's migrations (steps 3 and 5).
 - **Migration from `specs/capabilities.md`** (format 2, only when the `.yml` is absent) →
   `sdd config migrate`: it starts from the template and moves every value the user set, reports what
   it moved and dropped, and names the files to delete. By hand, the mapping:
 
-  | Format 2 | Format 3 |
+  | Format 2 | Format 4 |
   |---|---|
   | `## Projects` (or `Stack profile`) line `- **<name>** — <kind> · <path> · <stack>`, `(repo)` | `projects` entry, `repo: true` |
-  | `## Implementation` `default:` / `<project>:` | `implementation.default` / `implementation.projects.<project>` |
-  | `isolation: worktree` with `merge:`, `parallel:` | `implementation.isolation.worktree.merge` / `.parallel` |
-  | `isolation: none`, or unset | `implementation.isolation: none`; a stray `merge:` / `parallel:` is dropped |
+  | `## Implementation` `default:` / `<project>:` | `implementation.default.code` / `implementation.projects.<project>.code` |
+  | `isolation:`, `merge:`, `parallel:` | dropped; for `worktree` tell the user tasks now run on the feature branch |
   | `commit: task` / `commit: off` | dropped; for `off` tell the user tasks are now committed one by one |
   | `## Actions` `<key>:` (empty → `null`) | `actions.<key>` |
   | `## Review` `tests` / `publish` / `default` / `ci`; `<project>:`; `checks: a, b` | `review.*`; `review.projects.<project>`; `review.checks: [a, b]` |
@@ -85,9 +84,12 @@ included. Keys and values: [capabilities.md](${CLAUDE_PLUGIN_ROOT}/references/ca
   | `Specialist agents`, `Skills`, routing tables, `ui:` | dropped; name them in the report |
 
   Show the new file, then delete `specs/capabilities.md` (and `.claude/capabilities.md` if present).
-- **Format-3 file with misplaced keys** → move `implementation.merge` / `.parallel` under
-  `isolation.worktree` when `isolation` is `worktree:`, else drop them; drop `implementation.commit`
-  (same note for `off`).
+- **Format-3 → 4** → a single value of `implementation.default` or
+  `implementation.projects.<project>` moves under `code:`; drop `implementation.isolation`, `.merge`
+  and `.commit` (same notes as above); the new keys come from the template's defaults. A task in
+  `tasks.md` that is not `review|done` and has `branch:` or `pr:`: tell the user its work is on that
+  branch and must be merged before `/sdd:implement`. Testers are set with
+  `/sdd:capabilities implementation`.
 - Do not set `review.ci` here (step 6).
 
 Quoting: wrap a key or value in double quotes when it starts with `@ * & ! % | > [ { "` or a backtick,
