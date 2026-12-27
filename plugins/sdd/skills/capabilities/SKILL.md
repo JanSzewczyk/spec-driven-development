@@ -43,7 +43,8 @@ Match by description, not by name alone, and per project stack:
 
 | Section | Look for |
 |---|---|
-| `implementation` | an agent or skill that **writes code** for the project's stack (a `*-developer`, `*-engineer`, a frontend/backend expert). Not reviewers, testers, planners |
+| `implementation` `code` | an agent or skill that **writes code** for the project's stack (a `*-developer`, `*-engineer`, a frontend/backend expert). Not reviewers, testers, planners |
+| `implementation` `tests` | an agent that **writes tests** for code it did not write (a `*-tester`, a test engineer). Not QA of the running app, not reviewers |
 | `actions` | skills/agents that create a branch, a commit, a pull request |
 | `review` audit flow | skills/agents that **audit** code for the stack (accessibility, performance, security, framework rules) |
 | `review.checks` | an agent that runs the app and tests behaviour (QA, e2e); only when the app can be started |
@@ -58,7 +59,9 @@ For each section build a proposal with a one-line reason per value, and mark con
 - **Choice** — several candidates fit; list them, recommend one.
 - **Gap** — nothing fits, or the choice depends on how the team works.
 
-Defaults are valid answers: no fitting implementer → `default: in-session`; no git-action tooling →
+Prefer an `agent:` for `code` and `tests`: only tasks whose roles are agents run at the same time.
+Defaults are valid answers: no fitting implementer → `code: in-session`; no fitting tester →
+`tests: none` (the implementer writes the tests); no git-action tooling →
 leave `actions.branch` / `commit` / `pr` at `null`; never invent a name that was not discovered.
 
 Show the whole draft as one YAML block — the keys exactly as they would be written, each with
@@ -72,13 +75,13 @@ proposed lines).
 1. **One confirmation first:** "Is this draft correct?" — *Yes, write it* / *Change something*.
 2. If *Change something*, or any value is a **Choice** or **Gap**, ask one question per section
    that needs it (up to four per call), options being the discovered candidates, the recommended
-   one first, plus the default (`in-session` / unset). Examples of gaps worth asking:
-   - several implementers fit one project, or none fits and the user may have one outside the
-     scan (ask for its name, then check it exists);
+   one first, plus the default (`in-session` / `none` / unset). Examples of gaps worth asking:
+   - several implementers or testers fit one project, or none fits and the user may have one outside
+     the scan (ask for its name, then check it exists);
    - whether `publish` should be `ask` or `off`, and whether `tests` may be `skip`;
-   - `implementation.isolation`: `none` (this session implements and commits each task) or
-     `worktree:` (a sub-session, worktree and branch per task). Ask `merge` (`pr` / `auto`) and
-     `parallel` only after the user chose `worktree:`; they go under it;
+   - with a tester configured, `implementation.developer_tests`: `none` (the tester writes every new
+     test) or `basic` (the developer tests what they build, the tester adds independent cases);
+   - `implementation.parallel`: how many independent tasks run at the same time (`1`: one by one);
    - whether a QA/e2e `review.checks` entry should run on every review, given what it costs;
    - a project with no check commands in constitution §2 — say that `tests: run` has nothing to run there;
    - a candidate that is installed but not enabled — enable it first, or leave it out.
@@ -89,8 +92,10 @@ proposed lines).
 ## 5. Write
 
 - One `sdd config set <key> <value>` per changed value, grammar exactly as in the reference
-  (`skill:<name>`, `agent:<name>`, `command:<shell>`, `in-session`; per project
-  `implementation.projects.<project>` / `review.projects.<project>`; `null` clears a value).
+  (`skill:<name>`, `agent:<name>`, `command:<shell>`, `in-session` for `code`, `none` for `tests`;
+  `implementation.default.code` / `.tests`, per project
+  `implementation.projects.<project>.code` / `.tests` and `review.projects.<project>`; `null` clears
+  a value).
   `review.checks` is a list: `sdd config set review.checks --add <v>` / `--remove <v>`, or the whole
   list comma-separated. It keeps comments, order and every other line, quotes what needs quoting and
   refuses a value the doctor would flag (exit `2`: show the `error`, fix the value with the user).

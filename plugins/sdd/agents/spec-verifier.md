@@ -29,7 +29,8 @@ From the prompt:
 2. **Read the diff once**: run the `git diff` command the feature diff names; read the untracked
    files whole.
 3. **Per AC:** find the code or tests in the diff that prove it. An AC shaped `input X → output Y`
-   needs a test asserting that pair. Missing → unmet, with the reason.
+   needs a test asserting that pair. Missing → unmet, with the reason. Exception: an AC served only
+   by `tests: none` tasks changes no behaviour, and its evidence in the diff is enough.
 4. **Out of scope:** changes matching no AC and not an obvious dependency of one (config, a
    migration an AC needs) → `out_of_scope`. A change violating a **non-goal** is a serious finding.
 5. **Drift:**

@@ -41,6 +41,9 @@ tests" or for "the service" of one unit. Tests belong to the task that delivers 
   a task that depends on what it exercises.
 - `depends_on` only where a task needs another's result or touches the same files. Never because
   of list order.
+- **Shared code goes first.** Tasks that do not depend on each other are implemented at the same
+  time in one working tree, so their `files` must not overlap: what two of them need (a type, a
+  shared component, routing, translations) belongs to an earlier task both depend on.
 - **Interfaces are explicit.** What a task hands to a later one (an endpoint, a shared type, a
   schema, a generated client, an exported function) is a `provides:` item of the task that builds
   it and a `uses:` item of each task that needs it, with the **same signature in backticks**
@@ -54,16 +57,10 @@ tests" or for "the service" of one unit. Tests belong to the task that delivers 
 
 The Epic gets an id that never changes: capital letters only, for example `ULOG`. Tasks keep
 their `T<n>` headings; the full id of a task is `<EPIC>-T<n>` (`ULOG-T3`). It is what
-`/sdd:implement` puts in commit trailers and task branch names.
+`/sdd:implement` puts in commit trailers.
 
 `sdd epic suggest`: an existing `**Epic:**` is kept; otherwise the id from the slug, unique across
 `specs/*/tasks.md`. Exit `2` (no free id) → ask the user for one.
-
-Then name the session after the Epic: the session has a tool that renames it (Claude Code Desktop:
-`mcp__ccd_session_mgmt__set_session_title`, load it with ToolSearch when deferred) → set this
-session's title (`session_id: "self"`) to `<EPIC> <feature_title>` (`ULOG User Login`), with
-`feature_title` from the spec's `# Feature:` heading. No such tool, or the rename is declined → go on
-without it.
 
 ### 4. Write `specs/<current>/tasks.md`
 
@@ -89,6 +86,7 @@ uses:
 - `<signature>` — <optional: what for>
 provides:
 - `<signature>` — <optional: who needs it>
+tests: none <optional — only for a task that changes no behaviour>
 notes: <optional — a constraint, a risk from research, or a constitution rule that applies here>
 ````
 
@@ -97,6 +95,9 @@ the AC). `acceptance` is measurable via the spec's AC ids. `plan` names the plan
 heading (`Contracts, File-by-file change list › api`): `sdd task brief` inlines exactly those. Write
 `depends_on: []` when the task waits for nothing; omit `uses`, `provides` and `notes` when nothing
 applies. `sdd task brief` hands the implementer the signatures it uses and must provide.
+
+`tests: none` skips the tester for that task: only when it changes no behaviour (configuration,
+assets, a rename), with the reason in `notes`. In every other task leave the line out.
 
 **Re-run** (a `tasks.md` exists): update it, do not start over. Keep the `**Epic:**` id (an old
 file without one gets one) and each existing task's id, `status`, `branch:` and `pr:` lines; a task

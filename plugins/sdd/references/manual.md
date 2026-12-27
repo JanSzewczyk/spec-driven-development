@@ -14,16 +14,17 @@ command is done as written here instead. Same rules, same results.
   or the constitution, `tasks` without `plan.md` → "Run `/sdd:doctor init` first" (or the missing
   step). `review` while a task is not `review|done` → name them.
 - **Configuration:** values from `specs/capabilities.yml`; defaults in
-  [capabilities.md](capabilities.md). The flow of a task: `implementation.projects.<project>`, else
-  `implementation.default`, else `in-session`.
+  [capabilities.md](capabilities.md). Each role of a task (`code`, `tests`):
+  `implementation.projects.<project>.<role>`, else `implementation.default.<role>`, else `in-session`
+  (`code`) or `none` (`tests`). A single value instead of a mapping (format 3) is the `code` role. A
+  task with `tests: none` has no tester.
 - **Commands:** the constitution §2 table, one row per project.
 - **Research:** the files under `specs/<slug>/research/`. For `clarify`, `plan` and `tasks`, a note
   whose first line is `<!-- <agent> · <date> · <sha> · brief: <goal> -->` is **stale** when
   `git diff --name-only <sha>..HEAD` lists a path the note cites in backticks (`:line` dropped; a
   sibling project's `codebase-<project>.md` is diffed in that repository); the diff failing →
   "stale check failed". A header without a sha is never checked.
-- **Load:** `implement` with `isolation: worktree:` → `skills/implement/references/worktree.md`, and
-  `worktree-all.md` with more than one task; `doctor init` → `skills/doctor/references/init.md`;
+- **Load:** `doctor init` → `skills/doctor/references/init.md`;
   `capabilities` → `references/capabilities.md`.
 
 ## `sdd task next [<id>|all]`
@@ -31,7 +32,13 @@ command is done as written here instead. Same rules, same results.
 The open tasks (not `review|done`) of `tasks.md` in dependency order; a task is ready when every
 `depends_on` is `review|done`. One task id whose dependencies are not done → STOP and name them. A task
 named explicitly runs even when it is `review`. No `**Epic:**` → "Run `/sdd:tasks` (or `/sdd:doctor
-init`) to assign an epic id."
+init`) to assign an epic id." An open task with `branch:` or `pr:` (written by an older version) →
+STOP: merge that branch and set the task to `review`, or delete the line.
+
+**Next (the wave):** the first ready task, then each later ready one whose `files` overlap none taken,
+up to `implementation.parallel`. Tasks already `in-progress` come first and are not mixed with new
+ones. A task runs alone when it has no `files`, lists a package manifest, lockfile, tool config or
+migration, or a role of it is not an `agent:`. One task id → that task alone.
 
 ## Statuses: `sdd task status`, `sdd doc status`
 
@@ -42,48 +49,34 @@ init`) to assign an epic id."
 | task `status:` | `draft` → `in-progress` → `review` → `done` |
 
 Only forward, never over a later status (a later one stays). The first task to `in-progress` also
-moves spec and plan to `in-progress`; the last task to `done` moves both to `done`. `in-progress` with
-a worktree adds `branch: <spec-branch>--<EPIC>-T<n>` (and `pr: <url>` under `merge: pr`) after
-`status:`; `review` and `done` remove both lines. Two moves go back (`--reopen`): `/sdd:review` sets a
+moves spec and plan to `in-progress`; the last task to `done` moves both to `done`. `review` and `done`
+remove `branch:` / `pr:` lines an older version wrote. Two moves go back (`--reopen`): `/sdd:review` sets a
 task with unmet AC to `in-progress`; a `/sdd:tasks` re-run sets a started task to `draft`.
 
-## `sdd task reconcile [--apply]`
+## `sdd task changes <id>… [--base <sha>]`
 
-For every task not `review|done` that has `branch:` or `pr:`:
-- `pr:` → `gh pr view <pr> --json state`. `MERGED` → merged. `CLOSED` → report; it stays
-  `in-progress`. `OPEN` → waiting.
-- only `branch:` → merged when `git merge-base --is-ancestor <branch> <spec-branch>` succeeds **and**
-  `git log -1 --format=%B <branch>` has `Task: <EPIC>-T<n>`. A branch with no task commit yet is an
-  ancestor too and is not merged.
+`git diff --name-only <base or HEAD>` plus `git ls-files --others --exclude-standard` (also in each
+sibling repo a task belongs to, against its `HEAD`), `generated` files left out. List each task's own
+files (they match its `files`) and the ones outside every task. Problems: a commit in `<base>..HEAD`;
+a change under `specs/` other than the feature's `spec.md`, `plan.md`, `tasks.md`.
 
-`--apply` (on the SDD branch): a merged PR → `git pull --ff-only`; every merged task → status
-`review`; remove its worktree (`git worktree remove <path>`) and branch (`git branch -d`, `-D` after a
-merged PR). Report the moved tasks in one line. It checks once and never waits.
+## `sdd task brief <id> [--role code|tests] [--wave]`
 
-## `sdd task land <id>` (`merge: auto`)
+First **Rules of this run** (they override the implementer's own instructions): do not commit, stash,
+switch branches or push; never edit `specs/`. `code` with a tester: write no new tests, only update
+the ones the change breaks (`developer_tests: basic` → write basic tests of each AC). `tests`: never
+change application code, report a defect as a failing test (`basic` → add only missing cases).
+`--wave`: others work in the tree: change only the task's files and report any other needed; run
+checks on your own files only; report a failure elsewhere; no end-to-end run or fixed port.
 
-`git -C <worktree> rebase <spec-branch>`, then on the SDD branch `git merge --ff-only <branch>`. A
-conflict → `git rebase --abort`, leave the task `in-progress` with its `branch:`. Then status
-`review`, `git worktree remove <path>`, `git branch -d <branch>`.
-
-## `sdd task check-branch <id>`
-
-The branch contains the SDD branch (`git merge-base --is-ancestor <spec-branch> <branch>`), every
-commit of `<spec-branch>..<branch>` has `Task: <EPIC>-T<n>`, `git diff --name-only
-<spec-branch>...<branch>` stays inside the task's `files:` and touches nothing under `specs/`.
-
-## `sdd task brief <id> [--worktree]`
-
-Inline: the task (scope, files, notes; its `uses` items, each with the task whose `provides` has
-the same backticked signature, and its `provides` items), its `project` with path and stack (`repo: true` → the
-sibling repo); the text of the spec ACs it lists, the spec's Summary, edge cases and non-goals; the
-plan sections named in `plan:` plus *Testing*; the project's `test`, `coverage`, `typecheck`, `lint`
-from constitution §2 and the §5 rules. Done means: every listed AC is met and has a test, the checks
-pass, only the task's files changed; return the changed files, the test result and any unmet AC;
-never edit `specs/`. `--worktree` adds first: `HEAD` is not `<branch>` → `git switch -C <branch>
-<spec-branch>`; work only there; `git merge-base --is-ancestor <spec-branch> HEAD` must hold; every
-commit has `Task: <EPIC>-T<n>`; `merge: pr` → push and `gh pr create --base <spec-branch>` titled
-`<EPIC>-T<n>: <title>`, return the URL; `merge: auto` → do not push.
+Then inline: the task (scope, files, notes; its `uses` items, each with the task whose `provides` has
+the same backticked signature, and its `provides` items), its `project` with path and stack (`repo:
+true` → the sibling repo); the text of the spec ACs it lists, the spec's Summary, edge cases and
+non-goals; the plan sections named in `plan:` plus *Testing*; the project's `test`, `coverage`,
+`typecheck`, `lint` from constitution §2 and the §5 rules. Then **Done means** and a **Report** block
+to end the reply with: `code` — Status (done | partial | blocked), Files, AC → file:line, Checks,
+Provides, For the tester, Not done, Follow-ups; `tests` — Status, AC → test, Commands, Defects (table:
+test, AC, expected, actual, command), Not checked. `--role tests` without a tester is refused.
 
 ## `sdd task check`
 

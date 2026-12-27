@@ -25,11 +25,9 @@ and every agent uses that definition; agents may run `sdd feature diff` themselv
 
 ### 1. Pre-flight and configuration
 
-- Branch ≠ default branch. Run `sdd task reconcile --apply` (it records merged task branches and PRs;
-  with no isolated task it reports nothing; exit `2` → go on, the next step says why).
-- Then `sdd context review`: the feature, its acceptance criteria, `projects`, the `review` and
-  `actions` configuration and the §2 commands. **STOP:** → stop with it ("Waiting for merge: …" while
-  a task PR is open; a task not `review|done`); a feature list → show it and ask which one.
+- Branch ≠ default branch. Run `sdd context review`: the feature, its acceptance criteria,
+  `projects`, the `review` and `actions` configuration and the §2 commands. **STOP:** → stop with it
+  (a task not `review|done`); a feature list → show it and ask which one.
 
 ### 2. Verify — in parallel
 
