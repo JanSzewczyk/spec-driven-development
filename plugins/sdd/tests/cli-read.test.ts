@@ -433,6 +433,9 @@ test('brief per role: run rules, who writes the tests, and the report block', ()
   expect(tests.text).toContain('Defects')
   const wave = roleBrief('code', AGENTS, TASKS, true)
   expect(wave.ok && wave.text).toContain('Other agents work in this working tree')
+  expect(wave.ok && wave.text).toContain('and the test files that belong to them')
+  const waveTests = roleBrief('tests', AGENTS, TASKS, true)
+  expect(waveTests.ok && waveTests.text).toContain('write only the test files of your task')
 })
 
 test('brief: --role tests needs a tester; `tests: none` turns it off for one task', () => {
@@ -441,6 +444,7 @@ test('brief: --role tests needs a tester; `tests: none` turns it off for one tas
   const r = roleBrief('tests', AGENTS, none)
   expect(!r.ok && r.error).toContain('has no tester')
   const code = roleBrief('code', AGENTS, none)
+  expect(code.ok && code.text).not.toContain('has a test')
   expect(code.ok && code.text).not.toContain('Write no new tests')
 })
 

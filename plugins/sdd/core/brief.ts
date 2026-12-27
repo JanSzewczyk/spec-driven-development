@@ -44,7 +44,9 @@ function runRules(role: Role, hasTester: boolean, developerTests: string, wave: 
   if (wave) {
     out.push(
       '- Other agents work in this working tree at the same time, on other files:',
-      "  - change only your task's files; if you need another one, do not edit it, report it under Not done;",
+      role === 'tests'
+        ? "  - write only the test files of your task; if you need another file, do not edit it, report it under Not checked;"
+        : "  - change only your task's files and the test files that belong to them; if you need another one, do not edit it, report it under Not done;",
       '  - run tests and linters on your own files only, never a formatter or fixer over the whole project;',
       '  - a failure in a file you did not change is reported, not fixed;',
       '  - no end-to-end run and no service on a fixed port.',
@@ -122,7 +124,8 @@ export function buildBrief(b: BriefInput): { ok: true; text: string; data: Recor
   const plan = b.plan && fields.plan ? planParts(b.plan, fields.plan) : b.plan ? planParts(b.plan, '') : []
   const role = b.role ?? 'code'
   const roles = rolesOf(b.caps, project)
-  const hasTester = roles.tests !== 'none' && (fields.tests ?? '').trim() !== 'none'
+  const noTests = (fields.tests ?? '').trim() === 'none' // the task changes no behaviour
+  const hasTester = roles.tests !== 'none' && !noTests
   if (role === 'tests' && !hasTester) return { ok: false, error: `${id} has no tester: no tests role for project "${project}", or the task says \`tests: none\`` }
   const settings = implementationSettings(b.caps)
 
@@ -160,7 +163,7 @@ export function buildBrief(b: BriefInput): { ok: true; text: string; data: Recor
   const done = role === 'tests'
     ? ['- Every listed AC has a test at the cheapest layer that proves it, and every test was run.', '- Each defect is a failing test and a row of the table; nothing is skipped or weakened to pass.']
     : [
-        `- Every listed AC is met${hasTester ? '' : ' and has a test'}; the checks pass.`,
+        `- Every listed AC is met${hasTester || noTests ? '' : ' and has a test'}; the checks pass.`,
         ...(me?.provides?.length ? ['- What this task provides keeps the signatures listed above.'] : []),
       ]
   out.push('', '## Done means', ...done, '', '## Report', 'End your reply with exactly this block:', '', '```', ...REPORT[role], '```')
