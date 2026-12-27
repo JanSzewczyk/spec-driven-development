@@ -91,15 +91,30 @@ Funkcja: **„Użytkownik może zresetować hasło przez e-mail"**, w API, aplik
 
 6. **Implement**
 
+   Agenci są ustawieni per projekt (proponuje ich `/sdd:capabilities`):
+
+   ```yaml title="specs/capabilities.yml"
+   implementation:
+     projects:
+       api:
+         code: agent:python-developer
+         tests: agent:python-tester
+       web:
+         code: agent:web-developer
+         tests: agent:web-tester
+       mobile:
+         code: agent:mobile-developer
+   ```
+
    ```text
    /sdd:implement all
    ```
 
-   - `T1` trafia do flow skonfigurowanego dla `api` (tu `agent:python-developer`).
-   - `T2` i `T3` startują po zakończeniu `T1`: `web` używa `skill:my-web-flow`, `mobile` wraca do `in-session`.
-   - `T4` następuje, gdy `T1` i `T2` są gotowe.
+   - **Fala 1:** `T1`. Developer pisze kod, typecheck i lint przechodzą, tester znajduje jeden defekt (wygasły token zwraca 500), developer go poprawia, bramka jest zielona, jeden commit.
+   - **Fala 2:** `T2` i `T3` równocześnie: osobne pliki, oba budowane przez agentów. `mobile` nie ma testera, więc testy pisze jego developer.
+   - **Fala 3:** `T4`, test end-to-end.
 
-   Każde zadanie przechodzi w `review`, gdy implementator zgłosi gotowość, a jego pliki są commitowane z trailerem `Task:`. Nic nie jest jeszcze zweryfikowane.
+   Każde ukończone zadanie ma status `review` i commit z trailerem `Task:`. Spełnienie kryteriów akceptacji sprawdza następny krok.
 
 7. **Review**
 
@@ -124,6 +139,6 @@ Funkcja: **„Użytkownik może zresetować hasło przez e-mail"**, w API, aplik
 | `/sdd:plan` | 3 min |
 | Review `plan.md` przez człowieka | 5–10 min |
 | `/sdd:tasks` | 2–3 min (z recenzją planu) |
-| `/sdd:implement` | zależy od Twojego flow |
+| `/sdd:implement` | zależy od zadań i agentów |
 | `/sdd:review` | 5 min |
 | **Razem** | **~2–4 h** dla średniej funkcji |

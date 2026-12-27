@@ -10,7 +10,7 @@ SDD works on **projects**: units with their own stack and commands. `/sdd:doctor
 | Layout | Projects |
 |---|---|
 | Single app | One project, `root`. The simplest setup. |
-| Monorepo | One project per app or package, each with its own commands and implementer. |
+| Monorepo | One project per app or package, each with its own commands and code and test agents. |
 | Several repositories | `specs/` in one spec repo; siblings are projects with `repo: true`. |
 
 ## What a project gives you
@@ -18,7 +18,7 @@ SDD works on **projects**: units with their own stack and commands. `/sdd:doctor
 | Where | What |
 |---|---|
 | `capabilities.yml` → `projects` | Name, kind (web, backend, mobile, library, e2e …), path and stack. |
-| `implementation.projects.<name>` | A different implementer per project. |
+| `implementation.projects.<name>` | Different code and test agents per project. |
 | Constitution §2 | One command row per project: `test`, `coverage`, `typecheck`, `lint`, `dev`. |
 
 A Python API runs `cd apps/api && uv run pytest`, the web app `pnpm nx run web:test`, a Flutter app `flutter test`.
@@ -30,7 +30,7 @@ A Python API runs `cd apps/api && uv run pytest`, the web app `pnpm nx run web:t
 ## Several repositories
 
 - Everyone checks the sibling repos out **next to the spec repo** under the same names (the relative paths are committed).
-- `/sdd:implement` makes sure the same feature branch exists in each sibling repo before the flow edits it.
+- `/sdd:implement` makes sure the same feature branch exists in each sibling repo before it is edited, and commits that project's tasks there.
 - `/sdd:review` commits and opens a **linked PR in every one** of them.
 - `init` adds the sibling repos to `permissions.additionalDirectories`.
 

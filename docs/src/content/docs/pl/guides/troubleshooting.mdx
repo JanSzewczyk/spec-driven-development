@@ -18,9 +18,33 @@ Brakuje `specs/template.md`. Uruchom `/sdd:doctor init`.
 </details>
 
 <details>
-<summary><strong>/sdd:implement nie używa mojego flow</strong></summary>
+<summary><strong>/sdd:implement nie używa mojego agenta</strong></summary>
 
-Brak wpisu `implementation.projects` dla tego projektu, więc wraca do `default` (`in-session`). Dodaj `<project>: skill:<name>`, `agent:<name>` lub `command:<shell>` w `implementation.projects` albo ustaw `implementation.default`.
+Projekt nie ma `implementation.projects.<project>.code` (lub `.tests`), więc działa `implementation.default` (`in-session` i `none`). Dodaj `code:` / `tests:` z `skill:<name>`, `agent:<name>` lub `command:<shell>` pod nazwą projektu. Zadanie z `tests: none` nigdy nie dostaje testera.
+</details>
+
+<details>
+<summary><strong>/sdd:implement wykonuje zadania po jednym</strong></summary>
+
+Fala wymaga gotowych zadań z osobnymi `files`, ról `agent:` (tester może być też `none`) i `implementation.parallel` większego niż 1. Zadanie bez `files` albo dotykające manifestu pakietów, lockfile, konfiguracji narzędzia lub migracji [działa samo](/spec-driven-development/pl/concepts/implementation/#co-działa-równocześnie).
+</details>
+
+<details>
+<summary><strong>/sdd:implement zatrzymuje się na zmianach poza specs/</strong></summary>
+
+Przed pierwszym zadaniem drzewo robocze musi być czyste, żeby każde zadanie dostało własny commit. Zacommituj albo zestashuj wypisane zmiany.
+</details>
+
+<details>
+<summary><strong>Po /sdd:implement zadanie zostaje in-progress</strong></summary>
+
+Nie udało się: testy lub sprawdzenia były czerwone także po `implementation.fix_rounds` albo implementator był zablokowany. Zmiany są niezacommitowane. Przeczytaj raport, usuń przyczynę i uruchom `/sdd:implement` ponownie: najpierw wznawia zadania `in-progress`.
+</details>
+
+<details>
+<summary><strong>„has work on a task branch from an older version"</strong></summary>
+
+Otwarte zadanie wciąż ma w `tasks.md` `branch:` lub `pr:`. Zmerguj tę gałąź i uruchom `sdd task status <id> review` albo usuń linię, żeby zaimplementować zadanie od nowa.
 </details>
 
 <details>

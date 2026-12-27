@@ -9,8 +9,8 @@ reads `references/manual.md` once and does the steps by hand.
 ```bash
 sdd help
 sdd context implement T2
-sdd task brief T2 --worktree
-sdd task status T2 in-progress --branch feat/x--ULOG-T2
+sdd task brief T2 --role tests
+sdd task status T2 in-progress
 sdd config set review.checks --add agent:qa
 ```
 
@@ -26,12 +26,11 @@ with a `**STOP:**` line.
 |---|:-:|---|
 | `context <skill> [<arg>]` | | Everything a skill reads first: feature, statuses, AC, research notes (stale ones marked), configuration it uses, §2 commands, the references to read now, what to run first, or why it stops |
 | `feature diff [--by-project \| --by-task]` | | Changed, uncommitted and untracked files per repository since the merge base, generated globs left out, project and task per file, the `git diff` command |
-| `task next [<id> \| all]` | | Open tasks in dependency order with ready / blocked by / flow, isolation |
+| `task next [<id> \| all]` | | Open tasks in dependency order with ready / blocked by, `code` and `tests` roles, and the wave to hand over now |
 | `task show <id>` | | One task's fields and full id |
-| `task brief <id> [--worktree]` | | The hand-over brief with the AC texts, plan sections, `uses`/`provides` signatures, §2 checks and §5 rules inlined |
+| `task brief <id> [--role code\|tests] [--wave]` | | The hand-over brief: rules of the role (`--wave`: of a shared tree), AC texts, plan sections, `uses`/`provides` signatures, §2 checks and §5 rules inlined, the report to end with |
 | `task check` | | tasks.md vs spec.md and plan.md: uncovered or unknown AC, missing dependency, cycle, overlapping files, `uses` without `provides`, planned file with no task, no Contracts across projects, missing path not marked `(new)` |
-| `task check-branch <id>` | | A reported task branch: base, `Task:` trailers, files inside the task, nothing under `specs/` |
-| `task prs [<id>…]` | | State of the task PRs, asked once |
+| `task changes <id>… [--base <sha>]` | | Changed and untracked files since the hand-over: each task's own, the ones outside every task, commits made meanwhile, edits under `specs/` |
 | `task new-id` | | The next unused task id |
 | `spec ac-next` | | The next AC id, never one the spec used before |
 | `research brief <agent> [--project <name>]` | | A research agent's four-part brief (feature Summary and AC or `source.md`, project, sources, boundaries), the note file and its first line with the HEAD sha |
@@ -42,12 +41,10 @@ with a `**STOP:**` line.
 | `doctor check [--offline]` | | The 7 readiness checks as the doctor's report |
 | `config get [<key>]` | | A capabilities.yml value, set or default |
 | `config set <key> <value>` | ✓ | One value, validated; `review.checks` takes `--add` / `--remove` |
-| `config migrate` | ✓ | capabilities.md → .yml, misplaced keys, missing keys, `format`, `$schema` pin |
+| `config migrate` | ✓ | capabilities.md → .yml, format-3 `implementation` changes, missing keys, `format`, `$schema` pin |
 | `task status <id>[,…] <status> [--reopen]` | ✓ | Task status forward (or the two documented moves back); moves spec and plan with the first and last task |
 | `doc status <spec\|plan> <status>` | ✓ | `**Status:**` forward only |
 | `task graph` | ✓ | `## Flow` and `Order:` from `depends_on` |
-| `task reconcile [--apply]` | ✓ | Merged / closed / open isolated tasks; `--apply` writes `review` and cleans up |
-| `task land <id>` | ✓ | `merge: auto`: rebase, fast-forward, `review`, cleanup |
 | `spec new <type> <desc>` | ✓ | `specs/<slug>/spec.md` from the template |
 | `spec size <S\|M\|L>` | ✓ | `**Size:**` of spec.md (added after `**Type:**` when missing); XL refused |
 | `spec ac-tick <ids> [--untick <ids>]` | ✓ | AC checkboxes |

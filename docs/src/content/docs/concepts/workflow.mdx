@@ -21,7 +21,7 @@ import Architecture from '../../../components/Architecture.astro';
 | **Clarify** | [`/sdd:clarify`](/spec-driven-development/commands/clarify/) | Sizes the feature, runs research agents in parallel, asks up to 5 questions, records Decisions, asks you to approve the spec. | `spec.md`, `research/` |
 | **Plan** | [`/sdd:plan`](/spec-driven-development/commands/plan/) | Decisions, contracts, file-by-file changes, risks. Plan Mode. | `plan.md` |
 | **Tasks** | [`/sdd:tasks`](/spec-driven-development/commands/tasks/) | Self-contained, Jira-like tasks under one Epic, checked by `sdd task check` and `plan-reviewer`. | `tasks.md` + commit |
-| **Implement** | [`/sdd:implement`](/spec-driven-development/commands/implement/) | Brief per task, handed to your flow. Does not verify. | task commits |
+| **Implement** | [`/sdd:implement`](/spec-driven-development/commands/implement/) | Brief per task to your code and test agents, checks run by the session. | task commits |
 | **Review** | [`/sdd:review`](/spec-driven-development/commands/review/) | Tests, verifier, checks, then READY or NOT READY. | `review.md` + PR |
 | **Retro** | [`/sdd:retro`](/spec-driven-development/commands/retro/) | Mistakes become constitution rules. | constitution §5 |
 | **Analyze** | [`/sdd:analyze`](/spec-driven-development/commands/analyze/) | Drift check across spec, plan, tasks and code. | nothing |
@@ -36,4 +36,4 @@ Size, research, spec approval, task interfaces and the plan review in detail: [P
 
 <Architecture />
 
-Implementation is deliberately outside the framework: you point `/sdd:implement` at the flow you already use.
+The framework ships no implementer: you choose the `code` and `tests` agents, and `/sdd:implement` [orchestrates them](/spec-driven-development/concepts/implementation/).

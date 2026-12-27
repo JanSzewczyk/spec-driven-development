@@ -21,7 +21,7 @@ import Architecture from '../../../../components/Architecture.astro';
 | **Clarify** | [`/sdd:clarify`](/spec-driven-development/pl/commands/clarify/) | Ustala rozmiar, uruchamia równolegle agentów researchu, zadaje do 5 pytań, zapisuje Decisions, prosi o akceptację specu. | `spec.md`, `research/` |
 | **Plan** | [`/sdd:plan`](/spec-driven-development/pl/commands/plan/) | Decyzje, kontrakty, zmiany plik po pliku, ryzyka. Plan Mode. | `plan.md` |
 | **Tasks** | [`/sdd:tasks`](/spec-driven-development/pl/commands/tasks/) | Samodzielne zadania w stylu Jiry pod jednym Epikiem, sprawdzane przez `sdd task check` i `plan-reviewer`. | `tasks.md` + commit |
-| **Implement** | [`/sdd:implement`](/spec-driven-development/pl/commands/implement/) | Brief na zadanie, przekazany do Twojego flow. Nie weryfikuje. | commity zadań |
+| **Implement** | [`/sdd:implement`](/spec-driven-development/pl/commands/implement/) | Brief na zadanie do Twoich agentów kodu i testów, sprawdzenia uruchamia sesja. | commity zadań |
 | **Review** | [`/sdd:review`](/spec-driven-development/pl/commands/review/) | Testy, verifier, sprawdzenia, potem READY lub NOT READY. | `review.md` + PR |
 | **Retro** | [`/sdd:retro`](/spec-driven-development/pl/commands/retro/) | Błędy zamieniają się w reguły konstytucji. | konstytucja §5 |
 | **Analyze** | [`/sdd:analyze`](/spec-driven-development/pl/commands/analyze/) | Kontrola rozjazdu między specem, planem, zadaniami i kodem. | nic |
@@ -36,4 +36,4 @@ Rozmiar, research, akceptacja specu, interfejsy zadań i recenzja planu w szczeg
 
 <Architecture />
 
-Implementacja celowo leży poza frameworkiem: wskazujesz `/sdd:implement` flow, którego już używasz.
+Framework nie ma własnego implementatora: wybierasz agentów `code` i `tests`, a `/sdd:implement` [je orkiestruje](/spec-driven-development/pl/concepts/implementation/).

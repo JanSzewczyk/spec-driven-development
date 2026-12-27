@@ -6,7 +6,7 @@ description: "The verification gate: tests, spec-verifier, reviewer, then commit
 import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 import ReviewFlow from '../../../components/ReviewFlow.astro';
 
-The **only verification gate**. It judges the result against the acceptance criteria and the project's rules.
+Judges the result against the acceptance criteria and the project's rules. `/sdd:implement` already gates each wave on tests, typecheck and lint; only review gives a verdict.
 
 <ReviewFlow />
 

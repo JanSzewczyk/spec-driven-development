@@ -1,6 +1,6 @@
 ---
 title: /sdd:capabilities
-description: Wybierz implementatora, akcje git i sprawdzenia review spośród zainstalowanych narzędzi.
+description: Wybierz agentów kodu i testów, akcje git i sprawdzenia review spośród zainstalowanych narzędzi.
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
@@ -10,7 +10,7 @@ Opcjonalnie, po `/sdd:doctor init`.
 <Steps>
 
 1. **Skanuje** skille i agentów sesji, zainstalowane pluginy (także niewłączone), pliki `~/.claude` i `.claude` oraz sygnały repo (`gh`, CI, konfiguracja e2e).
-2. **Przygotowuje** `implementation`, `actions` i `review` per projekt, z uzasadnieniem każdej wartości.
+2. **Przygotowuje** `implementation` (`code` i `tests` per projekt, `developer_tests`, `parallel`), `actions` i `review`, z uzasadnieniem każdej wartości. Dla obu ról woli `agent:`: tylko takie zadania działają równocześnie.
 3. **Prosi** o potwierdzenie i rozstrzygnięcie wyborów i luk.
 4. **Zapisuje** tylko te wartości i zachowuje istniejące decyzje, chyba że je zmienisz.
 

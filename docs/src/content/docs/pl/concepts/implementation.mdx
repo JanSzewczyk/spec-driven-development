@@ -1,0 +1,103 @@
+---
+title: Jak implementowane są zadania
+description: "Agenci kodu i testów, fale, rundy poprawek, bramka i jeden commit na zadanie."
+---
+
+import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import ImplementFlow from '../../../../components/ImplementFlow.astro';
+
+`/sdd:implement` orkiestruje: przekazuje każde zadanie implementatorowi kodu, potem testerowi, sam uruchamia sprawdzenia i robi jeden commit na zadanie. Wszystko dzieje się w jednym drzewie roboczym, na gałęzi funkcji. [`/sdd:review`](/spec-driven-development/pl/commands/review/) ocenia wynik względem kryteriów akceptacji.
+
+<ImplementFlow />
+
+## Role
+
+Każdy projekt ma dwie role w [`capabilities.yml`](/spec-driven-development/pl/configuration/capabilities/):
+
+```yaml title="specs/capabilities.yml"
+implementation:
+  default:
+    code: in-session
+    tests: none
+  projects:
+    api:
+      code: agent:python-developer
+      tests: agent:python-tester
+  developer_tests: none   # none | basic
+  parallel: 2
+  fix_rounds: 2
+```
+
+| Wartość | Jak przekazywany jest brief |
+|---|---|
+| `agent:<name>` | Narzędzie Agent z tym `subagent_type`, brief jako prompt |
+| `skill:<name>` | Narzędzie Skill, brief jako argument |
+| `command:<shell>` | Bash, brief na stdin |
+| `in-session` (tylko code) | Implementuje sesja |
+| `none` (tylko tests) | Bez testera: testy pisze rola code |
+
+Uruchomienie `/sdd:implement` startuje skonfigurowanych agentów bez dodatkowego pytania.
+
+Gdy jest tester, `developer_tests` decyduje, co pisze rola code: `none` (tylko poprawia testy, które psuje) albo `basic` (testuje główną ścieżkę każdego kryterium; tester dodaje niezależne przypadki).
+
+Zadanie oznaczone `tests: none` w `tasks.md` nie zmienia zachowania: nie dostaje testera i nie wymaga nowych testów.
+
+## Przed pierwszym zadaniem
+
+<Steps>
+
+1. Sąsiednie repozytorium w zakresie jest przełączane na gałąź funkcji; brudne drzewo zatrzymuje przebieg.
+2. Niezacommitowane zmiany poza `specs/` zatrzymują przebieg i są wypisywane, z wyjątkiem zmian wznawianego zadania `in-progress`.
+3. Dokumentacja, którą `/sdd:tasks` zostawiło niezacommitowaną, jest commitowana.
+
+</Steps>
+
+## Jedna fala
+
+Fala to zadania przekazane razem.
+
+<Steps>
+
+1. **Kod.** Każde zadanie trafia do swojego implementatora z briefem. Odpowiedź kończy się raportem: `done`, `partial` (runda poprawek) albo `blocked` (dostajesz pytanie albo zadanie się nie udaje).
+2. **Sprawdzenie.** Sesja wypisuje, co się zmieniło (`sdd task changes`), i uruchamia typecheck i lint. Commit albo edycja w `specs/` zrobione przez implementatora zatrzymują przebieg.
+3. **Testy.** Tester dostaje własny brief, raport z kodu i listę zmienionych plików. Każdy defekt wraca jako czerwony test i wiersz tabeli.
+4. **Rundy poprawek.** Tabela wraca do implementatora, potem tester sprawdza ponownie. `fix_rounds` ogranicza liczbę zwrotów na zadanie.
+5. **Bramka.** Sesja sama uruchamia test, typecheck i lint każdego dotkniętego projektu. Czerwony wynik oznacza kolejną rundę poprawek.
+6. **Commit.** Każde zadanie przechodzi w `review`, a commitowane są tylko jego pliki, z trailerem `Task: <EPIC>-T<n>` (przez `actions.commit`, gdy jest ustawione).
+
+</Steps>
+
+Potem startuje następna fala, bez pytania, aż każde zadanie będzie `review` lub `done` albo zostaną tylko zablokowane.
+
+<Aside type="caution" title="Nieudane zadanie">
+Zadanie, któremu skończyły się rundy poprawek, zostaje `in-progress` z niezacommitowanymi zmianami i kolejna fala nie startuje. Pozostałe zadania z jego fali są commitowane tylko wtedy, gdy wszystkie błędy bramki są w plikach nieudanego zadania.
+</Aside>
+
+## Co działa równocześnie
+
+Fala bierze pierwsze gotowe zadanie, a potem każde kolejne gotowe, którego `files` nie nachodzą na już wzięte, do `implementation.parallel` (domyślnie 2). Zadanie działa samo, gdy:
+
+- nie ma `files`,
+- wymienia manifest pakietów, lockfile, konfigurację narzędzia, plik `.env`, plik Dockera, `.github/` albo migrację,
+- któraś z jego ról nie jest `agent:` (`tests: none` się nie liczy).
+
+Zadania już `in-progress` są wznawiane najpierw i nie mieszają się z nowymi. `/sdd:implement T2` uruchamia tylko to zadanie.
+
+Agenci z jednej fali dzielą drzewo robocze, więc brief każe im też edytować tylko własne pliki, sprawdzać tylko je i nie uruchamiać testów end-to-end ani usług na stałym porcie.
+
+## Brief
+
+`sdd task brief <id> --role code|tests` wstawia wszystko, więc agenci nie czytają plików SDD:
+
+<Tabs>
+  <TabItem label="Zawartość">
+    Reguły przebiegu, zadanie (zakres, pliki, uwagi, `uses` / `provides`), treść jego kryteriów akceptacji, podsumowanie, przypadki brzegowe i non-goals ze specu, wskazane sekcje planu, komendy projektu z §2, reguły §5 konstytucji, definicja „gotowe" i raport, którym trzeba zakończyć.
+  </TabItem>
+  <TabItem label="Reguły przebiegu">
+    Bez commitów, stasha, przełączania gałęzi i pusha. Nigdy nie edytuj `specs/`. Rola code trzyma się `developer_tests`; tester nigdy nie zmienia kodu aplikacji i zostawia defekt jako czerwony test.
+  </TabItem>
+</Tabs>
+
+<Aside type="note" title="Gałęzie zadań ze starszych wersji">
+Otwarte zadanie, które wciąż ma w `tasks.md` `branch:` lub `pr:`, zatrzymuje `/sdd:implement` i `/sdd:review`: jego praca może być na tej gałęzi. Zmerguj ją i uruchom `sdd task status <id> review` albo usuń linię, żeby zaimplementować zadanie od nowa.
+</Aside>

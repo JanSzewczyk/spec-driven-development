@@ -27,7 +27,7 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
     **Tworzy i naprawia.** Tworzy brakujące pliki (konstytucję, szablon, capabilities), wykrywa projekty i ich komendy `test`, `coverage`, `typecheck` i `lint`.
 
     - **Idempotentny:** ponowne uruchomienie przepisuje tylko `projects` w `capabilities.yml`.
-    - **Ścieżka aktualizacji:** najpierw czyta wyniki `check` i naprawia każdy oznaczony `fix: init` (migracja `capabilities.md` w formacie 2 do YAML, źle umieszczone klucze, `format`, id epików w starych `tasks.md`, nieaktualny workflow), po czym sprawdza ponownie.
+    - **Ścieżka aktualizacji:** najpierw czyta wyniki `check` i naprawia każdy oznaczony `fix: init` (migracja `capabilities.md` w formacie 2 do YAML, wartości `implementation` z formatu 3 i usunięte klucze `isolation` / `merge` / `commit`, `format`, id epików w starych `tasks.md`, nieaktualny workflow), po czym sprawdza ponownie.
     - Pyta, czy dodać [workflow `sdd-check`](/spec-driven-development/pl/guides/ci-action/).
     - Nigdy nie dotyka `CLAUDE.md` w katalogu głównym projektu.
   </TabItem>

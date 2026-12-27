@@ -18,9 +18,33 @@ No `spec.md` has your current branch in its `**Branch:**` line, usually because 
 </details>
 
 <details>
-<summary><strong>/sdd:implement does not use my flow</strong></summary>
+<summary><strong>/sdd:implement does not use my agent</strong></summary>
 
-There is no `implementation.projects` entry for that project, so it falls back to `default` (`in-session`). Add `<project>: skill:<name>`, `agent:<name>` or `command:<shell>` under `implementation.projects`, or set `implementation.default`.
+The project has no `implementation.projects.<project>.code` (or `.tests`), so `implementation.default` applies (`in-session` and `none`). Add `code:` / `tests:` with `skill:<name>`, `agent:<name>` or `command:<shell>` under the project's name. A task marked `tests: none` never gets a tester.
+</details>
+
+<details>
+<summary><strong>/sdd:implement runs the tasks one at a time</strong></summary>
+
+A wave needs ready tasks with separate `files`, `agent:` roles (a tester may also be `none`) and `implementation.parallel` above 1. A task without `files`, or one that touches a package manifest, lockfile, tool config or migration, [runs alone](/spec-driven-development/concepts/implementation/#what-runs-at-the-same-time).
+</details>
+
+<details>
+<summary><strong>/sdd:implement stops on changes outside specs/</strong></summary>
+
+The working tree must be clean before the first task, so each task gets its own commit. Commit or stash the listed changes.
+</details>
+
+<details>
+<summary><strong>A task stays in-progress after /sdd:implement</strong></summary>
+
+It failed: its tests or checks were still red after `implementation.fix_rounds`, or the implementer was blocked. Its changes are uncommitted. Read the report, fix the cause and run `/sdd:implement` again: it resumes `in-progress` tasks first.
+</details>
+
+<details>
+<summary><strong>"has work on a task branch from an older version"</strong></summary>
+
+An open task still has `branch:` or `pr:` in `tasks.md`. Merge that branch and run `sdd task status <id> review`, or delete the line to implement the task again.
 </details>
 
 <details>

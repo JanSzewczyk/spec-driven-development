@@ -13,7 +13,7 @@ const steps = [
   { cmd: "clarify", en: ["Clarify", "Size, parallel research, questions, approval"], pl: ["Clarify", "Rozmiar, research równolegle, pytania, akceptacja"], writes: "spec.md + research/" },
   { cmd: "plan", en: ["Plan", "Decisions, scope and risks, in Plan Mode"], pl: ["Plan", "Decyzje, zakres i ryzyka, w Plan Mode"], writes: "plan.md" },
   { cmd: "tasks", en: ["Tasks", "Jira-like tickets and a plan review"], pl: ["Tasks", "Tickety w stylu Jiry i recenzja planu"], writes: "tasks.md" },
-  { cmd: "implement", en: ["Implement", "Hand-off to your own flow"], pl: ["Implement", "Przekazanie do Twojego flow"], writes: pl ? "commity" : "commits" },
+  { cmd: "implement", en: ["Implement", "Your code and test agents"], pl: ["Implement", "Twoi agenci kodu i testów"], writes: pl ? "commity" : "commits" },
   { cmd: "review", en: ["Review", "Verdict: READY or NOT READY"], pl: ["Review", "Werdykt: READY lub NOT READY"], writes: "review.md" },
 ].map((s) => ({ ...s, show: s.show ?? `/sdd:${s.cmd}`, label: (pl ? s.pl : s.en)[0], note: (pl ? s.pl : s.en)[1] }));
 

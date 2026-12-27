@@ -26,6 +26,8 @@ uses:
 
 `uses` i `provides` robią z interfejsu między zadaniami jawny kontrakt: ta sama sygnatura w backtickach po obu stronach. `sdd task check` odrzuca `uses`, którego nie udostępnia żadne wcześniejsze zadanie, a brief przekazuje implementującemu sygnatury, których używa i które musi zachować.
 
+Zadania, które od siebie nie zależą, mogą być [implementowane równocześnie](/spec-driven-development/pl/concepts/implementation/#co-działa-równocześnie), więc ich `files` nie nachodzą na siebie, a to, czego potrzebują oba, jest we wcześniejszym zadaniu. Zadanie, które nie zmienia zachowania (konfiguracja, assety, zmiana nazwy), ma `tests: none`: bez testera i bez nowych testów.
+
 Zadania trzymają **odwołania** (id AC, sekcje planu) zamiast kopii; brief wstawia je w momencie przekazania.
 
 <TaskWaves />
@@ -36,62 +38,38 @@ Zadania trzymają **odwołania** (id AC, sekcje planu) zamiast kopii; brief wsta
 
 1. **Sprawdza zależności.** Muszą mieć status `review` lub `done`; w przeciwnym razie zatrzymuje się i wskazuje blokery.
 
-2. **Wybiera flow** z `implementation` w `specs/capabilities.yml`. Projekt zadania ma pierwszeństwo przed `default`:
+2. **Wybiera role** z `implementation` w `specs/capabilities.yml`. Projekt zadania ma pierwszeństwo przed `default`:
 
    ```yaml
    implementation:
-     default: in-session
+     default:
+       code: in-session
+       tests: none
      projects:
-       api: agent:python-developer
-       web: skill:my-web-flow
+       api:
+         code: agent:python-developer
+         tests: agent:python-tester
    ```
 
-3. **Buduje brief:** zadanie, treść jego kryteriów akceptacji, sekcje planu, komendy projektu, obowiązujące reguły konstytucji i definicję „gotowe".
+3. **Buduje brief:** zadanie, treść jego kryteriów akceptacji, sekcje planu, komendy projektu, obowiązujące reguły konstytucji, reguły roli i definicję „gotowe".
 
-4. **Przekazuje.** Implementator pisze testy i kod oraz uruchamia sprawdzenia projektu. `in-session` oznacza, że robi to sama sesja.
+4. **Kod, potem testy.** Implementator pisze zmianę; tester, gdy jest skonfigurowany, próbuje ją zepsuć. Sesja sama uruchamia typecheck, lint i testy.
 
 5. **Śledzi status** `draft → in-progress → review` i commituje pliki zadania z trailerem `Task: <EPIC>-T<n>`.
 
 </Steps>
 
 <Aside type="note">
-Weryfikacja to osobny krok. [`/sdd:review`](/spec-driven-development/pl/commands/review/) ocenia wynik względem specu; implementator nigdy nie jest własnym sędzią.
+Sprawdzenia pokazują, że kod działa. Czy kryteria akceptacji są spełnione, ocenia [`/sdd:review`](/spec-driven-development/pl/commands/review/); implementator nigdy nie jest własnym sędzią.
 </Aside>
 
-### Kto może implementować
-
-<Tabs>
-  <TabItem label="skill:">
-    Skill z Twojej sesji lub pluginu. Dostaje brief jako argument.
-    ```yaml
-    web: skill:my-web-flow
-    ```
-  </TabItem>
-  <TabItem label="agent:">
-    Sub-agent uruchamiany narzędziem Agent. Dostaje brief jako prompt.
-    ```yaml
-    api: agent:python-developer
-    ```
-  </TabItem>
-  <TabItem label="command:">
-    Komenda shell. Dostaje brief na stdin.
-    ```yaml
-    mobile: command:./scripts/implement.sh
-    ```
-  </TabItem>
-  <TabItem label="in-session">
-    Sama sesja, z użyciem skilli i dokumentacji, które ma dla danego stacku. To wartość domyślna.
-    ```yaml
-    default: in-session
-    ```
-  </TabItem>
-</Tabs>
+Szczegóły: [Jak implementowane są zadania](/spec-driven-development/pl/concepts/implementation/).
 
 ## Identyfikatory
 
 - Każda komenda znajduje funkcję po linii `**Branch:**` w jej `spec.md`, więc dowolny skill do gałęzi może nazwać gałąź.
 - **Id kryteriów akceptacji** (`AC1`, `AC2` …) nigdy się nie zmieniają po zapisaniu. Odwołują się do nich zadania, `spec-verifier` i board.
-- **Id Epica:** `tasks.md` zawiera `**Epic:** ULOG` (wielkie litery ze sluga, nadawane raz, unikalne w obrębie specyfikacji). Pełne id zadania to `<EPIC>-T<n>` (`ULOG-T3`); trafia do trailera `Task:` każdego commita i do nazwy gałęzi zadania.
+- **Id Epica:** `tasks.md` zawiera `**Epic:** ULOG` (wielkie litery ze sluga, nadawane raz, unikalne w obrębie specyfikacji). Pełne id zadania to `<EPIC>-T<n>` (`ULOG-T3`); trafia do trailera `Task:` jego commita.
 - Ponowne uruchomienie `/sdd:tasks` po zmianie planu zachowuje id i status każdego zadania.
 
 ```bash

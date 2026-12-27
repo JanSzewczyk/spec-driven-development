@@ -24,7 +24,7 @@ import Pipeline from '../../../components/Pipeline.astro';
    - specs/
      - constitution.md source of truth, edit it next
      - template.md base for new specs
-     - capabilities.yml projects + flows, actions, review
+     - capabilities.yml projects + roles, actions, review
    </FileTree>
 
 2. Confirm everything is in place:
@@ -33,7 +33,7 @@ import Pipeline from '../../../components/Pipeline.astro';
    /sdd:doctor check     # 7/7
    ```
 
-3. *(Optional)* Pick the implementer, git actions and review checks from your installed skills and agents:
+3. *(Optional)* Pick the code and test agents, git actions and review checks from your installed skills and agents:
 
    ```text
    /sdd:capabilities
@@ -79,7 +79,7 @@ The project-root `CLAUDE.md` is never read or written by SDD. The source of trut
    /sdd:tasks
    ```
 
-5. **Implement.** One task or all of them, handed to your flow:
+5. **Implement.** One task or all of them: code, tests, checks and one commit per task:
 
    ```text
    /sdd:implement all

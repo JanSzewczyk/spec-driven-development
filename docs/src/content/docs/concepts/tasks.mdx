@@ -26,6 +26,8 @@ uses:
 
 `uses` and `provides` make the interface between tasks explicit: the same signature in backticks on both sides. `sdd task check` refuses a `uses` that no earlier task provides, and the brief hands the implementer the signatures it uses and must keep.
 
+Tasks that do not depend on each other can be [implemented at the same time](/spec-driven-development/concepts/implementation/#what-runs-at-the-same-time), so their `files` do not overlap and what both need is in an earlier task. A task that changes no behaviour (configuration, assets, a rename) carries `tests: none`: no tester, no new tests.
+
 Tasks keep **references** (AC ids, plan sections) instead of copies; the brief inlines them at hand-off time.
 
 <TaskWaves />
@@ -36,62 +38,38 @@ Tasks keep **references** (AC ids, plan sections) instead of copies; the brief i
 
 1. **Checks dependencies.** They must be `review` or `done`; otherwise it stops and names the blockers.
 
-2. **Picks the flow** from `implementation` in `specs/capabilities.yml`. The task's project wins over `default`:
+2. **Picks the roles** from `implementation` in `specs/capabilities.yml`. The task's project wins over `default`:
 
    ```yaml
    implementation:
-     default: in-session
+     default:
+       code: in-session
+       tests: none
      projects:
-       api: agent:python-developer
-       web: skill:my-web-flow
+       api:
+         code: agent:python-developer
+         tests: agent:python-tester
    ```
 
-3. **Builds the brief:** the task, the text of its acceptance criteria, the plan sections, the project's commands, the constitution rules that apply, and a definition of done.
+3. **Builds the brief:** the task, the text of its acceptance criteria, the plan sections, the project's commands, the constitution rules that apply, the rules of the role and a definition of done.
 
-4. **Hands it over.** The implementer writes tests and code and runs the project's checks. `in-session` means the session does that itself.
+4. **Code, then tests.** The code implementer writes the change; the tester, when configured, tries to break it. The session runs typecheck, lint and tests itself.
 
 5. **Tracks status** `draft → in-progress → review` and commits the task's files with the trailer `Task: <EPIC>-T<n>`.
 
 </Steps>
 
 <Aside type="note">
-Verification is a separate step. [`/sdd:review`](/spec-driven-development/commands/review/) judges the outcome against the spec; the implementer is never its own judge.
+The checks show the code runs. Whether the acceptance criteria are met is judged by [`/sdd:review`](/spec-driven-development/commands/review/); the implementer is never its own judge.
 </Aside>
 
-### Who can implement
-
-<Tabs>
-  <TabItem label="skill:">
-    A skill from your session or a plugin. Receives the brief as its argument.
-    ```yaml
-    web: skill:my-web-flow
-    ```
-  </TabItem>
-  <TabItem label="agent:">
-    A sub-agent, started with the Agent tool. Receives the brief as its prompt.
-    ```yaml
-    api: agent:python-developer
-    ```
-  </TabItem>
-  <TabItem label="command:">
-    A shell command. Receives the brief on stdin.
-    ```yaml
-    mobile: command:./scripts/implement.sh
-    ```
-  </TabItem>
-  <TabItem label="in-session">
-    The session itself, using the skills and docs it has for the stack. This is the default.
-    ```yaml
-    default: in-session
-    ```
-  </TabItem>
-</Tabs>
+Details: [How tasks are implemented](/spec-driven-development/concepts/implementation/).
 
 ## Ids
 
 - Every command finds the feature by the `**Branch:**` line of its `spec.md`, so any branch skill may name the branch.
 - **Acceptance criteria ids** (`AC1`, `AC2` …) never change once written. Tasks, `spec-verifier` and the board refer to them.
-- **Epic id:** `tasks.md` carries `**Epic:** ULOG` (capital letters from the slug, assigned once, unique across specs). A task's full id is `<EPIC>-T<n>` (`ULOG-T3`); it goes into the `Task:` trailer of every commit and the task branch name.
+- **Epic id:** `tasks.md` carries `**Epic:** ULOG` (capital letters from the slug, assigned once, unique across specs). A task's full id is `<EPIC>-T<n>` (`ULOG-T3`); it goes into the `Task:` trailer of its commit.
 - Re-running `/sdd:tasks` after the plan changes keeps each task's id and status.
 
 ```bash

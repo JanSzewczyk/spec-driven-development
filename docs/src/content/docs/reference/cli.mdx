@@ -10,8 +10,8 @@ import { Aside } from '@astrojs/starlight/components';
 ```bash
 sdd help
 sdd context implement T2           # what /sdd:implement reads first
-sdd task brief T2                  # the brief handed to the implementer
-sdd task status T2 in-progress --branch feat/x--ULOG-T2
+sdd task brief T2 --role tests     # the brief handed to the tester
+sdd task status T2 in-progress
 sdd config set review.checks --add agent:qa
 ```
 
@@ -21,12 +21,11 @@ sdd config set review.checks --add agent:qa
 |---|---|
 | `sdd context <skill> [<arg>]` | The feature of the current branch (or the one named), its statuses, acceptance criteria and tasks, its research notes (for clarify, plan and tasks a note is marked stale when a file it cites changed since the sha in its header), the configuration and §2 commands the skill uses, what to run first and the references to read now. A skill that must stop gets a `**STOP:**` line. |
 | `sdd feature diff [--by-project \| --by-task]` | The feature diff per repository: merge base with the default branch, changed, uncommitted and untracked files with their project and task, generated globs left out, the `git diff` command for the patch. |
-| `sdd task next [<id> \| all]` | The open tasks in dependency order with `ready`, `blockedBy` and the flow that implements each. |
+| `sdd task next [<id> \| all]` | The open tasks in dependency order with `ready`, `blockedBy` and their `code` and `tests` roles, and the wave to hand over now. |
 | `sdd task show <id>` | One task's fields and its full id `<EPIC>-T<n>`. |
-| `sdd task brief <id> [--worktree]` | The brief `/sdd:implement` hands over: the task with the signatures it uses and provides, the AC texts, the spec's summary and edge cases, the plan sections it names, the §2 checks, the §5 rules, what done means; `--worktree` adds the task-branch rules. |
+| `sdd task brief <id> [--role code\|tests] [--wave]` | The brief `/sdd:implement` hands over: the rules of the role, the task with the signatures it uses and provides, the AC texts, the spec's summary, edge cases and non-goals, the plan sections it names, the §2 checks, the §5 rules, what done means and the report to end with; `--wave` adds the rules of a shared tree. |
 | `sdd task check` | `tasks.md` against `spec.md` and `plan.md`: an AC with no task, a task with no AC, an unknown AC, a missing dependency, a cycle, overlapping files, a `uses` with no matching `provides`, a planned file in no task, tasks in several projects without `## Contracts`, a path not marked `(new)` that does not exist. |
-| `sdd task check-branch <id>` | A task branch that reported back: it contains the SDD branch, every commit has the `Task:` trailer, the diff stays inside the task's files. |
-| `sdd task prs [<id>…]` | The state of the task pull requests, asked once. |
+| `sdd task changes <id>… [--base <sha>]` | What changed since the hand-over: each task's own files, the ones outside every task, commits made meanwhile and edits under `specs/`. |
 | `sdd research brief <agent> [--project <name>]` | The four-part brief of a research agent (`codebase-surveyor`, `history-analyst`, `docs-researcher`, `risk-analyst` or a `planning.agents` entry): feature Summary and acceptance criteria or `research/source.md`, the project, where to start, boundaries; the goal is left to fill in. Also the note file and its first line with the HEAD sha. `codebase-surveyor` needs `--project` when there are several projects. |
 | `sdd task new-id` / `sdd spec ac-next` | The next task id; the next AC id, never one the spec used before. |
 | `sdd review show` | `review.md`: verdict, tests, violated rules, failed audits, numbered blockers, accepted items; on READY the files to stage and the commit and PR text. |
@@ -41,12 +40,10 @@ sdd config set review.checks --add agent:qa
 | Command | What it does |
 |---|---|
 | `sdd config set <key> <value>` | Changes one value by dotted key, keeping comments and order; `review.checks` takes `--add` / `--remove` or a list. Refused when [`/sdd:doctor check`](/spec-driven-development/commands/doctor/) would flag the result. |
-| `sdd config migrate` | Brings capabilities to the current format: `capabilities.md` → `.yml`, misplaced keys moved, missing keys added, `format` and the `$schema` pin raised. |
-| `sdd task status <id>[,…] <status> [--branch] [--pr] [--reopen]` | Moves tasks forward in `tasks.md`. The first `in-progress` also moves `spec.md` and `plan.md`, the last `done` closes them; `review` removes `branch:` and `pr:`; `--reopen` for the two documented moves back. |
+| `sdd config migrate` | Brings capabilities to the current format: `capabilities.md` → `.yml`, format-3 `implementation` values moved under `code:`, `isolation` / `merge` / `commit` dropped, missing keys added, `format` and the `$schema` pin raised. |
+| `sdd task status <id>[,…] <status> [--reopen]` | Moves tasks forward in `tasks.md`. The first `in-progress` also moves `spec.md` and `plan.md`, the last `done` closes them; `review` removes the `branch:` / `pr:` lines earlier versions wrote; `--reopen` for the two documented moves back. |
 | `sdd doc status <spec\|plan> <status>` | `**Status:**` of `spec.md` or `plan.md`, only forward. |
 | `sdd task graph` | Rewrites `## Flow` and the `Order:` line of `tasks.md` from `depends_on`. |
-| `sdd task reconcile [--apply]` | Which isolated tasks were merged, closed or still wait; `--apply` sets merged ones to `review` and removes their worktree and branch. |
-| `sdd task land <id>` | `merge: auto`: rebase the task branch, fast-forward the SDD branch, set `review`, clean up. |
 | `sdd spec new <type> <description>` | `specs/<slug>/spec.md` from the template for the current branch. |
 | `sdd spec size <S\|M\|L>` | `**Size:**` of `spec.md`, set by the triage of `/sdd:clarify`; XL is refused (split the spec). |
 | `sdd spec ac-tick <ids> [--untick <ids>]` | The acceptance criteria checkboxes. |

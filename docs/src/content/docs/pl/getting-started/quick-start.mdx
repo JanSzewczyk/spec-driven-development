@@ -24,7 +24,7 @@ import Pipeline from '../../../../components/Pipeline.astro';
    - specs/
      - constitution.md źródło prawdy, edytuj go jako następny
      - template.md baza dla nowych specyfikacji
-     - capabilities.yml projekty + flow, akcje, review
+     - capabilities.yml projekty + role, akcje, review
    </FileTree>
 
 2. Potwierdź, że wszystko jest na miejscu:
@@ -33,7 +33,7 @@ import Pipeline from '../../../../components/Pipeline.astro';
    /sdd:doctor check     # 7/7
    ```
 
-3. *(Opcjonalnie)* Wybierz implementatora, akcje git i sprawdzenia review spośród zainstalowanych skilli i agentów:
+3. *(Opcjonalnie)* Wybierz agentów kodu i testów, akcje git i sprawdzenia review spośród zainstalowanych skilli i agentów:
 
    ```text
    /sdd:capabilities
@@ -79,7 +79,7 @@ import Pipeline from '../../../../components/Pipeline.astro';
    /sdd:tasks
    ```
 
-5. **Implement.** Jedno zadanie lub wszystkie, przekazane do Twojego flow:
+5. **Implement.** Jedno zadanie lub wszystkie: kod, testy, sprawdzenia i commit na zadanie:
 
    ```text
    /sdd:implement all

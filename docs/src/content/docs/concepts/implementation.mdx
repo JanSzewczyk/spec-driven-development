@@ -1,0 +1,103 @@
+---
+title: How tasks are implemented
+description: "Code and test agents, waves, fix rounds, the gate and one commit per task."
+---
+
+import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import ImplementFlow from '../../../components/ImplementFlow.astro';
+
+`/sdd:implement` orchestrates: it hands each task to a code implementer and then to a tester, runs the checks itself and makes one commit per task. All of it happens in one working tree, on the feature branch. [`/sdd:review`](/spec-driven-development/commands/review/) judges the result against the acceptance criteria.
+
+<ImplementFlow />
+
+## Roles
+
+Each project has two roles in [`capabilities.yml`](/spec-driven-development/configuration/capabilities/):
+
+```yaml title="specs/capabilities.yml"
+implementation:
+  default:
+    code: in-session
+    tests: none
+  projects:
+    api:
+      code: agent:python-developer
+      tests: agent:python-tester
+  developer_tests: none   # none | basic
+  parallel: 2
+  fix_rounds: 2
+```
+
+| Value | How the brief is handed over |
+|---|---|
+| `agent:<name>` | Agent tool with that `subagent_type`, the brief as the prompt |
+| `skill:<name>` | Skill tool, the brief as the argument |
+| `command:<shell>` | Bash, the brief on stdin |
+| `in-session` (code only) | The session implements it |
+| `none` (tests only) | No tester: the code role writes the tests |
+
+Running `/sdd:implement` starts the configured agents without asking again.
+
+With a tester, `developer_tests` decides what the code role writes: `none` (only fixes tests it breaks) or `basic` (tests the main path of each criterion; the tester adds independent cases).
+
+A task marked `tests: none` in `tasks.md` changes no behaviour: it gets no tester and needs no new tests.
+
+## Before the first task
+
+<Steps>
+
+1. A sibling repository in scope is switched to the feature branch; a dirty one stops the run.
+2. Uncommitted changes outside `specs/` stop the run and are listed, except those of a resumed `in-progress` task.
+3. Documentation `/sdd:tasks` left uncommitted is committed.
+
+</Steps>
+
+## One wave
+
+A wave is the tasks handed over together.
+
+<Steps>
+
+1. **Code.** Each task goes to its code implementer with a brief. The reply ends with a report: `done`, `partial` (a fix round) or `blocked` (you are asked, or the task fails).
+2. **Check.** The session lists what changed (`sdd task changes`) and runs typecheck and lint. A commit or an edit under `specs/` made by an implementer stops the run.
+3. **Tests.** The tester gets its own brief, the code report and the changed files. Each defect comes back as a failing test and a row in a table.
+4. **Fix rounds.** The table goes back to the code implementer, then the tester checks again. `fix_rounds` limits the hand-backs per task.
+5. **Gate.** The session runs test, typecheck and lint of every touched project itself. Red means another fix round.
+6. **Commit.** Each task moves to `review` and only its files are committed, with the trailer `Task: <EPIC>-T<n>` (through `actions.commit` when set).
+
+</Steps>
+
+Then the next wave starts, without asking, until every task is `review` or `done` or only blocked tasks remain.
+
+<Aside type="caution" title="A failed task">
+A task with no fix rounds left stays `in-progress` with its changes uncommitted, and no further wave starts. The other tasks of its wave are committed only when every gate error is in the failed task's files.
+</Aside>
+
+## What runs at the same time
+
+A wave takes the first ready task, then every later ready one whose `files` overlap none already taken, up to `implementation.parallel` (default 2). A task runs alone when:
+
+- it has no `files`,
+- it lists a package manifest, lockfile, tool config, `.env` file, Docker file, `.github/` or migration,
+- one of its roles is not an `agent:` (`tests: none` does not count).
+
+Tasks already `in-progress` are resumed first and not mixed with new ones. `/sdd:implement T2` runs that task alone.
+
+Agents of a wave share the working tree, so their brief also tells them to edit only their own files, run checks on those only and start no end-to-end run or service on a fixed port.
+
+## The brief
+
+`sdd task brief <id> --role code|tests` inlines everything, so agents read no SDD file:
+
+<Tabs>
+  <TabItem label="Contents">
+    The rules of the run, the task (scope, files, notes, `uses` / `provides`), the text of its acceptance criteria, the spec's summary, edge cases and non-goals, the plan sections it names, the project's §2 commands, the constitution §5 rules, what done means and the report to end with.
+  </TabItem>
+  <TabItem label="Rules of the run">
+    Do not commit, stash, switch branches or push. Never edit `specs/`. The code role follows `developer_tests`; the tester never changes application code and leaves a defect as a red test.
+  </TabItem>
+</Tabs>
+
+<Aside type="note" title="Task branches from earlier versions">
+An open task that still has `branch:` or `pr:` in `tasks.md` stops `/sdd:implement` and `/sdd:review`: its work may be on that branch. Merge it and run `sdd task status <id> review`, or delete the line to implement the task again.
+</Aside>

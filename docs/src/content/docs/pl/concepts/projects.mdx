@@ -10,7 +10,7 @@ SDD pracuje na **projektach**: jednostkach z własnym stackiem i komendami. `/sd
 | Układ | Projekty |
 |---|---|
 | Jedna aplikacja | Jeden projekt, `root`. Najprostsza konfiguracja. |
-| Monorepo | Jeden projekt na aplikację lub pakiet, każdy z własnymi komendami i implementatorem. |
+| Monorepo | Jeden projekt na aplikację lub pakiet, każdy z własnymi komendami oraz agentami kodu i testów. |
 | Kilka repozytoriów | `specs/` w jednym repo ze specami; sąsiednie są projektami z `repo: true`. |
 
 ## Co daje projekt
@@ -18,7 +18,7 @@ SDD pracuje na **projektach**: jednostkach z własnym stackiem i komendami. `/sd
 | Gdzie | Co |
 |---|---|
 | `capabilities.yml` → `projects` | Nazwa, rodzaj (web, backend, mobile, library, e2e …), ścieżka i stack. |
-| `implementation.projects.<name>` | Inny implementator dla każdego projektu. |
+| `implementation.projects.<name>` | Inni agenci kodu i testów dla każdego projektu. |
 | Konstytucja §2 | Jeden wiersz komend na projekt: `test`, `coverage`, `typecheck`, `lint`, `dev`. |
 
 API w Pythonie uruchamia `cd apps/api && uv run pytest`, aplikacja web `pnpm nx run web:test`, aplikacja Flutter `flutter test`.
@@ -30,7 +30,7 @@ API w Pythonie uruchamia `cd apps/api && uv run pytest`, aplikacja web `pnpm nx 
 ## Kilka repozytoriów
 
 - Każdy klonuje sąsiednie repozytoria **obok repo ze specami** pod tymi samymi nazwami (ścieżki względne są w commicie).
-- `/sdd:implement` dba o to, by ta sama gałąź funkcji istniała w każdym sąsiednim repo, zanim flow je zmieni.
+- `/sdd:implement` dba o to, by ta sama gałąź funkcji istniała w każdym sąsiednim repo, zanim zostanie zmienione, i tam commituje zadania tego projektu.
 - `/sdd:review` commituje i otwiera **powiązany PR w każdym z nich**.
 - `init` dodaje sąsiednie repozytoria do `permissions.additionalDirectories`.
 

@@ -1,0 +1,28 @@
+---
+import Diagram from "./Diagram.astro";
+const pl = Astro.currentLocale === "pl";
+const t = pl
+  ? { wave: "fala niezależnych zadań", code: "Kod", codeSub: "jeden implementator na zadanie", check: "typecheck i lint", tests: "Testy", testsSub: "tester, jeśli skonfigurowany", gate: "Bramka: test, typecheck, lint", commit: "Commit na zadanie", next: "następna fala", defects: "defekty", alt: "Każda fala zadań przechodzi przez kod, sprawdzenia, testy, bramkę i commit; defekty wracają do implementatora" }
+  : { wave: "wave of independent tasks", code: "Code", codeSub: "one implementer per task", check: "typecheck and lint", tests: "Tests", testsSub: "tester, when configured", gate: "Gate: test, typecheck, lint", commit: "One commit per task", next: "next wave", defects: "defects", alt: "Each wave of tasks goes through code, checks, tests, a gate and a commit; defects go back to the implementer" };
+const box = (y: number, h: number, lines: { t: string; s?: string }[], kind?: string) => ({ x: 40, y, w: 240, h, lines, ...(kind ? { kind } : {}) });
+const nodes = [
+  box(10, 56, [{ t: "/sdd:implement", s: "cmd" }, { t: t.wave }], "cmd"),
+  box(100, 56, [{ t: t.code, s: "title" }, { t: t.codeSub }]),
+  box(190, 40, [{ t: t.check, s: "title" }]),
+  box(264, 56, [{ t: t.tests, s: "title" }, { t: t.testsSub }]),
+  box(354, 40, [{ t: t.gate, s: "title" }]),
+  box(428, 40, [{ t: t.commit, s: "title" }], "ok"),
+  box(502, 40, [{ t: t.next, s: "title" }], "cmd"),
+];
+const edges = [
+  { pts: [[160, 66], [160, 100]] },
+  { pts: [[160, 156], [160, 190]] },
+  { pts: [[160, 230], [160, 264]] },
+  { pts: [[160, 320], [160, 354]] },
+  { pts: [[160, 394], [160, 428]] },
+  { pts: [[160, 468], [160, 502]] },
+  { pts: [[280, 292], [306, 292], [306, 128], [280, 128]], dashed: true },
+];
+---
+
+<Diagram width={370} height={552} nodes={nodes} edges={edges} labels={[{ x: 312, y: 214, t: t.defects }]} alt={t.alt} maxWidth={380} />

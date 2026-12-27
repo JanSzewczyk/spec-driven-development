@@ -5,9 +5,9 @@ description: Jak SDD utrzymuje małe i tanie sesje.
 
 import { Aside } from '@astrojs/starlight/components';
 
-1. **Briefy per zadanie.** Implementator dostaje tylko swoje zadanie, kryteria akceptacji i wskazane sekcje planu, nigdy całą funkcję.
+1. **Briefy per zadanie.** Każdy agent kodu i testów dostaje tylko swoje zadanie, kryteria akceptacji i wskazane sekcje planu, nigdy całą funkcję.
 2. **Sub-agenci do dużych odczytów.** Przegląd kodu, źródła referencyjne i weryfikacja działają w sub-agentach i zwracają podsumowania.
-3. **Nowy czat na zadanie.** Otwieraj nową sesję między zadaniami; status w `tasks.md` jest dokumentem przekazania.
+3. **Szczegóły zostają u agentów.** Przy `code: agent:` sesja implementująca tylko orkiestruje. Przy `in-session` otwieraj nową sesję na zadanie; status w `tasks.md` jest dokumentem przekazania.
 
 Każda komenda fazy odczytuje wejście z dysku (`spec.md`, `plan.md`, `tasks.md`, `capabilities.yml`), więc `/clear` między `plan → tasks → implement → review` niczego nie traci.
 

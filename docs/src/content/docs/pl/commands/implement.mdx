@@ -1,29 +1,30 @@
 ---
 title: /sdd:implement
-description: Przekaż zadania do swojego flow implementacji.
+description: Zaimplementuj zadania swoimi agentami kodu i testów.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
 ```text
-/sdd:implement           # każde otwarte zadanie, w kolejności zależności (to samo co `all`)
+/sdd:implement           # każde otwarte zadanie, fala po fali (to samo co `all`)
 /sdd:implement T2        # jedno zadanie
 ```
 
-**Dyspozytor**, nie implementator. Sprawdza `depends_on`, buduje brief, przekazuje zadanie do flow skonfigurowanego w [`capabilities.yml`](/spec-driven-development/pl/configuration/capabilities/) (`skill:`, `agent:`, `command:` lub `in-session`) i śledzi status.
+Orkiestruje implementację: każde zadanie trafia do implementatora kodu, a potem do testera skonfigurowanych w [`capabilities.yml`](/spec-driven-development/pl/configuration/capabilities/), sesja sama uruchamia sprawdzenia i robi jeden commit na zadanie. Cały przebieg: [Jak implementowane są zadania](/spec-driven-development/pl/concepts/implementation/).
 
 | Zachowanie | Szczegóły |
 |---|---|
-| Równoległość | Niezależne zadania mogą trafić razem do flow w tle; w przeciwnym razie jedno po drugim. |
-| Sąsiednie repo | Najpierw dba o to, by gałąź funkcji istniała w tym repozytorium. |
-| Weryfikacja | **Sam nie uruchamia testów**: robi to implementator, a [`/sdd:review`](/spec-driven-development/pl/commands/review/) weryfikuje. |
-| Kilka zadań | Bez `isolation` implementuje i commituje zadanie po zadaniu, sam przestawiając statusy, aż wszystkie będą gotowe albo zostaną tylko zablokowane. |
-| Commity | Commituje dokumentację, którą `/sdd:tasks` zostawiło niezacommitowaną, przed pierwszym zadaniem, a potem pliki każdego ukończonego zadania z trailerem `Task: <EPIC>-T<n>`. |
-| Pliki | Zadania, flow i tryb izolacji czyta, a statusy zapisuje przez [SDD CLI](/spec-driven-development/pl/reference/cli/) (`sdd context implement`, `sdd task brief`, `sdd task status`, `sdd git trailer`); bez Node.js 22.18+ robi to samo ręcznie według `references/manual.md`. |
-| Izolacja | Z `isolation: worktree:` orkiestruje sub-sesje; przy kilku zadaniach czeka na merge zadań i uruchamia kolejne, aż każde będzie `review` lub `done`. Zobacz [Izolowane zadania](/spec-driven-development/pl/concepts/isolation/). |
+| Role | `code`: `skill:`, `agent:`, `command:` lub `in-session`. `tests`: `skill:`, `agent:`, `command:` lub `none`. Ustawiane per projekt albo jako `default`; skonfigurowani agenci startują bez pytania. |
+| Kolejność | Zależności muszą mieć `review` lub `done`. Niezależne zadania z osobnymi plikami idą jedną falą, do `implementation.parallel`. |
+| Sprawdzenia | Typecheck i lint po kodzie, potem tester, potem test, typecheck i lint jako bramka. Defekty z testów wracają do implementatora, najwyżej `fix_rounds` razy na zadanie. |
+| Commity | Jeden na zadanie, tylko jego pliki, z trailerem `Task: <EPIC>-T<n>`. Agenci nigdy nie commitują. Statusy zostają niezacommitowane do `/sdd:review`. |
+| Zatrzymania | Niezacommitowane zmiany poza `specs/`; implementator, który commituje albo edytuje `specs/`; nieudane zadanie (zostaje `in-progress`, kolejna fala nie startuje). |
+| Sąsiednie repo | Najpierw przełącza je na gałąź funkcji i tam commituje ich zadania. |
+| Ponowienie | `/sdd:implement T3` na zadaniu `review` dodaje do briefu blokery z review NOT READY. |
+| Pliki | Czyta i zapisuje przez [SDD CLI](/spec-driven-development/pl/reference/cli/) (`sdd context implement`, `sdd task brief`, `sdd task changes`, `sdd task status`, `sdd git trailer`); bez Node.js 22.18+ robi to samo ręcznie według `references/manual.md`. |
 
 <Aside type="tip">
-Otwieraj świeżą sesję na zadanie. Status w `tasks.md` jest dokumentem przekazania, więc nic się nie gubi.
+Statusy są w `tasks.md`, więc kolejna sesja rusza od miejsca, w którym ta skończyła.
 </Aside>
 
 **Dalej:** [`/sdd:review`](/spec-driven-development/pl/commands/review/)
