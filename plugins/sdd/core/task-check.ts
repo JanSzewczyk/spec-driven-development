@@ -1,10 +1,9 @@
-// Checks on tasks.md and on a task branch. `checkTasks` is what /sdd:tasks fixes before it commits
-// (and what spec-verifier calls drift); `checkTaskBranch` is the orchestrator's check of a task that
-// reported back from its worktree. Pure: git output is handed over by the host.
+// Checks on tasks.md and on the changes of a handed-over task. `checkTasks` is what /sdd:tasks fixes
+// before it commits (and what spec-verifier calls drift); `checkTaskChanges` is what /sdd:implement
+// reads after an implementer reports back. Pure: git output is handed over by the host.
 import { acIds, cycleOf } from './check.ts'
 import { fileList, matchesGlob } from './glob.ts'
 import { findSection, tidy } from './markdown.ts'
-import { hasTaskTrailer } from './merges.ts'
 import { parsePlanFiles, parseTasks } from './parse.ts'
 import type { Task } from './parse.ts'
 import { taskIdOf } from './tasks-edit.ts'
@@ -33,7 +32,7 @@ function ancestors(tasks: Task[], id: string): Set<string> {
   return seen
 }
 
-const overlaps = (a: string[], b: string[]) => a.some((x) => b.some((y) => x === y || matchesGlob(x, y) || matchesGlob(y, x)))
+export const overlaps = (a: string[], b: string[]) => a.some((x) => b.some((y) => x === y || matchesGlob(x, y) || matchesGlob(y, x)))
 
 // The backticked signatures of `uses:` / `provides:` items, whitespace collapsed. An item without
 // backticks counts as a whole, up to a ` — ` comment.
@@ -109,27 +108,31 @@ function checkPlan(plan: string, tasks: Task[], exists?: (path: string) => boole
   return out
 }
 
-export type BranchInput = {
-  fullId: string
-  specBranch: string
-  branch: string
-  containsSpec: boolean // git merge-base --is-ancestor <spec-branch> <branch>
-  messages: string[] // every commit of <spec-branch>..<branch>
-  files: string[] // git diff --name-only <spec-branch>...<branch>
-  taskFiles: string[] // the task's `files:` globs
+export type ChangesInput = {
+  slug: string
+  files: string[] // changed and untracked files, relative to the spec repo
+  tasks: { id: string; files: string[] }[] // the tasks handed over, with their `files:` globs
+  commits: string[] // commits made since the hand-over started: the implementer must make none
+  generated: string[]
+}
+export type TaskChanges = {
+  ok: boolean // no commit and nothing changed under specs/ by an implementer
+  problems: string[]
+  tasks: { id: string; files: string[] }[] // each task's own changed files
+  outside: string[] // changed files in no task's `files:` (tests often are): judge them
 }
 
-export function checkTaskBranch(b: BranchInput): { ok: boolean; problems: string[]; commits: number; files: string[] } {
+// The documents the orchestrating session itself edits while tasks run.
+const sessionDocs = (slug: string) => ['spec.md', 'plan.md', 'tasks.md'].map((d) => `specs/${slug}/${d}`)
+
+export function checkTaskChanges(c: ChangesInput): TaskChanges {
   const problems: string[] = []
-  if (!b.containsSpec) problems.push(`${b.branch} does not contain ${b.specBranch}: wrong base`)
-  if (b.messages.length === 0) problems.push(`${b.branch} has no commit beyond ${b.specBranch}`)
-  const bare = b.messages.filter((m) => !hasTaskTrailer(m, b.fullId)).map((m) => m.split('\n')[0])
-  if (bare.length) problems.push(`commit(s) without \`Task: ${b.fullId}\`: ${bare.join('; ')}`)
-  const specs = b.files.filter((f) => f.startsWith('specs/'))
+  if (c.commits.length) problems.push(`commit(s) made during the hand-over: ${c.commits.join('; ')}`)
+  const docs = sessionDocs(c.slug)
+  const specs = c.files.filter((f) => f.startsWith('specs/') && !docs.includes(f))
   if (specs.length) problems.push(`changed under specs/: ${specs.join(', ')}`)
-  if (b.taskFiles.length) {
-    const outside = b.files.filter((f) => !f.startsWith('specs/') && !b.taskFiles.some((g) => matchesGlob(f, g)))
-    if (outside.length) problems.push(`outside the task's files: ${outside.join(', ')}`)
-  }
-  return { ok: problems.length === 0, problems, commits: b.messages.length, files: b.files }
+  const code = c.files.filter((f) => !f.startsWith('specs/') && !c.generated.some((g) => matchesGlob(f, g)))
+  const tasks = c.tasks.map((t) => ({ id: t.id, files: code.filter((f) => t.files.some((g) => matchesGlob(f, g))) }))
+  const outside = code.filter((f) => !tasks.some((t) => t.files.includes(f)))
+  return { ok: problems.length === 0, problems, tasks, outside }
 }

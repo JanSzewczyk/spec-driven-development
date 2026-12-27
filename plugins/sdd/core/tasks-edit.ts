@@ -101,11 +101,11 @@ export function applyDocStatus(text: string, kind: 'spec' | 'plan', to: string):
 }
 
 // What `/sdd:implement` and `/sdd:review` write when a task moves: the task's status (only forward),
-// its `branch:` / `pr:` while it runs in a worktree (removed at `review`), `in-progress` on spec.md and
+// `in-progress` on spec.md and
 // plan.md when the first task starts, and `done` on both when the last task is done. `reopen` allows
 // the two moves back: `/sdd:review` sets a task with unmet AC to `in-progress`, a `/sdd:tasks` re-run
 // sets a started task to `draft`.
-export function applyTaskStatus(input: StatusInput, rawId: string, to: string, opts: { branch?: string; pr?: string; reopen?: boolean } = {}): StatusResult {
+export function applyTaskStatus(input: StatusInput, rawId: string, to: string, opts: { reopen?: boolean } = {}): StatusResult {
   const id = taskIdOf(rawId)
   if (!id) return { ok: false, error: `"${rawId}" is not a task id (T<n> or <EPIC>-T<n>)` }
   if (!TASK_STATUSES.includes(to)) return { ok: false, error: `"${to}" is not a task status (${TASK_STATUSES.join(' | ')})` }
@@ -116,11 +116,8 @@ export function applyTaskStatus(input: StatusInput, rawId: string, to: string, o
     if (to !== 'draft' && to !== 'in-progress') return { ok: false, error: '--reopen moves a task back to in-progress (unmet AC) or draft (tasks re-run)' }
     if (to === 'in-progress' && from !== 'review' && from !== 'done') return { ok: false, error: `${id} is ${from}; --reopen to in-progress is for a review or done task` }
   } else if (later(TASK_STATUSES, to, from)) return { ok: false, error: `${id} is ${from}; a status moves only forward (${TASK_STATUSES.join(' → ')}); --reopen for the two moves back` }
-  if ((opts.branch || opts.pr) && to !== 'in-progress') return { ok: false, error: '--branch and --pr go with in-progress' }
 
   let tasks = setTaskField(input.tasks, id, 'status', to)
-  if (opts.branch) tasks = setTaskField(tasks, id, 'branch', opts.branch)
-  if (opts.pr) tasks = setTaskField(tasks, id, 'pr', opts.pr)
   if (to === 'review' || to === 'done') tasks = removeTaskField(removeTaskField(tasks, id, 'branch'), id, 'pr')
 
   let { spec, plan } = input

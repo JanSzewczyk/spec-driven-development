@@ -1,14 +1,15 @@
 // The effective configuration: what `/sdd:implement`, `/sdd:review` and the git actions will use,
 // value by value, set or default. Pure; shown by the board's Config pane, read by `sdd config`.
-import { generatedPaths, isolationOf, overrides, planningAgents, reviewChecks, section, text } from './capabilities.ts'
+import { generatedPaths, implementationProjects, implementationSettings, overrides, planningAgents, reviewChecks, roleEntry, rolesOf, section, text } from './capabilities.ts'
 import type { Capabilities, Project } from './capabilities.ts'
 import { parseCommandTable } from './constitution.ts'
 import type { CommandRow } from './constitution.ts'
-import { ACTION_KEYS, IMPLEMENTATION_DEFAULT, PLANNING_DEFAULTS, REVIEW_DEFAULTS, WORKTREE_DEFAULTS, WORKTREE_KEYS } from './formats.ts'
+import { ACTION_KEYS, IMPLEMENTATION_SETTING_DEFAULTS, PLANNING_DEFAULTS, REVIEW_DEFAULTS, ROLE_DEFAULTS } from './formats.ts'
 
 export type FlowRef = { kind: 'skill' | 'agent' | 'command'; name: string; where: string }
-// `parent` names the entry an option belongs to (merge and parallel belong to isolation: worktree); a view nests it under that entry.
-export type ConfigEntry = { key: string; value: string; source: 'set' | 'default'; parent?: string }
+// `parent` names the entry an option belongs to (a project's `tests` under its `code` line); a view
+// nests it under that entry. `path`: the dotted key, where it is not `<section>.<key>`.
+export type ConfigEntry = { key: string; value: string; source: 'set' | 'default'; parent?: string; path?: string }
 export type ConfigSection = { title: string; entries: ConfigEntry[] }
 export type Config = { path: string; legacy: boolean; projects: Project[]; commands: CommandRow[]; sections: ConfigSection[]; generated: number; configured: boolean }
 
@@ -22,8 +23,12 @@ export function flowRefs(caps: Capabilities): FlowRef[] {
     if (m) out.push({ kind: m[1] as FlowRef['kind'], name: m[2].trim(), where })
   }
   for (const a of planningAgents(caps)) add(a, 'Planning agents')
-  add(text(section(caps, 'implementation').default), 'Implementation default')
-  for (const [k, v] of overrides(caps, 'implementation')) add(v, 'Implementation ' + k)
+  const roles = (value: ReturnType<typeof roleEntry>, where: string) => {
+    add(value.code ?? '', where)
+    add(value.tests ?? '', where + ' tests')
+  }
+  roles(roleEntry(section(caps, 'implementation').default), 'Implementation default')
+  for (const [k, v] of implementationProjects(caps)) roles(roleEntry(v), 'Implementation ' + k)
   for (const [k, v] of Object.entries(section(caps, 'actions'))) add(text(v), 'Actions ' + k)
   add(text(section(caps, 'review').default), 'Review default')
   for (const [k, v] of overrides(caps, 'review')) add(v, 'Review ' + k)
@@ -54,13 +59,22 @@ export function effectiveConfig(caps: Capabilities, constitution: string | null)
   ]
 
   const impl = section(caps, 'implementation')
-  const implDefault = entry('default', text(impl.default), IMPLEMENTATION_DEFAULT)
-  const implementation: ConfigEntry[] = [implDefault, ...perProject(new Map(overrides(caps, 'implementation')), implDefault.value, true)]
-  const iso = isolationOf(caps)
-  implementation.push(entry('isolation', iso.mode === 'worktree' ? 'worktree' : '', 'none'))
-  if (iso.mode === 'worktree') {
-    for (const k of Object.keys(WORKTREE_KEYS)) implementation.push({ ...entry(k, iso[k as 'merge' | 'parallel'], WORKTREE_DEFAULTS[k]), parent: 'isolation' })
-  }
+  // A role line: the code role under the project's name, its tests role nested under it.
+  const lines = (name: string, path: string, own: ReturnType<typeof roleEntry>, effective: { code: string; tests: string }): ConfigEntry[] => [
+    { key: name, value: effective.code, source: own.code && own.code !== ROLE_DEFAULTS.code ? 'set' : 'default', path: `${path}.code` },
+    { key: 'tests', value: effective.tests, source: own.tests && own.tests !== ROLE_DEFAULTS.tests ? 'set' : 'default', parent: name, path: `${path}.tests` },
+  ]
+  const base = roleEntry(impl.default)
+  const own = new Map(implementationProjects(caps))
+  const settings = implementationSettings(caps)
+  const setting = (key: string, value: string) => entry(key, text(impl[key]) === '' ? '' : value, IMPLEMENTATION_SETTING_DEFAULTS[key])
+  const implementation: ConfigEntry[] = [
+    ...lines('default', 'implementation.default', base, { code: base.code || ROLE_DEFAULTS.code, tests: base.tests || ROLE_DEFAULTS.tests }),
+    ...caps.projects.flatMap((p) => lines(p.name, `implementation.projects.${p.name}`, roleEntry(own.get(p.name)), rolesOf(caps, p.name))),
+    setting('developer_tests', settings.developerTests),
+    setting('parallel', String(settings.parallel)),
+    setting('fix_rounds', String(settings.fixRounds)),
+  ]
 
   const act = section(caps, 'actions')
   const actions: ConfigEntry[] = ACTION_KEYS.map((k) => (text(act[k]) ? { key: k, value: text(act[k]), source: 'set' } : { key: k, value: SESSION_GIT, source: 'default' }))

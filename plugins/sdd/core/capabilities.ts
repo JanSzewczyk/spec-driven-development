@@ -2,11 +2,12 @@
 // accessors every rule uses. No mods API in here.
 import { parseYaml } from './yaml.ts'
 import type { YamlError, YamlValue } from './yaml.ts'
-import { CAPABILITIES_PATH, LEGACY_CAPABILITIES_PATH, LEGACY_SECTIONS, REVIEW_KEYS, SDD_FORMAT_MARKER, WORKTREE_DEFAULTS, WORKTREE_KEYS } from './formats.ts'
+import { CAPABILITIES_PATH, IMPLEMENTATION_SETTING_DEFAULTS, IMPLEMENTATION_SETTINGS, LEGACY_CAPABILITIES_PATH, LEGACY_SECTIONS, REVIEW_KEYS, ROLE_DEFAULTS, SDD_FORMAT_MARKER } from './formats.ts'
 
 export type Project = { name: string; kind: string; path: string; stack: string; repo: boolean }
 export type YamlMap = { [key: string]: YamlValue }
-export type Isolation = { mode: 'none' } | { mode: 'worktree'; merge: string; parallel: string }
+export type Roles = { code: string; tests: string }
+export type ImplementationSettings = { developerTests: string; parallel: number; fixRounds: number }
 export type Capabilities = {
   path: string // the file it was read from
   legacy: boolean // read from the format-2 Markdown file
@@ -72,18 +73,37 @@ export function section(caps: Capabilities, key: 'planning' | 'implementation' |
   return isMap(v) ? v : {}
 }
 
-// `implementation.projects` / `review.projects`: project name -> value.
-export function overrides(caps: Capabilities, key: 'implementation' | 'review'): [string, string][] {
+// `review.projects`: project name -> value.
+export function overrides(caps: Capabilities, key: 'review'): [string, string][] {
   const v = section(caps, key).projects
   return isMap(v) ? Object.entries(v).map(([k, x]) => [k, text(x)]) : []
 }
 
-export function isolationOf(caps: Capabilities): Isolation {
-  const v = section(caps, 'implementation').isolation
-  if (!isMap(v) || !('worktree' in v)) return { mode: 'none' }
-  const wt = isMap(v.worktree) ? v.worktree : {}
-  const pick = (k: string) => (WORKTREE_KEYS[k].test(text(wt[k])) ? text(wt[k]) : WORKTREE_DEFAULTS[k])
-  return { mode: 'worktree', merge: pick('merge'), parallel: pick('parallel') }
+// One `implementation.default` / `.projects.<name>` entry: a mapping with `code:` and `tests:`, or
+// the single value of a format-3 file, which names who writes the code.
+export function roleEntry(v: YamlValue | undefined): Partial<Roles> {
+  if (isMap(v)) return { ...(text(v.code) ? { code: text(v.code) } : {}), ...(text(v.tests) ? { tests: text(v.tests) } : {}) }
+  return text(v) ? { code: text(v) } : {}
+}
+
+// `implementation.projects`: project name -> the entry as written.
+export function implementationProjects(caps: Capabilities): [string, YamlValue][] {
+  const v = section(caps, 'implementation').projects
+  return isMap(v) ? Object.entries(v) : []
+}
+
+// Who writes one project's code and tests: its own value, else the default.
+export function rolesOf(caps: Capabilities | null, project: string): Roles {
+  if (!caps) return { ...ROLE_DEFAULTS }
+  const base = roleEntry(section(caps, 'implementation').default)
+  const own = roleEntry(new Map(implementationProjects(caps)).get(project))
+  return { code: own.code || base.code || ROLE_DEFAULTS.code, tests: own.tests || base.tests || ROLE_DEFAULTS.tests }
+}
+
+export function implementationSettings(caps: Capabilities | null): ImplementationSettings {
+  const impl = caps ? section(caps, 'implementation') : {}
+  const pick = (k: string) => (IMPLEMENTATION_SETTINGS[k].test(text(impl[k])) ? text(impl[k]) : IMPLEMENTATION_SETTING_DEFAULTS[k])
+  return { developerTests: pick('developer_tests'), parallel: Number(pick('parallel')), fixRounds: Number(pick('fix_rounds')) }
 }
 
 export function reviewChecks(caps: Capabilities): string[] {
@@ -132,9 +152,9 @@ export function parseCapabilities(source: string): Capabilities {
 
 const cell = (v: string) => v.replace(/`/g, '').trim()
 
-// The format-2 Markdown file, mapped onto the format-3 shape: per-project lines go under `projects`,
-// `isolation` / `merge` / `parallel` become `isolation: { worktree: {...} }`, `commit` is dropped
-// (format 3 always commits), `checks` becomes a list. Unknown keys are kept so the rules flag them.
+// The format-2 Markdown file, mapped onto the YAML shape: per-project lines go under `projects`,
+// `merge` / `parallel` / `commit` are dropped, `isolation` is kept only to be reported, `checks`
+// becomes a list. Unknown keys are kept so the rules flag them.
 export function parseLegacyCapabilities(md: string): Capabilities {
   const sections: Record<string, string[]> = {}
   for (const h of headings(md)) {
@@ -166,12 +186,7 @@ export function parseLegacyCapabilities(md: string): Capabilities {
       else per[k] = v
     }
     if (Object.keys(per).length > 0) impl.projects = per
-    if (flat.isolation === 'worktree') {
-      const wt: YamlMap = {}
-      if (flat.merge) wt.merge = flat.merge
-      if (flat.parallel) wt.parallel = flat.parallel
-      impl.isolation = { worktree: wt }
-    } else if (flat.isolation) impl.isolation = flat.isolation
+    if (flat.isolation && flat.isolation !== 'none') impl.isolation = flat.isolation
     doc.implementation = impl
   }
 

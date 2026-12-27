@@ -1,10 +1,10 @@
-// The deterministic parts of `/sdd:doctor init`: the format-2 → 3 migration of capabilities, moving
-// misplaced format-3 keys, the sibling paths in .claude/settings.json and the sdd-check workflow.
+// The deterministic parts of `/sdd:doctor init`: the migration of older capabilities files, the sibling paths in .claude/settings.json and the sdd-check workflow.
 // Text in, text out. Pure.
-import { generatedPaths, headings, isMap, parseCapabilities, parseLegacyCapabilities, reviewChecks, section, text as scalar } from './capabilities.ts'
+import { generatedPaths, headings, implementationProjects, isMap, parseCapabilities, parseLegacyCapabilities, reviewChecks, section, text as scalar } from './capabilities.ts'
 import type { Capabilities, Project } from './capabilities.ts'
 import { LEGACY_SECTIONS, SDD_FORMAT, WORKFLOW_MARKER } from './formats.ts'
-import { removeYamlKey, renderScalar, setYamlList, setYamlScalar } from './yaml-edit.ts'
+import { removeYamlKey, renderScalar, setYamlList, setYamlScalar, wrapYamlScalar } from './yaml-edit.ts'
+import type { YamlValue } from './yaml.ts'
 
 const QUOTE_FIRST = /^[@*&!%|>[{"`]/
 
@@ -39,6 +39,8 @@ export function replaceProjects(yml: string, projects: Project[]): string {
   return lines.join('\n')
 }
 
+const ISOLATION_NOTE = '`isolation` was dropped: tasks run on the feature branch, independent ones at the same time (`implementation.parallel`).'
+
 type Edit = { ok: true; text: string } | { ok: false; error: string }
 const apply = (r: Edit, into: { text: string; errors: string[] }) => (r.ok ? (into.text = r.text) : into.errors.push(r.error))
 
@@ -55,13 +57,9 @@ export function migrateLegacy(md: string, template: string): Migration {
     moved.push(path.join('.'))
   }
   const impl = section(caps, 'implementation')
-  if (scalar(impl.default)) set(['implementation', 'default'], scalar(impl.default))
-  if (isMap(impl.projects)) for (const [k, v] of Object.entries(impl.projects)) if (scalar(v)) set(['implementation', 'projects', k], scalar(v))
-  if (isMap(impl.isolation) && isMap(impl.isolation.worktree)) {
-    const wt = impl.isolation.worktree
-    set(['implementation', 'isolation', 'worktree', 'merge'], scalar(wt.merge) || 'pr')
-    if (scalar(wt.parallel)) set(['implementation', 'isolation', 'worktree', 'parallel'], scalar(wt.parallel))
-  }
+  if (scalar(impl.default)) set(['implementation', 'default', 'code'], scalar(impl.default))
+  if (isMap(impl.projects)) for (const [k, v] of Object.entries(impl.projects)) if (scalar(v)) set(['implementation', 'projects', k, 'code'], scalar(v))
+  if (/^\s*isolation:\s*worktree\b/m.test(md)) notes.push(ISOLATION_NOTE)
   if (/^\s*commit:\s*off\b/m.test(md)) notes.push('`commit: off` was dropped: tasks are now committed one by one.')
   const act = section(caps, 'actions')
   for (const [k, v] of Object.entries(act)) if (scalar(v)) set(['actions', k], scalar(v))
@@ -96,9 +94,9 @@ function replaceList(yml: string, key: string, items: string[]): string {
   return lines.join('\n')
 }
 
-// A format-3 file: move implementation.merge / .parallel under isolation.worktree (or drop them),
-// drop implementation.commit, add missing top-level keys from the template, raise `format`, point
-// the $schema comment at this version.
+// A format-3 file: single implementation values become `code:` mappings, `isolation` / `merge` /
+// `commit` are removed, missing top-level keys come from the template, `format` is raised and the
+// $schema comment points at this version.
 export function repairCapabilities(yml: string, template: string, version: string): Migration {
   const caps: Capabilities = parseCapabilities(yml)
   const out = { text: yml, errors: [] as string[] }
@@ -106,21 +104,24 @@ export function repairCapabilities(yml: string, template: string, version: strin
   const dropped: string[] = []
   const notes: string[] = []
   const impl = section(caps, 'implementation')
-  const worktree = isMap(impl.isolation) && 'worktree' in impl.isolation
-  for (const k of ['merge', 'parallel']) {
+  const wrap = (path: string[], v: YamlValue | undefined) => {
+    if (!scalar(v)) return
+    const next = wrapYamlScalar(out.text, path, 'code')
+    if (next === out.text) return void out.errors.push(`${path.join('.')}: write "${scalar(v)}" under \`code:\` by hand`)
+    out.text = next
+    moved.push(`${path.join('.')} → ${path.join('.')}.code`)
+  }
+  wrap(['implementation', 'default'], impl.default)
+  for (const [k, v] of implementationProjects(caps)) wrap(['implementation', 'projects', k], v)
+  if (isMap(impl.isolation) || scalar(impl.isolation) === 'worktree') notes.push(ISOLATION_NOTE)
+  for (const k of ['isolation', 'merge', 'commit']) {
     if (!(k in impl)) continue
-    const v = scalar(impl[k])
+    if (k === 'commit' && scalar(impl.commit) === 'off') notes.push('`commit: off` was dropped: tasks are now committed one by one.')
     out.text = removeYamlKey(out.text, ['implementation', k])
-    if (worktree && v) {
-      apply(setYamlScalar(out.text, ['implementation', 'isolation', 'worktree', k], v), out)
-      moved.push(`implementation.${k} → implementation.isolation.worktree.${k}`)
-    } else dropped.push(`implementation.${k}`)
+    dropped.push(`implementation.${k}`)
   }
-  if ('commit' in impl) {
-    if (scalar(impl.commit) === 'off') notes.push('`commit: off` was dropped: tasks are now committed one by one.')
-    out.text = removeYamlKey(out.text, ['implementation', 'commit'])
-    dropped.push('implementation.commit')
-  }
+  // The commented-out `isolation:` example of the format-3 template.
+  out.text = out.text.replace(/^[ \t]*#[ \t]*isolation:.*\n(?:[ \t]*#[ \t]{3,}(?:worktree|merge|parallel):.*\n)*/m, '')
   // Missing top-level keys, in the template's order.
   const tpl = template.split('\n')
   const topKeys = tpl.map((l, i) => ({ k: l.match(/^([a-z_]+):/)?.[1], i })).filter((x): x is { k: string; i: number } => !!x.k)

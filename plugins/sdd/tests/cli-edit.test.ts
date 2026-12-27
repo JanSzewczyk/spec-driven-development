@@ -276,15 +276,17 @@ test('add-rule appends after the last §5 entry, before the rule line', () => {
 // ---------- init ----------
 
 const TEMPLATE = `# yaml-language-server: $schema=https://raw.githubusercontent.com/JanSzewczyk/spec-driven-development/v9.9.9/plugins/sdd/schemas/capabilities.schema.json
-format: 3
+format: 4
 
 projects: []
 # - name: web
 
 implementation:
-  default: in-session         # who
+  default:
+    code: in-session          # who
+    tests: none
   projects: {}
-  isolation: none
+  parallel: 2
 
 actions:
   branch: null
@@ -336,35 +338,50 @@ test('migrate format 2: every value moves into the template, dropped sections na
   const caps = parseCapabilities(r.text)
   expect(caps.errors).toEqual([])
   expect(caps.projects.map((p) => `${p.name}:${p.path}:${p.repo}`)).toEqual(['web:apps/web:false', 'mobile:../mobile:true'])
-  expect(caps.doc.implementation).toEqual({ default: 'agent:dev', projects: { web: 'skill:nextjs:run-nextjs-task' }, isolation: { worktree: { merge: 'auto' } } })
+  expect(caps.doc.implementation).toEqual({ default: { code: 'agent:dev', tests: 'none' }, projects: { web: { code: 'skill:nextjs:run-nextjs-task' } }, parallel: 2 })
   expect((caps.doc.actions as any).commit).toBe('skill:create-commit')
   expect(reviewChecks(caps)).toEqual(['agent:qa', 'agent:a11y'])
   expect((caps.doc.review as any).tests).toBe('skip')
   expect(caps.doc.generated).toEqual(['**/gen/**'])
   expect(r.dropped).toEqual(['Specialist agents'])
-  expect(r.notes[0]).toContain('commit: off')
-  expect(r.text).toContain('  default: agent:dev          # who')
+  expect(r.notes.join(' ')).toContain('isolation')
+  expect(r.notes.join(' ')).toContain('commit: off')
+  expect(r.text).toContain('    code: agent:dev           # who')
 })
 
-test('repair format 3: misplaced keys moved or dropped, missing sections added, $schema pin moved', () => {
+test('repair format 3: values move under code, isolation is removed, $schema pin moved', () => {
   const yml = `# yaml-language-server: $schema=https://raw.githubusercontent.com/JanSzewczyk/spec-driven-development/v2.0.0/plugins/sdd/schemas/capabilities.schema.json
 format: 3
 projects: []
 implementation:
-  isolation:
-    worktree:
-      merge: pr
-  parallel: 2
+  default: in-session         # who implements
+  projects:
+    web: agent:fe   # the web one
+  isolation: none             # old
+  # isolation:                # or: each task on its own
+  #   worktree:
+  #     merge: pr
   commit: task
 `
   const r = repairCapabilities(yml, TEMPLATE, '3.0.0')
   const caps = parseCapabilities(r.text)
+  expect(r.errors).toEqual([])
   expect(caps.errors).toEqual([])
-  expect(caps.doc.implementation).toEqual({ isolation: { worktree: { merge: 'pr', parallel: 2 } } })
-  expect(r.dropped).toEqual(['implementation.commit'])
+  expect(caps.doc.format).toBe(4)
+  expect(caps.doc.implementation).toEqual({ default: { code: 'in-session' }, projects: { web: { code: 'agent:fe' } } })
+  expect(r.text).toContain('# who implements')
+  expect(r.text).toContain('# the web one')
+  expect(r.text).not.toContain('isolation')
+  expect(r.dropped).toEqual(['implementation.isolation', 'implementation.commit'])
   expect(r.moved).toContain('added review')
   expect(r.text).toContain('/v3.0.0/plugins/sdd/schemas')
   expect(repairCapabilities(r.text, TEMPLATE, '3.0.0').text).toBe(r.text)
+})
+
+test('repair format 3: a worktree block goes away with a note; a misplaced parallel stays', () => {
+  const r = repairCapabilities('format: 3\nprojects: []\nimplementation:\n  isolation:\n    worktree:\n      merge: pr\n  parallel: 3\n', TEMPLATE, '3.0.0')
+  expect(parseCapabilities(r.text).doc.implementation).toEqual({ parallel: 3 })
+  expect(r.notes.join()).toContain('isolation')
 })
 
 test('settings: sibling paths appended once, malformed JSON refused', () => {

@@ -6,14 +6,14 @@ import type { Capabilities } from './capabilities.ts'
 import { runChecks } from './check.ts'
 import type { Finding, Snapshot } from './check.ts'
 import { effectiveConfig } from './config.ts'
-import { WORKFLOW_VERSION } from './formats.ts'
-import { setYamlList, setYamlScalar } from './yaml-edit.ts'
+import { ROLE_KEYS, WORKFLOW_VERSION } from './formats.ts'
+import { setYamlList, setYamlScalar, wrapYamlScalar } from './yaml-edit.ts'
 
 export type ConfigValue = { value: string; source: 'set' | 'default' }
 
 const FIXED: Record<string, string[]> = {
   planning: ['research', 'review', 'agents'],
-  implementation: ['default', 'isolation'],
+  implementation: ['developer_tests', 'parallel', 'fix_rounds'],
   actions: ['branch', 'commit', 'pr'],
   review: ['tests', 'publish', 'default', 'ci', 'checks'],
 }
@@ -24,7 +24,7 @@ export function configValues(caps: Capabilities): Record<string, ConfigValue> {
   for (const sec of effectiveConfig(caps, null).sections) {
     const name = sec.title.toLowerCase()
     for (const e of sec.entries) {
-      const key = e.parent ? `${name}.isolation.worktree.${e.key}` : FIXED[name]?.includes(e.key) ? `${name}.${e.key}` : `${name}.projects.${e.key}`
+      const key = e.path ?? (FIXED[name]?.includes(e.key) ? `${name}.${e.key}` : `${name}.projects.${e.key}`)
       out[key] = { value: e.value, source: e.source }
     }
   }
@@ -62,7 +62,9 @@ export function setConfigValue(text: string, key: string, value: string): Config
   if (path.length === 0) return { ok: false, error: 'give a key, e.g. implementation.default' }
   if (['format', 'projects', 'generated'].includes(path[0])) return { ok: false, error: `${path[0]} is written by /sdd:doctor init; edit it by hand if you must` }
   if (LIST_KEYS.includes(path.join('.'))) return { ok: false, error: `${path.join('.')} is a list: use \`sdd config set ${path.join('.')} --add <value>\`, \`--remove <value>\` or a comma-separated list` }
-  return validated(text, (t) => setYamlScalar(t, path, value), path.join('.'))
+  // `….code` / `….tests` under a format-3 single value: turn it into a `code:` mapping first.
+  const isRole = path[0] === 'implementation' && ROLE_KEYS.includes(path.at(-1)!)
+  return validated(text, (t) => setYamlScalar(isRole ? wrapYamlScalar(t, path.slice(0, -1), 'code') : t, path, value), path.join('.'))
 }
 
 // A list key: `set` replaces it, `add` / `remove` change one entry and keep the rest in order.

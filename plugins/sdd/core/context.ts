@@ -10,7 +10,7 @@ import type { CommandRow } from './constitution.ts'
 import { featureOfBranch } from './features.ts'
 import type { FeatureFiles } from './features.ts'
 import { findSection, tidy } from './markdown.ts'
-import { nextTasks } from './next.ts'
+import { leftoverStop, nextTasks } from './next.ts'
 import type { NextResult } from './next.ts'
 import { parseEpicId, parsePlanStatus, parseReview, parseSpec, parseTasks } from './parse.ts'
 import { describeStale, staleNotes } from './research.ts'
@@ -190,19 +190,14 @@ export function skillContext(input: ContextInput): ContextResult | { error: stri
       const next = nextTasks({ branch: input.branch, features: input.features, capabilities: input.capabilities, legacyCapabilities: input.legacyCapabilities, arg: input.arg })
       if ('stop' in next) return { ...stop(next.stop), ...(next.features ? { features: next.features } : {}) }
       out.next = next
-      if (next.isolation.mode === 'worktree') {
-        out.load.push(ref('skills/implement/references/worktree.md'))
-        if (next.tasks.length > 1) out.load.push(ref('skills/implement/references/worktree-all.md'))
-      }
-      if (next.reconcile.length > 0) out.notes.push(`Tasks ${next.reconcile.join(', ')} have a branch or PR: run \`sdd task reconcile --apply\`, then \`sdd context implement\` again.`)
       const siblings = [...new Set(next.tasks.filter((t) => t.repo).map((t) => t.project))]
       if (siblings.length) out.notes.push(`Before the first edit in a sibling repository: \`sdd repo prepare <project>\` (${siblings.join(', ')}).`)
       break
     }
     case 'review': {
       const open = tasks.filter((t) => t.status !== 'review' && t.status !== 'done')
-      const waiting = open.filter((t) => t.branch || t.pr)
-      if (waiting.length > 0) return stop(`Waiting for merge: ${waiting.map((t) => `${t.id} (${t.pr ? 'PR ' + t.pr : t.branch})`).join(', ')}. Run \`sdd task reconcile --apply\`; a PR still open → wait for its merge.`)
+      const leftover = leftoverStop(tasks)
+      if (leftover) return stop(leftover)
       if (open.length > 0) return stop(`Not every task is review or done: ${open.map((t) => `${t.id} (${t.status})`).join(', ')}. Run \`/sdd:implement\` first.`)
       if (repos.length > 0) out.notes.push(`Sibling repositories (${repos.map((p) => p.name).join(', ')}): \`sdd feature diff\` covers each one on the feature branch; publish commits and opens a PR in every touched repo.`)
       break
@@ -242,11 +237,12 @@ export function renderContext(c: ContextResult): string {
   }
   if (c.next) {
     const n = c.next
-    const iso = n.isolation.mode === 'worktree' ? `worktree (merge ${n.isolation.merge}, parallel ${n.isolation.parallel})` : 'none'
-    out.push('', '## Tasks to implement', `Isolation: ${iso}${n.done ? ' · every task is review or done: next is `/sdd:review`' : ''}`)
+    const set = n.settings
+    out.push('', '## Tasks to implement', `developer_tests ${set.developerTests} · parallel ${set.parallel} · fix_rounds ${set.fixRounds}${n.done ? ' · every task is review or done: next is `/sdd:review`' : ''}`)
+    if (n.wave.length) out.push(`**Next:** ${n.wave.join(', ')}${n.wave.length > 1 ? ' at the same time (a wave)' : ''}`)
     for (const t of n.tasks) {
-      const state = t.running ? 'running' : t.ready ? 'ready' : `blocked by ${t.blockedBy.join(', ')}`
-      out.push(`- ${t.fullId} ${t.title} · ${t.project}${t.repo ? ' (sibling repo)' : ''} · ${t.status} · ${state} · flow \`${t.flow}\`${t.branch ? ` · branch ${t.branch}` : ''}${t.pr ? ` · pr ${t.pr}` : ''}`)
+      const state = t.ready ? 'ready' : `blocked by ${t.blockedBy.join(', ')}`
+      out.push(`- ${t.fullId} ${t.title} · ${t.project}${t.repo ? ' (sibling repo)' : ''} · ${t.status} · ${state} · code \`${t.code}\` · tests \`${t.tests}\``)
     }
   }
   if (c.projects.length) out.push('', '## Projects', ...c.projects.map((p) => `- ${p.name}: ${[p.kind, `\`${p.path}\``, p.stack].filter(Boolean).join(' · ')}${p.repo ? ' · sibling repo' : ''}`))

@@ -1,13 +1,13 @@
 // `sdd task brief <id>`: what `/sdd:implement` hands an implementer, built from the task and the
 // documents it points to. Everything the brief needs is inlined so the implementer reads no SDD file;
 // the judgement (which edge cases and rules apply) stays with the reader. Pure.
+import { implementationSettings, rolesOf } from './capabilities.ts'
 import type { Capabilities } from './capabilities.ts'
 import { parseCommandTable } from './constitution.ts'
 import { findSection, rulesOf, sections, tidy } from './markdown.ts'
 import { parseSpec, parseTasks } from './parse.ts'
 import { signatures } from './task-check.ts'
 import { taskBlock, taskFields, taskIdOf } from './tasks-edit.ts'
-import { taskBranch } from './formats.ts'
 
 export type BriefInput = {
   id: string
@@ -19,10 +19,61 @@ export type BriefInput = {
   tasks: string
   constitution: string | null
   caps: Capabilities | null
-  worktree: { merge: string } | null // --worktree: the task runs on its own branch
+  role?: Role // default: code
+  wave?: boolean // other tasks are implemented in the same working tree at the same time
 }
+export type Role = 'code' | 'tests'
 
 const PLAN_SKIP = /^(open questions|risks)/i
+
+// The rules that override the implementer's own instructions, by role and configuration.
+function runRules(role: Role, hasTester: boolean, developerTests: string, wave: boolean): string[] {
+  const out = [
+    '- Do not commit, stash, switch branches or push: the session that handed you this task commits.',
+    '- Never edit anything under `specs/`; uncommitted changes there are expected.',
+  ]
+  if (role === 'code' && hasTester) {
+    out.push(developerTests === 'basic'
+      ? '- Write the basic tests of what you build (the main path of each AC). A separate tester adds independent ones.'
+      : '- Write no new tests: a separate tester writes them from the acceptance criteria. Only update existing tests that your change breaks.')
+  }
+  if (role === 'tests') {
+    out.push("- Never change application code, not even to prove a point: report a defect as a failing test and leave it red.")
+    if (developerTests === 'basic') out.push('- The developer wrote basic tests: add only the cases they miss.')
+  }
+  if (wave) {
+    out.push(
+      '- Other agents work in this working tree at the same time, on other files:',
+      "  - change only your task's files; if you need another one, do not edit it, report it under Not done;",
+      '  - run tests and linters on your own files only, never a formatter or fixer over the whole project;',
+      '  - a failure in a file you did not change is reported, not fixed;',
+      '  - no end-to-end run and no service on a fixed port.',
+    )
+    if (role === 'tests') out.push('  - to prove a guard, change a copy outside the project, never the file in place.')
+  }
+  return out
+}
+
+// The block an implementer ends its reply with; the session reads it, and hands it to the next role.
+const REPORT: Record<Role, string[]> = {
+  code: [
+    'Status: done | partial | blocked',
+    'Files: <changed, added, deleted>',
+    'AC: <AC id → file:line that satisfies it>',
+    'Checks: <command → result>',
+    'Provides: <signatures, or none>',
+    'For the tester: <what to try to break, or none>',
+    'Not done: <or none>',
+    'Follow-ups: <or none>',
+  ],
+  tests: [
+    'Status: done | partial | blocked',
+    'AC: <AC id → test file and test name>',
+    'Commands: <command → result>',
+    'Defects: <table: # | test | AC | expected | actual | command, or none>',
+    'Not checked: <or none>',
+  ],
+}
 
 // The plan sections a task names in `plan:` (`Contracts, File-by-file change list › api`), plus Testing.
 function planParts(plan: string, refs: string): { title: string; body: string }[] {
@@ -69,21 +120,13 @@ export function buildBrief(b: BriefInput): { ok: true; text: string; data: Recor
   const row = rows.find((r) => r.project === project) ?? (rows.length === 1 ? rows[0] : undefined)
   const rules = b.constitution ? rulesOf(b.constitution) : []
   const plan = b.plan && fields.plan ? planParts(b.plan, fields.plan) : b.plan ? planParts(b.plan, '') : []
-  const branch = taskBranch(b.specBranch, b.epic, id)
+  const role = b.role ?? 'code'
+  const roles = rolesOf(b.caps, project)
+  const hasTester = roles.tests !== 'none' && (fields.tests ?? '').trim() !== 'none'
+  if (role === 'tests' && !hasTester) return { ok: false, error: `${id} has no tester: no tests role for project "${project}", or the task says \`tests: none\`` }
+  const settings = implementationSettings(b.caps)
 
-  const out: string[] = []
-  if (b.worktree) {
-    out.push(
-      '## Before anything',
-      `- \`HEAD\` is not \`${branch}\` → \`git switch -C ${branch} ${b.specBranch}\`; \`specs/${b.slug}/\` must exist.`,
-      `- Work only on \`${branch}\`. It must contain the SDD branch: \`git merge-base --is-ancestor ${b.specBranch} HEAD\`; otherwise stop and report the wrong base.`,
-      `- Every commit carries the trailer \`Task: ${fullId}\`.`,
-      b.worktree.merge === 'pr'
-        ? `- When done: push and open a PR into \`${b.specBranch}\` titled \`${fullId}: ${title}\` (\`actions.pr\`, else \`gh pr create --base ${b.specBranch}\`); return its URL. Pass \`${b.specBranch}\` as the base to \`actions.branch\` / \`actions.pr\` too.`
-        : '- Do not push.',
-      '',
-    )
-  }
+  const out: string[] = ['## Rules of this run (they override your own instructions)', ...runRules(role, hasTester, settings.developerTests, b.wave === true), '']
   out.push(`# ${fullId}: ${title}`, '')
   out.push(`**Project:** ${project || '?'}${proj ? ` · \`${proj.path}\`${proj.stack ? ` · ${proj.stack}` : ''}${proj.repo ? ' · sibling repository: edit it there, on branch `' + b.specBranch + '`' : ''}` : ''}`)
   if (fields.scope) out.push('', '## Scope', fields.scope)
@@ -114,13 +157,12 @@ export function buildBrief(b: BriefInput): { ok: true; text: string; data: Recor
     out.push('', `## Checks (${row.project})`, ...(cmds.length ? cmds : ['- none recorded in constitution §2']))
   }
   if (rules.length) out.push('', '## WHAT NOT TO DO (constitution §5, keep those that apply)', ...rules.map((r) => `### ${r.title}\n${r.body}`))
-  out.push(
-    '',
-    '## Done means',
-    `- Every listed AC is met and has a test; the checks pass; only the task's files changed.`,
-    ...(me?.provides?.length ? ['- What this task provides keeps the signatures listed above.'] : []),
-    '- Return the changed files, the test result and any unmet AC.',
-    '- Never edit anything under `specs/`.',
-  )
-  return { ok: true, text: out.join('\n'), data: { id, fullId, title, project, path: proj?.path ?? null, repo: proj?.repo ?? false, branch: b.worktree ? branch : null, acceptance: acIds, uses: me?.uses ?? [], provides: me?.provides ?? [], plan: plan.map((p) => p.title), rules: rules.map((r) => r.title) } }
+  const done = role === 'tests'
+    ? ['- Every listed AC has a test at the cheapest layer that proves it, and every test was run.', '- Each defect is a failing test and a row of the table; nothing is skipped or weakened to pass.']
+    : [
+        `- Every listed AC is met${hasTester ? '' : ' and has a test'}; the checks pass.`,
+        ...(me?.provides?.length ? ['- What this task provides keeps the signatures listed above.'] : []),
+      ]
+  out.push('', '## Done means', ...done, '', '## Report', 'End your reply with exactly this block:', '', '```', ...REPORT[role], '```')
+  return { ok: true, text: out.join('\n'), data: { id, fullId, title, project, path: proj?.path ?? null, repo: proj?.repo ?? false, role, agent: roles[role], tester: hasTester, acceptance: acIds, uses: me?.uses ?? [], provides: me?.provides ?? [], plan: plan.map((p) => p.title), rules: rules.map((r) => r.title) } }
 }

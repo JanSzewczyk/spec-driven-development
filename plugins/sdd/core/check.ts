@@ -2,7 +2,7 @@
 // the same code runs in the doctor tool and in tests. No mods API in here.
 import { parseEpicId, parsePlan, parseReview, parseSpec, parseTasks } from './parse.ts'
 import type { Task } from './parse.ts'
-import { headings, isMap, isolationOf, loadCapabilities, overrides, planningAgents, reviewChecks, section, sectionLines, stripComments, text } from './capabilities.ts'
+import { headings, implementationProjects, isMap, loadCapabilities, overrides, planningAgents, reviewChecks, section, sectionLines, stripComments, text } from './capabilities.ts'
 import type { Capabilities, Project, YamlMap } from './capabilities.ts'
 import { commandOf, parseCommandTable } from './constitution.ts'
 import { effectiveConfig, flowRefs } from './config.ts'
@@ -14,7 +14,6 @@ import {
   COMMAND_COLUMNS,
   CONSTITUTION_SECTIONS,
   EPIC_ID,
-  FLOW_VALUE,
   IMPLEMENTATION_KEYS,
   LEGACY_CAPABILITIES_PATH,
   PLAN_STATUSES,
@@ -29,8 +28,9 @@ import {
   WORKFLOW_MARKER,
   WORKFLOW_PATH,
   WORKFLOW_VERSION,
-  WORKTREE_KEYS,
-  taskBranch,
+  IMPLEMENTATION_SETTINGS,
+  ROLE_KEYS,
+  ROLE_VALUES,
 } from './formats.ts'
 import type { Level } from './formats.ts'
 
@@ -139,26 +139,23 @@ function checkTemplate(s: Snapshot): CheckResult {
   return finish(2, name, f, 'sections and placeholders present')
 }
 
-const FLOW = 'skill:<name> | agent:<name> | command:<shell> | in-session'
+const FLOW = 'skill:<name> | agent:<name> | command:<shell>'
+const ROLE_FLOW: Record<string, string> = { code: `${FLOW} | in-session`, tests: `${FLOW} | none` }
 const SKILL_OR_AGENT = /^(?:skill|agent):\S/
 
-// `isolation` is `none`, or a mapping whose only key is `worktree` (its options under it).
-function isolationProblems(v: unknown): string[] {
-  if (v === undefined || v === null || v === 'none') return []
-  const shape = '`implementation.isolation` is `none` or `worktree:` with `merge` / `parallel` under it'
-  if (v === 'worktree') return [shape + ': write `worktree:` as a key (`isolation: { worktree: {} }` keeps the defaults)']
-  if (!isMap(v)) return [`${shape}, not "${text(v as YamlMap[string])}"`]
-  const keys = Object.keys(v)
-  if (keys.length !== 1 || keys[0] !== 'worktree') return [`${shape}, not key(s) ${keys.map((k) => '`' + k + '`').join(', ')}`]
-  const wt = v.worktree
-  if (wt === null) return []
-  if (!isMap(wt)) return [shape]
-  const out: string[] = []
-  for (const [k, val] of Object.entries(wt)) {
-    if (!WORKTREE_KEYS[k]) out.push(`\`isolation.worktree\`: unknown key "${k}"`)
-    else if (!WORKTREE_KEYS[k].test(text(val))) out.push(`\`isolation.worktree.${k}\`: "${text(val)}" has an unknown value`)
+// One `implementation.default` / `.projects.<name>` entry: `code:` and `tests:`, or a format-3 value.
+// `legacy`: the Markdown file only has single values, and its own migrate warning covers that.
+function roleFindings(key: string, v: unknown, legacy: boolean): Finding[] {
+  if (v === undefined || v === null) return []
+  if (!isMap(v)) {
+    const value = text(v as YamlMap[string])
+    if (!ROLE_VALUES.code.test(value)) return [warn(`${key}: "${value}" is not ${ROLE_FLOW.code}`)]
+    return legacy ? [] : [warn(`${key}: a single value is the old form, write it under \`code:\` (\`/sdd:doctor init\` does)`, 'init')]
   }
-  return out
+  return Object.entries(v).flatMap(([role, x]) => {
+    if (!ROLE_KEYS.includes(role)) return [warn(`${key}: unknown key "${role}" (${ROLE_KEYS.join(', ')})`)]
+    return text(x) !== '' && !ROLE_VALUES[role].test(text(x)) ? [warn(`${key}.${role}: "${text(x)}" is not ${ROLE_FLOW[role]}`)] : []
+  })
 }
 
 function checkCapabilities(s: Snapshot, caps: Capabilities | null): CheckResult {
@@ -190,18 +187,17 @@ function checkCapabilities(s: Snapshot, caps: Capabilities | null): CheckResult 
 
   const impl = section(caps, 'implementation')
   for (const k of Object.keys(impl)) {
-    if (k === 'commit') f.push(warn('implementation: `commit` is no longer read (with `isolation: none` the session commits every task, with `worktree` each sub-session does): delete it', 'init'))
-    else if (k === 'merge' || k === 'parallel') f.push(warn(`implementation: \`${k}\` belongs under \`isolation.worktree\``, 'init'))
+    if (k === 'commit') f.push(warn('implementation: `commit` is no longer read (the session commits every task): delete it', 'init'))
+    else if (k === 'isolation' || k === 'merge') f.push(warn(`implementation: \`${k}\` is no longer read (tasks run on the feature branch, independent ones at the same time): delete it`, 'init'))
     else if (!IMPLEMENTATION_KEYS.includes(k)) f.push(warn(`implementation: unknown key "${k}"`))
+    else if (IMPLEMENTATION_SETTINGS[k] && text(impl[k]) !== '' && !IMPLEMENTATION_SETTINGS[k].test(text(impl[k]))) f.push(warn(`implementation.${k}: "${text(impl[k])}" has an unknown value`))
   }
-  const implDefault = text(impl.default)
-  if (implDefault && !FLOW_VALUE.test(implDefault)) f.push(warn(`implementation.default: "${implDefault}" is not ${FLOW}`))
-  if (impl.projects !== undefined && impl.projects !== null && !isMap(impl.projects)) f.push(warn('`implementation.projects` must be a mapping of project: value'))
-  for (const [k, v] of overrides(caps, 'implementation')) {
+  f.push(...roleFindings('implementation.default', impl.default, caps.legacy))
+  if (impl.projects !== undefined && impl.projects !== null && !isMap(impl.projects)) f.push(warn('`implementation.projects` must be a mapping of project: roles'))
+  for (const [k, v] of implementationProjects(caps)) {
     if (!names.has(k)) f.push(warn(`implementation.projects: "${k}" is not a listed project`))
-    if (!FLOW_VALUE.test(v)) f.push(warn(`implementation.projects.${k}: "${v}" is not ${FLOW}`))
+    f.push(...roleFindings(`implementation.projects.${k}`, v, caps.legacy))
   }
-  for (const p of isolationProblems(impl.isolation)) f.push(fail(p))
 
   for (const [k, v] of Object.entries(section(caps, 'actions'))) {
     if (!ACTION_KEYS.includes(k)) f.push(warn(`actions: unknown key "${k}"`))
@@ -241,11 +237,6 @@ function checkCapabilities(s: Snapshot, caps: Capabilities | null): CheckResult 
   const gen = doc.generated
   if (gen !== undefined && gen !== null && (!Array.isArray(gen) || gen.some((g) => typeof g !== 'string'))) f.push(warn('`generated` must be a list of quoted globs'))
 
-  const iso = isolationOf(caps)
-  const prAction = text(section(caps, 'actions').pr) !== ''
-  if (iso.mode === 'worktree' && iso.merge === 'pr' && !prAction && s.git.gh === false) {
-    f.push(warn('implementation: `merge: pr` needs `gh` (or an `actions.pr`) to open a pull request per task'))
-  }
   const ci = text(rev.ci)
   if (ci === '') f.push(warn('`review.ci` is not set (on | off): `/sdd:doctor init` asks whether to add the sdd-check GitHub workflow', 'init'))
   else if (ci === 'on') {
@@ -364,7 +355,6 @@ function checkFeatures(s: Snapshot, caps: Capabilities | null): CheckResult {
   const projects = new Set((caps?.projects ?? []).map((p) => p.name))
   const branches = new Map<string, string>()
   const epics = new Map<string, string>()
-  const isolated = caps !== null && isolationOf(caps).mode === 'worktree'
   for (const ft of s.features) {
     const at = `specs/${ft.slug}/`
     let ids: string[] = []
@@ -388,7 +378,6 @@ function checkFeatures(s: Snapshot, caps: Capabilities | null): CheckResult {
     if (ft.tasks !== null) {
       const tasks = parseTasks(ft.tasks)
       const epic = parseEpicId(ft.tasks)
-      const specBranch = ft.spec === null ? '' : parseSpec(ft.spec).branch
       if (!epic) f.push(warn(`${at}tasks.md: no \`**Epic:**\` id: run \`/sdd:doctor init\` to assign one`, 'init'))
       else if (!EPIC_ID.test(epic)) f.push(fail(`${at}tasks.md: epic id "${epic}" is not 2-8 capital letters (ULOG)`))
       else if (epics.has(epic)) f.push(fail(`${at}tasks.md: epic id ${epic} is also used by specs/${epics.get(epic)}/`))
@@ -409,9 +398,8 @@ function checkFeatures(s: Snapshot, caps: Capabilities | null): CheckResult {
         if (t.acceptance.length === 0) f.push(fail(`${where}: no \`acceptance:\` ids`))
         for (const a of t.acceptance) if (ids.length > 0 && !ids.includes(a)) f.push(fail(`${where}: acceptance ${a} is not in spec.md`))
         for (const d of t.dependsOn) if (!tasks.some((o) => o.id === d)) f.push(fail(`${where}: depends_on ${d} does not exist`))
-        if (t.pr && !/^(?:#?\d+|https?:\/\/\S+)$/.test(t.pr)) f.push(fail(`${where}: pr "${t.pr}" is not a pull request number or URL`))
-        if (t.branch && epic && specBranch && t.branch !== taskBranch(specBranch, epic, t.id)) f.push(warn(`${where}: branch "${t.branch}" is not ${taskBranch(specBranch, epic, t.id)}`))
-        if (isolated && t.status === 'in-progress' && !t.branch) f.push(warn(`${where}: in-progress with isolation: worktree but no \`branch:\``))
+        if (t.tests !== undefined && t.tests !== '' && t.tests !== 'none') f.push(warn(`${where}: tests "${t.tests}" is not \`none\` (or no \`tests:\` line)`))
+        if ((t.branch || t.pr) && t.status !== 'review' && t.status !== 'done') f.push(warn(`${where}: \`branch:\` / \`pr:\` are left from task isolation: merge that branch and set the task to review, or delete the line`))
         for (const field of ['scope', 'files']) if (!new RegExp('^' + field + ':', 'm').test(block)) f.push(warn(`${where}: no \`${field}:\``))
       })
       const cycle = cycleOf(tasks)

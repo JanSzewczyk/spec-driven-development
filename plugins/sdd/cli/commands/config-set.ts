@@ -11,7 +11,7 @@ const items = (v: string) => v.replace(/^\[|\]$/g, '').split(',').map((s) => s.t
 export const command: Command = {
   group: 'config',
   action: 'set',
-  summary: 'set one capabilities.yml value by dotted key (e.g. implementation.isolation.worktree.merge auto), validated; lists take --add / --remove',
+  summary: 'set one capabilities.yml value by dotted key (e.g. implementation.projects.web.code agent:name), validated; lists take --add / --remove',
   usage: '<key> <value> | <list-key> --add <v> | --remove <v>',
   readOnly: false,
   run(ctx, args, flags) {

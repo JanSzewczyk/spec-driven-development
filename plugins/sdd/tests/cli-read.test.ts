@@ -7,7 +7,7 @@ import type { ContextInput } from '../core/context.ts'
 import { defaultBranchOf, parseNameStatus, projectOf, repoDiff } from '../core/diff.ts'
 import { buildBrief } from '../core/brief.ts'
 import { parseCapabilities } from '../core/capabilities.ts'
-import { checkTaskBranch, checkTasks } from '../core/task-check.ts'
+import { checkTaskChanges, checkTasks } from '../core/task-check.ts'
 import { suggestEpic } from '../core/epic.ts'
 import { nextAcId, porcelainPaths, publishPlan } from '../core/review.ts'
 import { parseReviewDetail, parseTasks } from '../core/parse.ts'
@@ -17,8 +17,7 @@ import { command as context } from '../cli/commands/context-skill.ts'
 import { command as featureDiff } from '../cli/commands/feature-diff.ts'
 import { command as taskBrief } from '../cli/commands/task-brief.ts'
 import { command as taskCheck } from '../cli/commands/task-check.ts'
-import { command as checkBranch } from '../cli/commands/task-check-branch.ts'
-import { command as taskPrs } from '../cli/commands/task-prs.ts'
+import { command as taskChanges } from '../cli/commands/task-changes.ts'
 import { command as newId } from '../cli/commands/task-new-id.ts'
 import { command as acNext } from '../cli/commands/spec-ac-next.ts'
 import { command as reviewShow } from '../cli/commands/review-show.ts'
@@ -95,7 +94,7 @@ files: apps/web/login.tsx
 
 Order: T1 → T2
 `
-const CAPS = `format: 3
+const CAPS = `format: 4
 projects:
   - name: web
     path: apps/web
@@ -105,8 +104,9 @@ projects:
     stack: FastAPI
 
 implementation:
-  default: in-session
-  isolation: none
+  default:
+    code: in-session
+    tests: none
 
 actions:
   commit: skill:git-workflow:create-commit
@@ -212,15 +212,6 @@ test('context: review stops while a task is not review or done', () => {
   expect(renderContext(r)).toContain('**STOP:**')
 })
 
-test('context: review waits while a task PR or branch is not merged', () => {
-  const tasks = TASKS.replace('status: in-progress', 'status: in-progress\npr: 14').replace('status: draft', 'status: review')
-  const r = skillContext(ctxInput({ features: [{ slug: 'user-login', spec: SPEC, plan: PLAN, tasks, review: REVIEW }] }))
-  if ('error' in r) throw new Error(r.error)
-  expect(r.stop).toBe('Waiting for merge: T1 (PR 14). Run `sdd task reconcile --apply`; a PR still open → wait for its merge.')
-  const done = skillContext(ctxInput({ features: [{ slug: 'user-login', spec: SPEC, plan: PLAN, tasks: TASKS.replace(/status: (in-progress|draft)/g, 'status: review'), review: REVIEW }] }))
-  expect(!('error' in done) && done.stop).toBe(undefined)
-})
-
 test('context: plan gets the feature, criteria, projects and §2 commands', () => {
   const r = skillContext(ctxInput({ skill: 'plan' }))
   if ('error' in r) throw new Error(r.error)
@@ -234,16 +225,17 @@ test('context: plan gets the feature, criteria, projects and §2 commands', () =
   expect(text).toContain('plan.md exists (status ')
 })
 
-test('context: implement carries the next tasks and loads worktree.md only with isolation worktree', () => {
-  const plain = skillContext(ctxInput({ skill: 'implement' }))
-  if ('error' in plain) throw new Error(plain.error)
-  expect(plain.next!.tasks.map((t) => t.id)).toEqual(['T1', 'T2'])
-  expect(plain.load).toEqual([])
-  expect(plain.config['implementation.default'].value).toBe('in-session')
-  const caps = CAPS.replace('isolation: none', 'isolation:\n    worktree:\n      merge: pr')
-  const wt = skillContext(ctxInput({ skill: 'implement', capabilities: caps }))
-  if ('error' in wt) throw new Error(wt.error)
-  expect(wt.load).toEqual(['/p/skills/implement/references/worktree.md', '/p/skills/implement/references/worktree-all.md'])
+test('context: implement carries the wave and who writes code and tests', () => {
+  const caps = CAPS.replace('    code: in-session\n    tests: none', '    code: agent:dev\n    tests: agent:qa')
+  const r = skillContext(ctxInput({ skill: 'implement', capabilities: caps }))
+  if ('error' in r) throw new Error(r.error)
+  expect(r.next!.tasks.map((t) => [t.id, t.code, t.tests])).toEqual([['T1', 'agent:dev', 'agent:qa'], ['T2', 'agent:dev', 'agent:qa']])
+  expect(r.next!.wave).toEqual(['T1'])
+  expect(r.load).toEqual([])
+  const text = renderContext(r)
+  expect(text).toContain('developer_tests none · parallel 2 · fix_rounds 2')
+  expect(text).toContain('**Next:** T1')
+  expect(text).toContain('tests `agent:qa`')
 })
 
 test('context: stops for legacy capabilities, a missing feature, template and review', () => {
@@ -414,11 +406,42 @@ test('brief inlines AC texts, named plan sections, Testing, §2 checks and §5 r
   expect(r.text).toContain('- coverage: `cd apps/api && uv run pytest --cov`')
   expect(r.text).toContain('### DO NOT store passwords in plain text')
   expect(r.text).not.toContain('Before anything')
-  const wt = buildBrief({ id: 'T1', slug: 'user-login', epic: 'ULOG', specBranch: 'feat/user-login', spec: SPEC, plan: PLAN, tasks: TASKS, constitution: CONSTITUTION, caps: null, worktree: { merge: 'pr' } })
-  if (!wt.ok) throw new Error(wt.error)
-  expect(wt.text).toContain('git switch -C feat/user-login--ULOG-T1 feat/user-login')
-  expect(wt.text).toContain('gh pr create --base feat/user-login')
-  expect(buildBrief({ id: 'T9', slug: 'user-login', epic: 'ULOG', specBranch: 'b', spec: SPEC, plan: null, tasks: TASKS, constitution: null, caps: null, worktree: null }).ok).toBe(false)
+  expect(buildBrief({ id: 'T9', slug: 'user-login', epic: 'ULOG', specBranch: 'b', spec: SPEC, plan: null, tasks: TASKS, constitution: null, caps: null }).ok).toBe(false)
+})
+
+const AGENTS = 'format: 4\nimplementation:\n  default:\n    code: agent:dev\n    tests: agent:qa\n'
+const roleBrief = (role: 'code' | 'tests', caps: string | null, tasks = TASKS, wave = false) =>
+  buildBrief({ id: 'T1', slug: 'user-login', epic: 'ULOG', specBranch: 'feat/user-login', spec: SPEC, plan: PLAN, tasks, constitution: CONSTITUTION, caps: caps === null ? null : parseCapabilities(caps), role, wave })
+
+test('brief per role: run rules, who writes the tests, and the report block', () => {
+  const code = roleBrief('code', AGENTS)
+  if (!code.ok) throw new Error(code.error)
+  expect(code.data).toMatchObject({ role: 'code', agent: 'agent:dev', tester: true })
+  expect(code.text).toContain('## Rules of this run (they override your own instructions)')
+  expect(code.text).toContain('Do not commit')
+  expect(code.text).toContain('Write no new tests')
+  expect(code.text).toContain('For the tester')
+  expect(code.text).not.toContain('Other agents work in this working tree')
+  const basic = roleBrief('code', AGENTS + '  developer_tests: basic\n')
+  expect(basic.ok && basic.text).toContain('basic tests')
+  const alone = roleBrief('code', null)
+  expect(alone.ok && alone.text).not.toContain('Write no new tests')
+  const tests = roleBrief('tests', AGENTS)
+  if (!tests.ok) throw new Error(tests.error)
+  expect(tests.data).toMatchObject({ role: 'tests', agent: 'agent:qa' })
+  expect(tests.text).toContain('Never change application code')
+  expect(tests.text).toContain('Defects')
+  const wave = roleBrief('code', AGENTS, TASKS, true)
+  expect(wave.ok && wave.text).toContain('Other agents work in this working tree')
+})
+
+test('brief: --role tests needs a tester; `tests: none` turns it off for one task', () => {
+  expect(roleBrief('tests', null)).toMatchObject({ ok: false })
+  const none = TASKS.replace('depends_on: []', 'depends_on: []\ntests: none')
+  const r = roleBrief('tests', AGENTS, none)
+  expect(!r.ok && r.error).toContain('has no tester')
+  const code = roleBrief('code', AGENTS, none)
+  expect(code.ok && code.text).not.toContain('Write no new tests')
 })
 
 test('task brief command', () => {
@@ -462,34 +485,37 @@ test('checkTasks: uses without provides, planned file with no task, no contract,
 test('brief lists what the task uses and provides', () => {
   const sig = '`POST /login {email, password} → 200 | 401 | 423`'
   const tasks = TASKS.replace('files: apps/api/**', `files: apps/api/**\nprovides:\n- ${sig}`).replace('files: apps/web/login.tsx', `files: apps/web/login.tsx\nuses: ${sig}`)
-  const r = buildBrief({ id: 'T2', slug: 'user-login', epic: 'ULOG', specBranch: 'feat/user-login', spec: SPEC, plan: PLAN, tasks, constitution: null, caps: null, worktree: null })
+  const r = buildBrief({ id: 'T2', slug: 'user-login', epic: 'ULOG', specBranch: 'feat/user-login', spec: SPEC, plan: PLAN, tasks, constitution: null, caps: null })
   if (!r.ok) throw new Error(r.error)
   expect(r.text).toContain(`## Uses (from earlier tasks, these exact signatures)\n- ${sig} — provided by ULOG-T1`)
-  const t1 = buildBrief({ id: 'T1', slug: 'user-login', epic: 'ULOG', specBranch: 'feat/user-login', spec: SPEC, plan: PLAN, tasks, constitution: null, caps: null, worktree: null })
+  const t1 = buildBrief({ id: 'T1', slug: 'user-login', epic: 'ULOG', specBranch: 'feat/user-login', spec: SPEC, plan: PLAN, tasks, constitution: null, caps: null })
   if (!t1.ok) throw new Error(t1.error)
   expect(t1.text).toContain(`## Provides (later tasks rely on these exact signatures)\n- ${sig}`)
 })
 
-test('checkTaskBranch flags a wrong base, missing trailers and files outside the task', () => {
-  const ok = checkTaskBranch({ fullId: 'ULOG-T1', specBranch: 's', branch: 'b', containsSpec: true, messages: ['feat: x\n\nTask: ULOG-T1'], files: ['apps/api/a.py'], taskFiles: ['apps/api/**'] })
-  expect(ok.ok).toBe(true)
-  const bad = checkTaskBranch({ fullId: 'ULOG-T1', specBranch: 's', branch: 'b', containsSpec: false, messages: ['feat: y'], files: ['specs/x/tasks.md', 'apps/web/a.tsx'], taskFiles: ['apps/api/**'] })
-  expect(bad.problems.length).toBe(4)
+test('checkTaskChanges: files outside the task, other specs/ files and an implementer commit', () => {
+  const base = { slug: 'user-login', tasks: [{ id: 'T1', files: ['apps/api/**'] }, { id: 'T2', files: ['apps/web/login.tsx'] }], commits: [] as string[], generated: ['**/*.lock'] }
+  const ok = checkTaskChanges({ ...base, files: ['apps/api/a.py', 'apps/web/login.tsx', 'specs/user-login/tasks.md', 'uv.lock'] })
+  expect(ok).toEqual({ ok: true, problems: [], tasks: [{ id: 'T1', files: ['apps/api/a.py'] }, { id: 'T2', files: ['apps/web/login.tsx'] }], outside: [] })
+  const bad = checkTaskChanges({ ...base, commits: ['abc feat: y'], files: ['specs/other/tasks.md', 'apps/web/session.ts'] })
+  expect(bad.ok).toBe(false)
+  expect(bad.outside).toEqual(['apps/web/session.ts'])
+  expect(bad.problems.join('\n')).toContain('specs/other/tasks.md')
+  expect(bad.problems.join('\n')).toContain('abc feat: y')
 })
 
-test('task check, check-branch, prs and new-id commands', () => {
+test('task check, changes and new-id commands', () => {
   const c = taskCheck.run(fakeCtx(files()), [], {}) as any
   expect(c.data.problems.map((p: any) => p.kind)).toEqual(['uncovered-ac'])
   const runs = {
-    'git merge-base --is-ancestor feat/user-login feat/user-login--ULOG-T1': { exitCode: 0 },
-    'git log --format=%B%x1e feat/user-login..feat/user-login--ULOG-T1': { stdout: 'feat: a\n\nTask: ULOG-T1\n\x1e' },
-    'git diff --name-only feat/user-login...feat/user-login--ULOG-T1': { stdout: 'apps/api/a.py\n' },
+    'git diff --name-only abc': { stdout: 'apps/api/a.py\nspecs/user-login/tasks.md\n' },
+    'git ls-files --others --exclude-standard': { stdout: 'apps/web/new.ts\n' },
+    'git log --format=%h %s abc..HEAD': { stdout: '' },
   }
-  const b = checkBranch.run(fakeCtx(files(), 'feat/user-login', runs), ['T1'], {}) as any
-  expect(b.data.ok).toBe(true)
-  const withPr = { ...files(), 'specs/user-login/tasks.md': TASKS.replace('status: in-progress', 'status: in-progress\npr: 12') }
-  const prs = taskPrs.run(fakeCtx(withPr, 'feat/user-login', { 'gh pr list --base feat/user-login --state all --limit 200 --json number,state,url': { stdout: '[{"number":12,"state":"MERGED","url":"u"}]' } }), [], {}) as any
-  expect(prs.data.prs.T1.state).toBe('MERGED')
+  const ch = taskChanges.run(fakeCtx(files(), 'feat/user-login', runs), ['T1'], { base: 'abc' }) as any
+  expect(ch.data.tasks).toEqual([{ id: 'T1', files: ['apps/api/a.py'] }])
+  expect(ch.data.outside).toEqual(['apps/web/new.ts'])
+  expect((taskChanges.run(fakeCtx(files()), [], {}) as any).ok).toBe(false)
   expect((newId.run(fakeCtx(files()), [], {}) as any).data.id).toBe('T3')
 })
 

@@ -18,8 +18,7 @@ import { command as context } from '../cli/commands/context-skill.ts'
 import { command as featureDiff } from '../cli/commands/feature-diff.ts'
 import { command as taskBrief } from '../cli/commands/task-brief.ts'
 import { command as taskCheck } from '../cli/commands/task-check.ts'
-import { command as taskCheckBranch } from '../cli/commands/task-check-branch.ts'
-import { command as taskPrs } from '../cli/commands/task-prs.ts'
+import { command as taskChanges } from '../cli/commands/task-changes.ts'
 import { command as taskNewId } from '../cli/commands/task-new-id.ts'
 import { command as specAcNext } from '../cli/commands/spec-ac-next.ts'
 import { command as reviewShow } from '../cli/commands/review-show.ts'
@@ -40,14 +39,12 @@ import { command as configMigrate } from '../cli/commands/config-migrate.ts'
 import { command as initSettings } from '../cli/commands/init-settings.ts'
 import { command as initWorkflow } from '../cli/commands/init-workflow.ts'
 
-const READ = [context, featureDiff, taskBrief, taskCheck, taskCheckBranch, taskPrs, taskNewId, specAcNext, reviewShow, constitutionShow, epicSuggest, capabilitiesCandidates, doctorCheck, researchBrief]
-import { command as taskReconcile } from '../cli/commands/task-reconcile.ts'
-import { command as taskLand } from '../cli/commands/task-land.ts'
+const READ = [context, featureDiff, taskBrief, taskCheck, taskChanges, taskNewId, specAcNext, reviewShow, constitutionShow, epicSuggest, capabilitiesCandidates, doctorCheck, researchBrief]
 import { command as gitTrailer } from '../cli/commands/git-trailer.ts'
 import { command as gitCommitDocs } from '../cli/commands/git-commit-docs.ts'
 import { command as repoPrepare } from '../cli/commands/repo-prepare.ts'
 
-const EDIT = [docStatus, specSize, taskGraph, specNew, specAcTick, reviewAccept, constitutionAddRule, configMigrate, initSettings, initWorkflow, taskReconcile, taskLand, gitTrailer, gitCommitDocs, repoPrepare]
+const EDIT = [docStatus, specSize, taskGraph, specNew, specAcTick, reviewAccept, constitutionAddRule, configMigrate, initSettings, initWorkflow, gitTrailer, gitCommitDocs, repoPrepare]
 
 const SPEC = `# Feature: User login
 **Branch:** feat/user-login
@@ -79,7 +76,7 @@ depends_on: []
 
 Order: T1 ∥ T3 → T2
 `
-const CAPS = `format: 3
+const CAPS = `format: 4
 projects:
   - name: web
     path: apps/web
@@ -88,10 +85,13 @@ projects:
     repo: true
 
 implementation:
-  default: in-session         # who implements a task
+  default:
+    code: in-session          # who writes the code
+    tests: none
   projects:
-    api: agent:python-developer
-  isolation: none             # this session implements and commits every task
+    api:
+      code: agent:python-developer
+  parallel: 2                 # independent tasks at once
 
 review:
   tests: run                  # run | skip
@@ -116,11 +116,12 @@ test('next lists the open tasks in dependency order with blockers and flows', ()
   expect(r.tasks.map((t) => t.id)).toEqual(['T1', 'T2', 'T3'])
   expect(r.tasks.map((t) => t.ready)).toEqual([true, false, true])
   expect(r.tasks[1].blockedBy).toEqual(['T1'])
-  expect(r.tasks[0].flow).toBe('agent:python-developer')
+  expect([r.tasks[0].code, r.tasks[0].tests]).toEqual(['agent:python-developer', 'none'])
   expect(r.tasks[0].repo).toBe(true)
-  expect(r.tasks[2].flow).toBe('in-session')
+  expect(r.tasks[2].code).toBe('in-session')
   expect(r.tasks[0].fullId).toBe('ULOG-T1')
-  expect(r.isolation).toEqual({ mode: 'none' })
+  expect(r.settings).toEqual({ developerTests: 'none', parallel: 2, fixRounds: 2 })
+  expect(r.wave).toEqual(['T1'])
 })
 
 test('next with "all" is the same as no argument', () => {
@@ -152,22 +153,77 @@ test('next stops on a missing feature, epic, legacy file and cycle', () => {
   expect('stop' in cycle && cycle.stop).toContain('cycle')
 })
 
-test('next in worktree mode marks running tasks and what to reconcile', () => {
-  const caps = CAPS.replace('isolation: none             # this session implements and commits every task', 'isolation:\n    worktree:\n      merge: pr')
-  const tasks = TASKS.replace('status: draft\ndepends_on: []\nacceptance: AC1', 'status: in-progress\npr: 12\ndepends_on: []\nacceptance: AC1')
+const AGENTS = 'format: 4\nimplementation:\n  default:\n    code: agent:dev\n    tests: agent:qa\n  parallel: 2\n'
+const WAVE = `# Tasks
+**Epic:** ULOG
+
+### T1: Types
+project: web
+status: draft
+depends_on: []
+files: apps/web/types.ts
+
+### T2: List
+project: web
+status: draft
+depends_on: [T1]
+files: apps/web/list/**
+
+### T3: Form
+project: web
+status: draft
+depends_on: [T1]
+files: apps/web/form.tsx
+
+### T4: Export
+project: web
+status: draft
+depends_on: [T1]
+files: apps/web/export.ts
+`
+const waveFor = (tasks: string, caps = AGENTS) => {
   const r = nextTasks(input({ capabilities: caps, features: [{ slug: 'user-login', spec: SPEC, plan: PLAN, tasks, review: null }] }))
   if ('stop' in r) throw new Error(r.stop)
-  expect(r.isolation).toEqual({ mode: 'worktree', merge: 'pr', parallel: '3' })
-  expect(r.reconcile).toEqual(['T1'])
-  expect(r.tasks[0].running).toBe(true)
-  expect(r.tasks[0].ready).toBe(false)
+  return r.wave
+}
+
+test('next: the wave holds ready tasks with their own files, up to parallel', () => {
+  const after = WAVE.replace('status: draft', 'status: review')
+  expect(waveFor(WAVE)).toEqual(['T1'])
+  expect(waveFor(after)).toEqual(['T2', 'T3'])
+  expect(waveFor(after, AGENTS.replace('parallel: 2', 'parallel: 3'))).toEqual(['T2', 'T3', 'T4'])
+  expect(waveFor(after, AGENTS.replace('parallel: 2', 'parallel: 1'))).toEqual(['T2'])
+  expect(waveFor(after.replace('files: apps/web/form.tsx', 'files: apps/web/list/row.tsx'))).toEqual(['T2', 'T4'])
 })
 
-test('next without capabilities.yml falls back to in-session and no isolation', () => {
+test('next: a task that reaches shared files, lists none or has no agent runs alone', () => {
+  const after = WAVE.replace('status: draft', 'status: review')
+  expect(waveFor(after.replace('files: apps/web/list/**', 'files: apps/web/package.json'))).toEqual(['T2'])
+  expect(waveFor(after.replace('files: apps/web/form.tsx\n', ''))).toEqual(['T2', 'T4'])
+  expect(waveFor(after, AGENTS.replace('code: agent:dev', 'code: skill:x:run'))).toEqual(['T2'])
+  expect(waveFor(after, AGENTS.replace('tests: agent:qa', 'tests: command:make t'))).toEqual(['T2'])
+  expect(waveFor(after.replace(/files: apps\/web\/(list\/\*\*|form\.tsx)/g, (m) => m + '\ntests: none'), AGENTS)).toEqual(['T2', 'T3'])
+})
+
+test('next: tasks in progress are resumed before new ones join', () => {
+  const tasks = WAVE.replace('status: draft', 'status: review').replace('### T3: Form\nproject: web\nstatus: draft', '### T3: Form\nproject: web\nstatus: in-progress')
+  expect(waveFor(tasks)).toEqual(['T3'])
+})
+
+test('next stops on work left on a task branch by an older version', () => {
+  const tasks = TASKS.replace('status: draft\ndepends_on: []\nacceptance: AC1', 'status: in-progress\npr: 12\ndepends_on: []\nacceptance: AC1')
+  const features = [{ slug: 'user-login', spec: SPEC, plan: PLAN, tasks, review: null }]
+  for (const arg of ['', 'T1']) {
+    const r = nextTasks(input({ features, arg }))
+    expect('stop' in r && r.stop).toContain('T1 (pr 12)')
+  }
+})
+
+test('next without capabilities.yml falls back to in-session and no tester', () => {
   const r = nextTasks(input({ capabilities: null }))
   if ('stop' in r) throw new Error(r.stop)
-  expect(r.tasks[0].flow).toBe('in-session')
-  expect(r.isolation).toEqual({ mode: 'none' })
+  expect([r.tasks[0].code, r.tasks[0].tests]).toEqual(['in-session', 'none'])
+  expect(r.wave).toEqual(['T1'])
 })
 
 // ---------- task status ----------
@@ -197,15 +253,11 @@ test('status refuses to move backwards and rejects unknown values', () => {
   expect(back.ok).toBe(false)
   expect(applyTaskStatus(docs, 'T1', 'started').ok).toBe(false)
   expect(applyTaskStatus(docs, 'T9', 'review').ok).toBe(false)
-  expect(applyTaskStatus(docs, 'T1', 'review', { branch: 'x' }).ok).toBe(false)
 })
 
-test('branch and pr are written with in-progress and removed at review', () => {
-  const started = applyTaskStatus(docs, 'T2', 'in-progress', { branch: 'feat/user-login--ULOG-T2', pr: '14' })
-  if (!started.ok) throw new Error(started.error)
-  const t2 = parseTasks(started.tasks).find((t) => t.id === 'T2')!
-  expect([t2.branch, t2.pr]).toEqual(['feat/user-login--ULOG-T2', '14'])
-  const merged = applyTaskStatus({ ...docs, tasks: started.tasks }, 'T2', 'review')
+test('review removes the branch and pr lines an older version wrote', () => {
+  const tasks = TASKS.replace('depends_on: [T1]', 'depends_on: [T1]\nbranch: feat/user-login--ULOG-T2\npr: 14')
+  const merged = applyTaskStatus({ ...docs, tasks }, 'T2', 'review')
   if (!merged.ok) throw new Error(merged.error)
   const after = parseTasks(merged.tasks).find((t) => t.id === 'T2')!
   expect([after.status, after.branch, after.pr]).toEqual(['review', '', ''])
@@ -235,30 +287,33 @@ test('config set changes a scalar and keeps its comment column', () => {
   expect(r.previous).toBe('run')
 })
 
-test('config set turns `isolation: none` into a worktree mapping and back', () => {
-  const r = setConfigValue(CAPS, 'implementation.isolation.worktree.merge', 'auto')
+test('config set writes a role; a format-3 single value becomes its code role first', () => {
+  const r = setConfigValue(CAPS, 'implementation.projects.api.tests', 'agent:python-tester')
   if (!r.ok) throw new Error(r.error)
-  expect(r.text).toContain('  isolation:\n    worktree:\n      merge: auto')
-  expect(configValues(parseCapabilities(r.text))['implementation.isolation.worktree.merge']).toEqual({ value: 'auto', source: 'set' })
-  const back = setConfigValue(r.text, 'implementation.isolation', 'none')
-  if (!back.ok) throw new Error(back.error)
-  expect(back.text).toContain('  isolation: none')
-  expect(back.text).not.toContain('worktree')
+  expect(r.text).toContain('      code: agent:python-developer\n      tests: agent:python-tester')
+  expect(configValues(parseCapabilities(r.text))['implementation.projects.api.tests']).toEqual({ value: 'agent:python-tester', source: 'set' })
+  const old = 'format: 3\nprojects:\n  - name: api\nimplementation:\n  default: agent:dev # who\n  projects:\n    api: agent:py\n'
+  const d = setConfigValue(old, 'implementation.default.tests', 'agent:qa')
+  if (!d.ok) throw new Error(d.error)
+  expect(parseCapabilities(d.text).doc.implementation).toEqual({ default: { code: 'agent:dev', tests: 'agent:qa' }, projects: { api: 'agent:py' } })
+  const p = setConfigValue(old, 'implementation.projects.api.code', 'agent:other')
+  if (!p.ok) throw new Error(p.error)
+  expect((parseCapabilities(p.text).doc.implementation as any).projects.api).toEqual({ code: 'agent:other' })
 })
 
 test('config set adds a missing key or section at the end of its parent', () => {
   const r = setConfigValue(CAPS, 'actions.commit', 'skill:git-workflow:create-commit')
   if (!r.ok) throw new Error(r.error)
   expect(r.text.trimEnd().endsWith('actions:\n  commit: skill:git-workflow:create-commit')).toBe(true)
-  const p = setConfigValue(CAPS, 'implementation.projects.web', 'skill:nextjs:run-nextjs-task')
+  const p = setConfigValue(CAPS, 'implementation.projects.web.code', 'skill:nextjs:run-nextjs-task')
   if (!p.ok) throw new Error(p.error)
-  expect(p.text).toContain('    api: agent:python-developer\n    web: skill:nextjs:run-nextjs-task')
+  expect(p.text).toContain('      code: agent:python-developer\n    web:\n      code: skill:nextjs:run-nextjs-task')
 })
 
 test('config set refuses what the doctor would flag, lists and init-owned keys', () => {
-  const bad = setConfigValue(CAPS, 'implementation.isolation.worktree.merge', 'foo')
+  const bad = setConfigValue(CAPS, 'implementation.developer_tests', 'foo')
   expect(!bad.ok && bad.error).toContain('unknown value')
-  const project = setConfigValue(CAPS, 'implementation.projects.mobile', 'in-session')
+  const project = setConfigValue(CAPS, 'implementation.projects.mobile.code', 'in-session')
   expect(!project.ok && project.error).toContain('not a listed project')
   expect(setConfigValue(CAPS, 'projects', 'x').ok).toBe(false)
   const list = setConfigValue(CAPS, 'review.checks', 'agent:qa')
@@ -284,10 +339,10 @@ test('every command follows the contract and shows in help', () => {
   const commands = [configGet, configSet, taskNext, taskShow, taskStatus, ...READ, ...EDIT]
   expect(commands.map((c) => `${c.group} ${c.action}`)).toEqual([
     'config get', 'config set', 'task next', 'task show', 'task status',
-    'context *', 'feature diff', 'task brief', 'task check', 'task check-branch', 'task prs', 'task new-id',
+    'context *', 'feature diff', 'task brief', 'task check', 'task changes', 'task new-id',
     'spec ac-next', 'review show', 'constitution show', 'epic suggest', 'capabilities candidates', 'doctor check', 'research brief',
     'doc status', 'spec size', 'task graph', 'spec new', 'spec ac-tick', 'review accept', 'constitution add-rule', 'config migrate', 'init settings', 'init workflow',
-    'task reconcile', 'task land', 'git trailer', 'git commit-docs', 'repo prepare',
+    'git trailer', 'git commit-docs', 'repo prepare',
   ])
   for (const c of READ) expect(c.readOnly).toBe(true)
   for (const c of EDIT) expect(c.readOnly).toBe(false)

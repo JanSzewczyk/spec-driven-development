@@ -7,7 +7,7 @@ still read it.
 
 ## Who does a step
 
-`skill:<name>` · `agent:<name>` · `command:<shell>` · `in-session`
+`skill:<name>` · `agent:<name>` · `command:<shell>` · `in-session` · `none` (tests only)
 
 | Value | Hand-over |
 |---|---|
@@ -25,11 +25,13 @@ still read it.
 | `planning.research` | `auto` · `off` | `auto` | `auto`: `/sdd:clarify` runs the research agents the spec's `**Size:**` calls for ([research-brief.md](research-brief.md)); `off`: none |
 | `planning.review` | `auto` · `on` · `off` | `auto` | `plan-reviewer` in `/sdd:tasks`; `auto`: sizes `M` and `L` |
 | `planning.agents` | list of `skill:<name>` / `agent:<name>` | `[]` | extra research agents `/sdd:clarify` runs with the built-in ones; each note goes to `research/<name>.md` |
-| `implementation.default` | any value above | `in-session` | who implements a task |
-| `implementation.projects.<project>` | any value above | `implementation.default` | who implements that project's tasks |
-| `implementation.isolation` | `none` · `worktree:` | `none` | `none`: this session implements and commits every task. `worktree:`: each task in its own sub-session, worktree and branch `<spec-branch>--<EPIC>-T<n>`, committed there |
-| `implementation.isolation.worktree.merge` | `pr` · `auto` | `pr` | `pr`: a PR per task, a human merges. `auto`: rebase and fast-forward |
-| `implementation.isolation.worktree.parallel` | integer ≥ 1 | `3` | tasks running at once |
+| `implementation.default.code` | any value above | `in-session` | who writes the code of a task |
+| `implementation.default.tests` | `skill:` · `agent:` · `command:` · `none` | `none` | who writes its tests; `none`: the code role writes them with the code |
+| `implementation.projects.<project>.code` | any value above | `implementation.default.code` | who writes that project's code |
+| `implementation.projects.<project>.tests` | `skill:` · `agent:` · `command:` · `none` | `implementation.default.tests` | who writes that project's tests; `none` turns the tester off |
+| `implementation.developer_tests` | `none` · `basic` | `none` | with a tests role. `none`: the tester writes every new test, the code role only fixes tests it breaks. `basic`: the code role writes basic tests, the tester adds independent ones |
+| `implementation.parallel` | integer ≥ 1 | `2` | independent tasks with separate files implemented at the same time; `1`: one at a time |
+| `implementation.fix_rounds` | integer ≥ 0 | `2` | how often test defects go back to the code role before the run stops |
 | `actions.branch` | `skill:` · `agent:` · `command:` | `null` | who creates the branch; `null`: the session with git |
 | `actions.commit` | `skill:` · `agent:` · `command:` | `null` | who commits; `null`: the session with git |
 | `actions.pr` | `skill:` · `agent:` · `command:` | `null` | who opens the PR; `null`: the session with `gh` |
@@ -41,5 +43,5 @@ still read it.
 | `review.ci` | `on` · `off` | unset: init asks | whether `.github/workflows/sdd-check.yml` is wanted |
 | `generated` | list of quoted globs | `[]` | files left out of every diff and never flagged |
 
-`merge` and `parallel` exist only under `worktree`. There is no `commit` switch: task commits always
-happen, in this session (`none`) or in each sub-session (`worktree`).
+A task with `tests: none` in `tasks.md` gets no tester. A format-3 value (`default: agent:x`) still
+reads as `code:`; `/sdd:doctor init` rewrites it.
