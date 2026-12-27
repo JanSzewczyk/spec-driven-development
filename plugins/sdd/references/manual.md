@@ -66,7 +66,8 @@ First **Rules of this run** (they override the implementer's own instructions): 
 switch branches or push; never edit `specs/`. `code` with a tester: write no new tests, only update
 the ones the change breaks (`developer_tests: basic` → write basic tests of each AC). `tests`: never
 change application code, report a defect as a failing test (`basic` → add only missing cases).
-`--wave`: others work in the tree: change only the task's files and report any other needed; run
+`--wave`: others work in the tree: change only the task's files and their tests (`tests`: only test
+files) and report any other needed; run
 checks on your own files only; report a failure elsewhere; no end-to-end run or fixed port.
 
 Then inline: the task (scope, files, notes; its `uses` items, each with the task whose `provides` has
