@@ -49,7 +49,7 @@ wave: the tasks to do now), each task's project, status, `code` and `tests`, the
 | `skill:<name>` | Skill tool, the brief as the argument |
 | `command:<shell>` | Bash, the brief on stdin |
 | `code: in-session` | you implement: load the skills and docs for the stack and follow the brief |
-| `tests: none` | no tester: the code implementer writes the tests with the code |
+| `tests: none` | no tester; the brief says whether the implementer writes the tests (a task marked `tests: none` needs none) |
 
 ## 4. One wave
 

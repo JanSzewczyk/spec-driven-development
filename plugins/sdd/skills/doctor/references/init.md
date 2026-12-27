@@ -86,7 +86,8 @@ included. Keys and values: [capabilities.md](${CLAUDE_PLUGIN_ROOT}/references/ca
   Show the new file, then delete `specs/capabilities.md` (and `.claude/capabilities.md` if present).
 - **Format-3 → 4** → a single value of `implementation.default` or
   `implementation.projects.<project>` moves under `code:`; drop `implementation.isolation`, `.merge`
-  and `.commit` (same notes as above); the new keys come from the template's defaults. A task in
+  and `.commit` (same notes as above); new `implementation` keys are not written: a missing one means
+  its default. A task in
   `tasks.md` that is not `review|done` and has `branch:` or `pr:`: tell the user its work is on that
   branch and must be merged before `/sdd:implement`. Testers are set with
   `/sdd:capabilities implementation`.
