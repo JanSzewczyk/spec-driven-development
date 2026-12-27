@@ -1,29 +1,30 @@
 ---
 title: /sdd:implement
-description: Hand tasks to your implementation flow.
+description: Implement the tasks with your code and test agents.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
 ```text
-/sdd:implement           # every open task, in dependency order (same as `all`)
+/sdd:implement           # every open task, wave after wave (same as `all`)
 /sdd:implement T2        # one task
 ```
 
-A **dispatcher**, not an implementer. It checks `depends_on`, builds the brief, hands the task to the flow configured in [`capabilities.yml`](/spec-driven-development/configuration/capabilities/) (`skill:`, `agent:`, `command:` or `in-session`) and tracks the status.
+Orchestrates the implementation: each task goes to the code implementer and then the tester configured in [`capabilities.yml`](/spec-driven-development/configuration/capabilities/), the session runs the checks itself and makes one commit per task. The whole flow: [How tasks are implemented](/spec-driven-development/concepts/implementation/).
 
 | Behavior | Detail |
 |---|---|
-| Parallelism | Independent tasks may go to a background flow together; otherwise one after another. |
-| Sibling repos | Makes sure the feature branch exists in that repository first. |
-| Verification | Runs **no tests itself**: the implementer does, and [`/sdd:review`](/spec-driven-development/commands/review/) verifies. |
-| Several tasks | Without `isolation`, it implements and commits one task after another, moving each status itself, until every task is done or only blocked tasks remain. |
-| Commits | Commits any documentation `/sdd:tasks` left uncommitted before the first task, then each finished task's files with a `Task: <EPIC>-T<n>` trailer. |
-| Files | Reads the tasks, flows and isolation mode and writes the statuses with the [SDD CLI](/spec-driven-development/reference/cli/) (`sdd context implement`, `sdd task brief`, `sdd task status`, `sdd git trailer`); without Node.js 22.18+ it does the same by hand from `references/manual.md`. |
-| Isolation | With `isolation: worktree:` it orchestrates sub-sessions instead; with several tasks it waits for the task merges and keeps launching until every task is `review` or `done`. See [Isolated tasks](/spec-driven-development/concepts/isolation/). |
+| Roles | `code`: `skill:`, `agent:`, `command:` or `in-session`. `tests`: `skill:`, `agent:`, `command:` or `none`. Set per project or as `default`; configured agents start without asking. |
+| Order | Dependencies must be `review` or `done`. Independent tasks with separate files run as one wave, up to `implementation.parallel`. |
+| Checks | Typecheck and lint after the code, then the tester, then test, typecheck and lint as a gate. Test defects go back to the implementer, at most `fix_rounds` times per task. |
+| Commits | One per task, its files only, with a `Task: <EPIC>-T<n>` trailer. Agents never commit. Statuses stay uncommitted until `/sdd:review`. |
+| Stops | Uncommitted changes outside `specs/`; an implementer that commits or edits `specs/`; a task that fails (it stays `in-progress`, no further wave starts). |
+| Sibling repos | Switches them to the feature branch first and commits their tasks there. |
+| Re-run | `/sdd:implement T3` on a `review` task adds the blockers of the NOT READY review to the brief. |
+| Files | Reads and writes through the [SDD CLI](/spec-driven-development/reference/cli/) (`sdd context implement`, `sdd task brief`, `sdd task changes`, `sdd task status`, `sdd git trailer`); without Node.js 22.18+ it does the same by hand from `references/manual.md`. |
 
 <Aside type="tip">
-Open a fresh session per task. `tasks.md` status is the handover document, so nothing is lost.
+`tasks.md` holds the statuses, so a later session resumes where this one stopped.
 </Aside>
 
 **Next:** [`/sdd:review`](/spec-driven-development/commands/review/)

@@ -5,7 +5,7 @@ description: Thirteen rules for getting the most out of SDD.
 
 ## Write it down
 
-- **Make work verifiable.** Every task's `acceptance` points to measurable criteria; `/sdd:review` verifies against them. Default to test-first in your implementation flow.
+- **Make work verifiable.** Every task's `acceptance` points to measurable criteria; `/sdd:review` verifies against them. Configure a `tests` agent, so tests come from someone who did not write the code.
 - **The constitution is the WHY.** Each WHAT NOT TO DO rule carries a `**Why:**` (and an incident reference when applicable). After every Claude mistake, append the lesson. Without rationale, rules become folklore and get re-broken.
 - **Keep spec and code in sync.** When you change code by hand, update the spec. Run `/sdd:analyze` periodically.
 - **A CLAUDE.md per module.** Root for cross-cutting rules, one per app or package for the rest, each lean and pointing at `specs/constitution.md`. The framework never touches them.
@@ -21,6 +21,6 @@ description: Thirteen rules for getting the most out of SDD.
 
 - **Shard large specs.** Never hand a giant PRD to an implementer. Epic → Task; each implementer gets only its task's brief.
 - **Sub-agents for large reads.** Don't grep 50 files in the main session; receive a summary.
-- **Fresh chat per task.** `/clear` between phases and open a new session per task. `tasks.md` status is the handover.
+- **Keep the implementing session thin.** With `code: agent:` it only orchestrates. With `in-session`, `/clear` between phases and open a new session per task; `tasks.md` status is the handover.
 - **Tier your models.** Opus for judgement phases, Sonnet for mechanical ones. See [Cost](/spec-driven-development/guides/cost/).
 - **Batch feedback.** Collect visual and QA tweaks and NOT READY fixes into one message per round; each turn reprocesses the full context.

@@ -12,7 +12,11 @@ Największą dźwignią kosztów jest **to, który model uruchamia którą fazę
 | `/sdd:constitution`, `/sdd:clarify`, `/sdd:plan`, `/sdd:review` | <Badge text="Opus" variant="caution" /> | Wymagają osądu: ujęcie problemu, architektura i końcowa bramka. Tanio dopracować tu, drogo naprawiać dalej. |
 | `/sdd:spec`, `/sdd:tasks` | <Badge text="Sonnet" variant="note" /> | Mechaniczne: gałąź i wypełniony szablon; dekompozycja zatwierdzonego planu. |
 | `/sdd:analyze` | dowolny | Deleguje do `spec-verifier` (Sonnet). |
-| `/sdd:implement` | wybór Twojego flow | Framework tylko przekazuje. |
+| `/sdd:implement` | model Twoich agentów | Sesja orkiestruje; każdy agent kodu i testów działa na własnym modelu. `in-session` używa modelu sesji. |
+
+## Co zwiększa koszt implement
+
+Tester i każda runda poprawek to kolejne uruchomienia agentów, a fala uruchamia kilku naraz. Zmniejsz `implementation.fix_rounds` lub `parallel`, zostaw `tests: none` w projekcie, który nie potrzebuje drugiego agenta, albo oznacz zadanie bez zmiany zachowania `tests: none`.
 
 ## Agenci mają własny poziom
 

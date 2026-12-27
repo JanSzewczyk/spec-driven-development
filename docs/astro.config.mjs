@@ -12,6 +12,8 @@ export default defineConfig({
   redirects: {
     "/board/overview": "/spec-driven-development/mod/board/",
     "/pl/board/overview": "/spec-driven-development/pl/mod/board/",
+    "/concepts/isolation": "/spec-driven-development/concepts/implementation/",
+    "/pl/concepts/isolation": "/spec-driven-development/pl/concepts/implementation/",
   },
   integrations: [
     mermaid({
@@ -72,7 +74,7 @@ export default defineConfig({
             "concepts/tasks",
             "concepts/status-lifecycle",
             "concepts/projects",
-            "concepts/isolation",
+            "concepts/implementation",
             "concepts/context",
           ],
         },

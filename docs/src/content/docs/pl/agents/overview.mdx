@@ -6,13 +6,13 @@ description: "Siedmiu sub-agentów: czterech zbiera research, jeden recenzuje pl
 import { Aside } from '@astrojs/starlight/components';
 import AgentRoster from '../../../../components/AgentRoster.astro';
 
-Komendy wywołują agentów przez narzędzie Agent; nigdy nie wywołujesz ich bezpośrednio. Implementacja to dowolny skonfigurowany przez Ciebie flow.
+Komendy wywołują agentów przez narzędzie Agent; nigdy nie wywołujesz ich bezpośrednio. [Agenci kodu i testów](/spec-driven-development/pl/concepts/implementation/) są Twoi; plugin nie ma własnych.
 
 <AgentRoster />
 
 ## spec-verifier
 
-Jedno odczytanie diffu funkcji względem dokumentacji: każde kryterium akceptacji (spełnione lub nie, z dowodem), naruszenia non-goals, zmiany poza zakresem, rozjazdy między `spec.md`, `plan.md`, `tasks.md` i kodem oraz kompletność każdego zadania.
+Jedno odczytanie diffu funkcji względem dokumentacji: każde kryterium akceptacji (spełnione lub nie, z dowodem), naruszenia non-goals, zmiany poza zakresem, rozjazdy między `spec.md`, `plan.md`, `tasks.md` i kodem oraz kompletność każdego zadania. AC, któremu służą tylko zadania `tests: none`, nie wymaga testu, wystarczy kod w diffie.
 
 **Wywoływany przez** [`/sdd:review`](/spec-driven-development/pl/commands/review/) i [`/sdd:analyze`](/spec-driven-development/pl/commands/analyze/). **Wynik:** JSON.
 
@@ -75,7 +75,7 @@ Własnych agentów researchu dodajesz przez `planning.agents` w `capabilities.ym
 
 Niezależna recenzja `spec.md`, `plan.md` i `tasks.md` przed jakimkolwiek kodem. Nie pisał ich i nie widział rozmowy.
 
-**Wywoływany przez** [`/sdd:tasks`](/spec-driven-development/pl/commands/tasks/), gdy `sdd task check` jest czysty, dla rozmiarów `M` i `L` (zmienia to `planning.review`). Sprawdza pokrycie (każde AC dostarczone i weryfikowalne), interfejsy (`uses` ↔ `provides`), kompletność (migracje, konfiguracja, env, uprawnienia, tłumaczenia, dokumentacja), realizm (ścieżki i wzorce względem repozytorium) i zgodność ze specem (non-goals, decyzje).
+**Wywoływany przez** [`/sdd:tasks`](/spec-driven-development/pl/commands/tasks/), gdy `sdd task check` jest czysty, dla rozmiarów `M` i `L` (zmienia to `planning.review`). Sprawdza pokrycie (każde AC dostarczone i weryfikowalne), interfejsy (`uses` ↔ `provides`), kompletność (migracje, konfiguracja, env, uprawnienia, tłumaczenia, dokumentacja), realizm (ścieżki i wzorce względem repozytorium), zgodność ze specem (non-goals, decyzje) i testy (`tests: none` tylko tam, gdzie zachowanie się nie zmienia; niezależne zadania nie współdzielą kodu, który powinno mieć wcześniejsze zadanie).
 
 **Wynik:** `**Verdict:** PASS | FIX` i uwagi z priorytetem **P1** (blokuje), **P2** (warto poprawić), **P3** (drobiazg). `/sdd:tasks` poprawia każde P1 i recenzuje ponownie, najwyżej dwa razy, potem pyta Ciebie.
 

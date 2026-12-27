@@ -6,13 +6,13 @@ description: "The seven sub-agents: four research, one reviews the plan, two ver
 import { Aside } from '@astrojs/starlight/components';
 import AgentRoster from '../../../components/AgentRoster.astro';
 
-Commands invoke agents through the Agent tool; you never call them directly. Implementation is whatever flow you configure.
+Commands invoke agents through the Agent tool; you never call them directly. The [code and test agents](/spec-driven-development/concepts/implementation/) are yours; the plugin ships none.
 
 <AgentRoster />
 
 ## spec-verifier
 
-One read of the feature diff against the documentation: every acceptance criterion (met or unmet, with evidence), non-goal violations, out-of-scope changes, drift between `spec.md`, `plan.md`, `tasks.md` and code, and the completeness of each task.
+One read of the feature diff against the documentation: every acceptance criterion (met or unmet, with evidence), non-goal violations, out-of-scope changes, drift between `spec.md`, `plan.md`, `tasks.md` and code, and the completeness of each task. An AC served only by `tests: none` tasks needs no test, the code in the diff is enough.
 
 **Called by** [`/sdd:review`](/spec-driven-development/commands/review/) and [`/sdd:analyze`](/spec-driven-development/commands/analyze/). **Output:** JSON.
 
@@ -75,7 +75,7 @@ Add your own research agents with `planning.agents` in `capabilities.yml`.
 
 Independent review of `spec.md`, `plan.md` and `tasks.md` before any code. It did not write them and has not seen the conversation.
 
-**Called by** [`/sdd:tasks`](/spec-driven-development/commands/tasks/) after `sdd task check` is clean, for sizes `M` and `L` (`planning.review` changes that). It checks coverage (each AC delivered and verifiable), interfaces (`uses` ↔ `provides`), completeness (migrations, config, env, permissions, translations, docs), realism (paths and patterns against the repository) and spec compliance (non-goals, decisions).
+**Called by** [`/sdd:tasks`](/spec-driven-development/commands/tasks/) after `sdd task check` is clean, for sizes `M` and `L` (`planning.review` changes that). It checks coverage (each AC delivered and verifiable), interfaces (`uses` ↔ `provides`), completeness (migrations, config, env, permissions, translations, docs), realism (paths and patterns against the repository), spec compliance (non-goals, decisions) and tests (`tests: none` only where no behaviour changes; independent tasks share no code an earlier task should hold).
 
 **Output:** `**Verdict:** PASS | FIX` and findings ranked **P1** (blocks), **P2** (worth fixing), **P3** (detail). `/sdd:tasks` fixes every P1 and reviews again, at most twice, then asks you.
 

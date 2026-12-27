@@ -14,13 +14,13 @@ import Pipeline from '../../../components/Pipeline.astro';
 /sdd:doctor init            # bootstrap or repair specs/
 /sdd:doctor check           # 7 read-only checks
 /sdd:constitution           # edit the source of truth
-/sdd:capabilities           # pick implementer, actions, checks
+/sdd:capabilities           # pick code and test agents, actions, checks
 
 /sdd:spec feat <what>       # branch + spec.md
 /sdd:clarify                # size, research, questions, approval
 /sdd:plan                   # in Plan Mode → plan.md
 /sdd:tasks                  # tasks.md + commit
-/sdd:implement T2 | all     # hand off to your flow
+/sdd:implement T2 | all     # code, test, check, commit per task
 /sdd:review                 # verdict, commit, PR
 /sdd:retro                  # lessons → constitution §5
 /sdd:analyze                # read-only drift check
@@ -31,7 +31,7 @@ import Pipeline from '../../../components/Pipeline.astro';
 | File | Written by | Holds |
 |---|---|---|
 | `specs/constitution.md` | `init`, `/sdd:constitution`, `/sdd:retro` | Stack, commands, rules |
-| `specs/capabilities.yml` | `init` (projects), `/sdd:capabilities` | Flows, actions, review |
+| `specs/capabilities.yml` | `init` (projects), `/sdd:capabilities` | Code and test roles, actions, review |
 | `specs/<slug>/spec.md` | `/sdd:spec`, `/sdd:clarify`, `/sdd:review` | What and why, Size, Decisions, AC |
 | `specs/<slug>/research/` | `/sdd:spec` (`source.md`), `/sdd:clarify` (agents' notes) | Pasted description, research notes |
 | `specs/<slug>/plan.md` | `/sdd:plan` | Decisions, scope |
@@ -46,7 +46,7 @@ import Pipeline from '../../../components/Pipeline.astro';
 
 ## Values for a step
 
-`skill:<name>` · `agent:<name>` · `command:<shell>` · `in-session`
+`skill:<name>` · `agent:<name>` · `command:<shell>` · `in-session` (`code`) · `none` (`tests`)
 
 ## Models
 

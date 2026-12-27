@@ -12,7 +12,11 @@ The biggest cost lever is **which model runs which phase**. A slash command cann
 | `/sdd:constitution`, `/sdd:clarify`, `/sdd:plan`, `/sdd:review` | <Badge text="Opus" variant="caution" /> | Judgement-heavy: framing, architecture and the final gate. Cheap to get right here, expensive to get wrong downstream. |
 | `/sdd:spec`, `/sdd:tasks` | <Badge text="Sonnet" variant="note" /> | Mechanical: a branch and a filled template; decomposition of an approved plan. |
 | `/sdd:analyze` | any | Delegates to `spec-verifier` (Sonnet). |
-| `/sdd:implement` | your flow's choice | The framework only hands over. |
+| `/sdd:implement` | your agents' | The session orchestrates; each code and test agent runs on its own model. `in-session` uses the session's. |
+
+## What multiplies the cost of implement
+
+A tester and each fix round add agent runs, and a wave runs several at once. Lower `implementation.fix_rounds` or `parallel`, leave `tests: none` for a project that needs no second agent, or mark a task without behaviour `tests: none`.
 
 ## Agents carry their own tier
 

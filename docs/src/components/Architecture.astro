@@ -2,8 +2,8 @@
 import Diagram from "./Diagram.astro";
 const pl = Astro.currentLocale === "pl";
 const t = pl
-  ? { fw: "Framework: główna sesja", impl: "Flow implementacji", i1: "Twój skill, agent lub komenda", i2: "albo sama sesja", ver: "Agenci weryfikacji", v1: "spec-verifier · reviewer", v2: "Twoje sprawdzenia", brief: "brief na zadanie", agent: "narzędzie Agent", alt: "Framework w głównej sesji przekazuje zadania do Twojego flow implementacji i weryfikację do agentów" }
-  : { fw: "The framework: main session", impl: "Implementation flow", i1: "Your skill, agent or command", i2: "or the session itself", ver: "Verification agents", v1: "spec-verifier · reviewer", v2: "your own checks", brief: "brief per task", agent: "Agent tool", alt: "The framework in the main session hands tasks to your implementation flow and verification to agents" };
+  ? { fw: "Framework: główna sesja", impl: "Kod i testy", i1: "Twoi agenci, skille lub komendy", i2: "kod może pisać sama sesja", ver: "Agenci weryfikacji", v1: "spec-verifier · reviewer", v2: "Twoje sprawdzenia", brief: "brief na zadanie", agent: "narzędzie Agent", alt: "Framework w głównej sesji przekazuje zadania do Twoich agentów kodu i testów, a weryfikację do swoich agentów" }
+  : { fw: "The framework: main session", impl: "Code and tests", i1: "Your agents, skills or commands", i2: "code may stay in the session", ver: "Verification agents", v1: "spec-verifier · reviewer", v2: "your own checks", brief: "brief per task", agent: "Agent tool", alt: "The framework in the main session hands tasks to your code and test agents and verification to its own agents" };
 const chain = ["constitution", "spec", "clarify", "plan", "tasks", "hand-off", "review"];
 const nodes = [
   ...chain.map((c, i) => ({ x: 14, y: 48 + i * 58, w: 150, h: 34, kind: "cmd", align: "middle", lines: [{ t: c, s: "mono" }] })),

@@ -2,8 +2,8 @@
 import Diagram from "./Diagram.astro";
 const pl = Astro.currentLocale === "pl";
 const t = pl
-  ? { setup: "setup, spec, clarify, plan", human: "Człowiek recenzuje plan.md", ask: "flow skonfigurowany?", yes: "tak", no: "nie", hand: "Przekaż zadanie do", hand2: "skonfigurowanego flow", ses: "Zaimplementuj w sesji", ver: "spec-verifier + reviewer + Twoje sprawdzenia", ship: "commit + PR", retro: "opcjonalnie", blk: "Napraw blokery", back: "powtórz zadanie", alt: "Przepływ SDD: od setupu do review, z pętlą powrotną przy NOT READY" }
-  : { setup: "setup, spec, clarify, plan", human: "Human reviews plan.md", ask: "flow configured?", yes: "yes", no: "no", hand: "Hand the task to", hand2: "the configured flow", ses: "Implement in the session", ver: "spec-verifier + reviewer + your checks", ship: "commit + PR", retro: "optional", blk: "Fix the blockers", back: "re-run the task", alt: "SDD flow: from setup to review, looping back on NOT READY" };
+  ? { setup: "setup, spec, clarify, plan", human: "Człowiek recenzuje plan.md", ask: "agent kodu skonfigurowany?", yes: "tak", no: "nie", hand: "Przekaż zadanie do", hand2: "agentów kodu i testów", ses: "Zaimplementuj w sesji", ver: "spec-verifier + reviewer + Twoje sprawdzenia", ship: "commit + PR", retro: "opcjonalnie", blk: "Napraw blokery", back: "powtórz zadanie", alt: "Przepływ SDD: od setupu do review, z pętlą powrotną przy NOT READY" }
+  : { setup: "setup, spec, clarify, plan", human: "Human reviews plan.md", ask: "code agent configured?", yes: "yes", no: "no", hand: "Hand the task to", hand2: "code and test agents", ses: "Implement in the session", ver: "spec-verifier + reviewer + your checks", ship: "commit + PR", retro: "optional", blk: "Fix the blockers", back: "re-run the task", alt: "SDD flow: from setup to review, looping back on NOT READY" };
 const nodes = [
   { x: 70, y: 10, w: 300, h: 56, kind: "cmd", lines: [{ t: "/sdd:doctor … /sdd:plan", s: "cmd" }, { t: t.setup }] },
   { x: 70, y: 100, w: 300, h: 44, kind: "human", lines: [{ t: t.human, s: "title" }] },

@@ -31,7 +31,7 @@ This framework is the synthesis of:
 - OpenSpec (lightweight CLI for legacy code)
 - Custom Claude Code workflows (slash commands, plan mode, custom agents)
 
-The unique contribution of this framework: it **manages the thinking and the verification** — research, spec, plan, self-contained tasks, a hand-off to *your* implementation flow, and a final audit against the acceptance criteria — and leaves the implementation itself to the flow or agents you already use.
+The unique contribution of this framework: it **manages the thinking and the verification** — research, spec, plan, self-contained tasks, a hand-off to *your* code and test agents, and a final audit against the acceptance criteria — and leaves the implementation itself to the flow or agents you already use.
 
 ---
 
@@ -51,7 +51,8 @@ The unique contribution of this framework: it **manages the thinking and the ver
 ### 🎭 Implementation hand-off
 
 - **🎫 [Jira-like tasks](#-tasks-and-the-implementation-hand-off)** — each task in `tasks.md` is a self-contained ticket (project, scope, acceptance criteria, dependencies) under one Epic
-- **🔌 Bring your own implementer** — `/sdd:implement` hands each task to a skill, agent or command you configure in `specs/capabilities.yml`, or implements it in the session when none is set
+- **🔌 [Bring your own agents](#-how-sddimplement-runs)** — `/sdd:implement` hands each task to a code agent (or skill, command, the session) and then to a tester, both configured per project in `specs/capabilities.yml`
+- **🌊 Waves and fix rounds** — independent tasks with separate files run together in one working tree; test defects go back to the implementer; the session gates on test, typecheck and lint and makes one commit per task
 - **🧠 Context discipline** — tasks and plans carry decisions and references, not copies; large reads go to sub-agents
 
 ### ✅ Verification
@@ -111,7 +112,7 @@ The marketplace `spec-driven-development` ([`.claude-plugin/marketplace.json`](.
 
 | Plugin | Description | Skills | Agents | Mod |
 | --- | --- | --- | --- | --- |
-| [**sdd**](./plugins/sdd/.claude-plugin/plugin.json) | Spec-Driven Development flow — spec → clarify → plan → tasks → implement → review, with self-contained tasks handed to your own implementation flow, verified against the spec; the `sdd` CLI for task and config edits; the board side panel | 11 | 7 | `doctor_check` tool, board panel |
+| [**sdd**](./plugins/sdd/.claude-plugin/plugin.json) | Spec-Driven Development flow — spec → clarify → plan → tasks → implement → review, with self-contained tasks implemented by your code and test agents, verified against the spec; the `sdd` CLI for task and config edits; the board side panel | 11 | 7 | `doctor_check` tool, board panel |
 
 See [Slash Commands Reference](#-slash-commands-reference) and [Sub-agents Reference](#-sub-agents-reference) for each one.
 
@@ -119,14 +120,14 @@ See [Slash Commands Reference](#-slash-commands-reference) and [Sub-agents Refer
 
 Part of the `sdd` mod (needs Claude Code 2.1.287+). It docks a panel beside the transcript that reads your project's `specs/` folder and never writes to it, so you can see where each feature stands without opening the markdown files:
 
-- **Live strip** — what runs now in the session: the `/sdd:*` command and its time, the latest tool call, and lanes for subagents, tasks running in their worktrees and task PRs waiting for a merge. The board also names the session: the main SDD session on the spec's branch, the task session on a task branch.
-- **Current** tab — the active spec (from the git branch, the one you pinned, or the newest one still in progress): title and status, a phase bar (Spec → Clarify → Plan → Tasks → Implement → Review), a phase card with task progress (in the Review phase, a Review card with every configured check and its result from `review.md`), the readiness checklist and the suggested next `/sdd:*` command with **Run** (sent to the session), **Implement all** (every open task in turn) and **Put in prompt**, the task flow (which tasks can run side by side), the task list, and buttons that open `spec` / `plan` / `tasks` / `review`.
-- **Ticket** tab — in a task session only: the task's scope, acceptance criteria, dependencies, branch and PR.
+- **Live strip** — what runs now in the session: the `/sdd:*` command and its time, the latest tool call and lanes for subagents. The board also names the session. Tasks that carry `branch:` / `pr:` from an earlier version of sdd get their own lanes.
+- **Current** tab — the active spec (from the git branch, the one you pinned, or the newest one still in progress): title and status, a phase bar (Spec → Clarify → Plan → Tasks → Implement → Review), a phase card with task progress (in the Review phase, a Review card with every configured check and its result from `review.md`), the readiness checklist and the suggested next `/sdd:*` command with **Run** (sent to the session), **Implement all** (every open task, wave after wave) and **Put in prompt**, the task flow (which tasks can run side by side), the task list, and buttons that open `spec` / `plan` / `tasks` / `review`.
+- **Ticket** tab — only in a session on a task branch left by an earlier version: the task's scope, acceptance criteria, dependencies, branch and PR.
 - **All** tab — every spec with its phase and task progress, filterable; **Show** pins one as current.
 - **New spec** in the All tab puts `/sdd:spec feat ` in the prompt; offered only on a branch no spec owns, never on a spec or task branch.
 - **Config** (top right) — opens a read-only configuration panel: projects, the effective `specs/capabilities.yml` values for implementation, actions and review (set values vs defaults), the commands from constitution §2 per project, and buttons for `/sdd:capabilities` and `/sdd:doctor check`.
 - **No SDD in the project** — only a setup card; **Set up SDD** runs `/sdd:doctor init` in the session (the one button that runs a command).
-- Refreshes by itself: after Claude or a sub-agent writes a file under `specs/`, after a branch switch, merge, pull or `gh pr` command, after each turn, and on a 4 s poll for edits made elsewhere. While shown it checks task PRs on GitHub at most once a minute (`gh pr list`) and task branches fast-forwarded into the SDD branch, so a merge shows before `/sdd:implement` or `/sdd:review` records it. In a task worktree it reads the statuses from the SDD branch's checkout. A footer says when the data was last read. Drawings use SVG in Desktop and VS Code and fall back to text in the terminal.
+- Refreshes by itself: after Claude or a sub-agent writes a file under `specs/`, after a branch switch, merge, pull or `gh pr` command, after each turn, and on a 4 s poll for edits made elsewhere. A footer says when the data was last read. Drawings use SVG in Desktop and VS Code and fall back to text in the terminal.
 
 It opens at session start when the project has `specs/`; turn off the `show_board` option of `sdd` to open it only with `/sdd-dashboard`. Up to 0.9.7 it was the separate `sdd-board` plugin; the marketplace moves those installs to `sdd`. Full description: [plugins/sdd/README.md](plugins/sdd/README.md#board).
 
@@ -187,7 +188,7 @@ The panel comes with `sdd`. It opens by itself only in a window at least 144 col
 If you want a customized copy (e.g. with org-specific defaults in `capabilities.yml.template`):
 
 1. Fork this repo to your GitHub org and update the `homepage` field in `plugins/sdd/.claude-plugin/plugin.json`.
-2. (Optional) Edit `plugins/sdd/skills/doctor/templates/capabilities.yml.template` to pre-set the implementation flow for your org.
+2. (Optional) Edit `plugins/sdd/skills/doctor/templates/capabilities.yml.template` to pre-set the `code` and `tests` roles for your org.
 3. (Optional) Edit `plugins/sdd/skills/doctor/templates/constitution.md.template` to seed your standard "WHAT NOT TO DO" rules and rationale.
 4. Bump the `version` in `plugins/sdd/.claude-plugin/plugin.json`; on merge to `main`, `.github/workflows/release.yml` tags it (`v<version>`) and creates a GitHub Release.
 5. Users add your fork with `/plugin marketplace add <your-org>/<your-repo>` and install with `/plugin install sdd@spec-driven-development`.
@@ -203,7 +204,7 @@ Open the target project in Claude Code and run:
 ```text
 /sdd:doctor init      # bootstraps specs/constitution.md, specs/template.md, specs/capabilities.yml
 /sdd:doctor check     # confirms 7/7 — files present and valid, git, tooling, feature specs
-/sdd:capabilities     # optional: pick implementer, git actions and review checks from your installed skills/agents
+/sdd:capabilities     # optional: pick code and test agents, git actions and review checks from your installed skills/agents
 /sdd:constitution     # edit specs/constitution.md (long-form, no token limit)
 ```
 
@@ -211,7 +212,7 @@ What `init` does:
 
 - Bootstraps `specs/constitution.md` from the bundled template (skipped if already present — never overwrites).
 - Copies `specs/template.md` (the base for new feature specs) into the project.
-- Generates `specs/capabilities.yml`: the detected projects, who implements the tasks, git actions and review settings (all at their defaults until you change them).
+- Generates `specs/capabilities.yml`: the detected projects, who writes the code and tests, git actions and review settings (all at their defaults until you change them).
 - With projects in sibling repositories, adds their paths to `permissions.additionalDirectories` in `.claude/settings.json` (other keys preserved; malformed JSON is left untouched).
 
 > **`CLAUDE.md` is not touched.** The project-root `CLAUDE.md` (if you keep one as a Claude Code session loader) is fully owned by you — the SDD framework never reads or writes it. The source of truth is `specs/constitution.md`, edited via `/sdd:constitution`.
@@ -244,8 +245,8 @@ flowchart TD
     E --> F[Human reviews plan.md]
     F --> G[/sdd:tasks/]
     G --> H[/sdd:implement T1/]
-    H --> I{flow configured?}
-    I -->|yes| K[Hand the task to<br/>the configured flow]
+    H --> I{code agent configured?}
+    I -->|yes| K[Code and test agents,<br/>checks, one commit]
     I -->|no| J[Implement in the session]
     J --> M[/sdd:review/]
     K --> M
@@ -262,7 +263,7 @@ flowchart TD
 | **Clarify** | `/sdd:clarify` | AI finds the gaps in spec.md, asks up to 5 questions (with proposed answers) and writes the answers into the spec in one run |
 | **Plan** | `/sdd:plan` | Generate `plan.md`: decisions, contracts, file-by-file change list, risks (diagrams, data model, API surface only when they help). **Run in Plan Mode.** |
 | **Tasks** | `/sdd:tasks` | Split the plan into self-contained, Jira-like tasks (project, scope, acceptance criteria, dependencies) under one Epic |
-| **Implement** | `/sdd:implement [task-id]` | Build a brief from the task and hand it to the flow configured in `capabilities.yml` (or implement in the session); no argument (or `all`) runs every open task in dependency order. Does not verify on its own |
+| **Implement** | `/sdd:implement [task-id]` | Hand each task to the code role, then the tester, configured in `capabilities.yml`; run the checks; one commit per task. No argument (or `all`) runs every open task, wave after wave |
 | **Review** | `/sdd:review` | Tests, `spec-verifier` and your extra checks in parallel, then `reviewer` → verdict READY/NOT READY → AC ticked in the spec → commit + PR |
 | **Retro** | `/sdd:retro` | Optional, after review: turns the repeatable mistakes in `review.md` into WHAT NOT TO DO entries (with a reason) in the constitution |
 | **Analyze** | `/sdd:analyze` | Diagnostic — find drift between spec ↔ plan ↔ tasks ↔ code (run anytime) |
@@ -281,11 +282,11 @@ flowchart TD
 └──────────────────────────────────────────────────────────────┘
         ↓ brief per task                    ↓ Agent tool
 ┌───────────────────────────────┐  ┌───────────────────────────┐
-│  IMPLEMENTATION FLOW          │  │  VERIFICATION AGENTS      │
-│  your skill / agent / command │  │  • spec-verifier          │
-│  or the session itself        │  │  • reviewer               │
-│  (writes code and tests,      │  │  • your own checks (QA)   │
-│   runs the project's checks)  │  │                           │
+│  CODE AND TEST AGENTS         │  │  VERIFICATION AGENTS      │
+│  your skills / agents /       │  │  • spec-verifier          │
+│  commands; code can stay in   │  │  • reviewer               │
+│  the session                  │  │  • your own checks (QA)   │
+│  (write code and tests)       │  │                           │
 └───────────────────────────────┘  └───────────────────────────┘
 ```
 
@@ -295,7 +296,7 @@ This framework adds:
 - 7 agents: `codebase-surveyor`, `history-analyst`, `docs-researcher` and `risk-analyst` research for `/sdd:clarify` and `/sdd:plan`, `plan-reviewer` reviews the plan in `/sdd:tasks`, `spec-verifier` and `reviewer` verify the code
 - a small mod that registers the `doctor_check` tool behind `/sdd:doctor check`
 
-Implementation is deliberately not part of it: you point `/sdd:implement` at the flow you already use.
+No implementer is part of it: you choose who writes code and tests, and `/sdd:implement` orchestrates them.
 
 ### 🎫 Tasks and the implementation hand-off
 
@@ -315,44 +316,54 @@ scope:
 files: apps/web/src/features/reset/*
 ```
 
+Tasks that do not depend on each other can be implemented at the same time, so their `files` do not overlap; what both need goes into an earlier task. A task that changes no behaviour carries `tests: none` and gets no tester.
+
 The file keeps references (AC ids, plan sections) instead of copies. When you run `/sdd:implement T2`:
 
 1. Dependencies must be `review|done`, otherwise it stops and names the blockers.
-2. It reads `implementation` in `specs/capabilities.yml` — the task's project wins over `default`:
+2. It reads the task's `code` and `tests` roles from `implementation` in `specs/capabilities.yml` — the task's project wins over `default`:
    ```yaml
    implementation:
-     default: in-session
+     default:
+       code: in-session
+       tests: none
      projects:
-       api: agent:python-developer
-       web: skill:my-web-flow
+       api:
+         code: agent:python-developer
+         tests: agent:python-tester
    ```
-   Values: `skill:<name>`, `agent:<name>`, `command:<shell>` (brief on stdin) or `in-session`.
-3. It builds the **brief**: the task, the text of its acceptance criteria, the plan sections, the project's commands and the constitution rules that apply, and a definition of done.
-4. It hands the brief to the flow. The implementer writes tests and code and runs the project's checks. `in-session` means the session itself does that, loading the skills and docs it has for the stack.
+3. It builds the **brief**: the task, the text of its acceptance criteria, the plan sections, the project's commands, the constitution rules that apply, the rules of the role and a definition of done.
+4. The code role writes the change, the tester (if any) tries to break it, and the session runs typecheck, lint and tests itself.
 5. Status: `draft` → `in-progress` → `review`. It commits the task's files with the trailer `Task: <EPIC>-T<n>`; `/sdd:review` commits what is left (statuses, `review.md`) and opens the PR. The documentation itself (spec, plan, tasks) was already committed by `/sdd:tasks`.
 
-Verification is a separate step: `/sdd:review` judges the outcome against the spec.
+`/sdd:review` then judges the outcome against the spec.
 
 Every command finds the feature by the `**Branch:**` line of its `spec.md`, so the branch may be named by any branch skill. Acceptance criteria ids (`AC1`, `AC2` …) never change once written: tasks, `spec-verifier` and the board refer to them. Re-running `/sdd:tasks` after the plan changes updates `tasks.md` and keeps each task's id and status.
 
-**Ids.** `tasks.md` carries `**Epic:** ULOG` (capital letters from the slug, assigned once, unique across specs). A task's full id is `<EPIC>-T<n>` (`ULOG-T3`); it goes into the `Task:` trailer of every commit and into the task branch name. `git log --grep 'Task: ULOG-T3'` finds the work.
+**Ids.** `tasks.md` carries `**Epic:** ULOG` (capital letters from the slug, assigned once, unique across specs). A task's full id is `<EPIC>-T<n>` (`ULOG-T3`); it goes into the `Task:` trailer of its commit. `git log --grep 'Task: ULOG-T3'` finds the work.
 
-### 🌿 Isolated tasks (opt-in)
+### 🌊 How `/sdd:implement` runs
 
 ```yaml
 implementation:
-  isolation:          # none (default): this session implements and commits each task
-    worktree:
-      merge: pr       # pr (default) | auto
-      parallel: 3
+  default:
+    code: in-session      # skill:<name> | agent:<name> | command:<shell> | in-session
+    tests: none           # skill:<name> | agent:<name> | command:<shell> | none
+  projects: {}            # per project, each with `code:` and `tests:`
+  developer_tests: none   # with a tester. none: it writes every new test | basic: code adds basic ones
+  parallel: 2             # independent tasks implemented at the same time
+  fix_rounds: 2           # how often test defects go back to the code role
 ```
 
-`merge` and `parallel` exist only under `worktree`. With it the session running `/sdd:implement all` only orchestrates: every ready task runs in its own sub-session (Desktop) or isolated agent, in its own worktree, on `<spec-branch>--<EPIC>-T<n>` cut from the SDD branch. Sub-sessions never touch `specs/`; only the orchestrator writes `tasks.md`.
+Everything happens in one working tree on the feature branch. Running the command starts the configured agents without asking. Before the first task, uncommitted changes outside `specs/` stop it.
 
-- `merge: pr` — human in the loop: each task opens a PR into the SDD branch and the orchestrator waits (`status: in-progress`, `pr:` in the task, the board shows "waiting for merge"). You merge; the running `/sdd:implement all` waits for the merges (session events and one background check every 2 minutes, never a tight loop), marks the merged tasks `review`, starts the tasks they unblock and repeats until every task is `review|done`. A PR closed without merging is reported and only its dependants stay blocked. If that session has ended, run `/sdd:implement all` (or `/sdd:review` after the last merge) again: both pick up the merges first.
-- `merge: auto` — the orchestrator rebases the task branch onto the SDD branch and fast-forwards it, then starts the next tasks, without asking again after one up-front confirmation. A conflict is reported and blocks only that task's dependants.
+1. **Wave.** Ready tasks with separate `files` go together, up to `parallel`. A task runs alone when it has no `files`, touches a manifest, lockfile, tool config or migration, or a role is not an `agent:`.
+2. **Code** → typecheck and lint → **tester** (unless `tests` is `none` or the task says `tests: none`).
+3. **Fix rounds.** Each defect is a failing test; the table goes back to the code role, at most `fix_rounds` times per task.
+4. **Gate.** The session runs test, typecheck and lint itself.
+5. **One commit per task** with `Task: <EPIC>-T<n>`; agents never commit. Then the next wave.
 
-Dependent tasks start only after their dependencies are merged. Task branches are never stacked: each is cut from the SDD branch and its PR targets the SDD branch. Projects in sibling repositories run in place. Details: [worktree.md](plugins/sdd/skills/implement/references/worktree.md) and, for several tasks, [worktree-all.md](plugins/sdd/skills/implement/references/worktree-all.md).
+A task that fails stays `in-progress` and uncommitted, and no further wave starts. An open task with `branch:` or `pr:` from an earlier version stops the command: merge that branch and set the task to `review`, or delete the line.
 
 ### 🔁 Status lifecycle
 
@@ -364,7 +375,7 @@ Dependent tasks start only after their dependencies are merged. Task branches ar
 | | `in-progress` | `/sdd:implement` (first task) |
 | | `done` | `/sdd:review` (READY) |
 | `plan.md` | `draft` → `tasks-ready` → `in-progress` → `done` | `/sdd:plan` → `/sdd:tasks` → `/sdd:implement` → `/sdd:review` |
-| task in `tasks.md` | `draft` → `in-progress` → `review` → `done` | `/sdd:tasks` → `/sdd:implement` (hand-over, then implementer done) → `/sdd:review` (READY) |
+| task in `tasks.md` | `draft` → `in-progress` → `review` → `done` | `/sdd:tasks` → `/sdd:implement` (hand-over, then code, tests and checks pass) → `/sdd:review` (READY) |
 
 Two moves go backwards: `/sdd:review` sets a task with unmet acceptance criteria back to `in-progress`, and a `/sdd:tasks` re-run sets a started task back to `draft` when the change touches its scope. Nothing else moves a status backwards.
 
@@ -372,17 +383,17 @@ Two moves go backwards: `/sdd:review` sets a task with unmet acceptance criteria
 
 Three techniques prevent context bloat:
 
-1. **Per-task briefs** — the implementer receives only its task, the acceptance criteria and plan sections it names, never the whole feature
+1. **Per-task briefs** — each code and test agent receives only its task, the acceptance criteria and plan sections it names, never the whole feature
 2. **Sub-agents for large reads** — the codebase survey, reference sources and verification run in sub-agents and return summaries
-3. **Fresh chat per task** — open a new Claude session between tasks; `tasks.md` status is the handover document
+3. **Agents hold the detail** — with `code: agent:` the implementing session only orchestrates; with `in-session`, open a new session per task, `tasks.md` status is the handover
 
 ### 🧱 Monorepos, several repositories, any kind of app
 
 SDD reasons about **projects**, not about one stack. `/sdd:doctor init` finds them — an Nx or Turborepo workspace, pnpm/yarn/uv/Cargo/Go workspaces, Gradle includes, or stray manifests such as `apps/api/pyproject.toml` — and asks which sibling repositories belong to the product when the code is spread over several repos.
 
-- **`capabilities.yml` → `projects`** lists each one with its kind (web, backend, mobile, library, e2e …), path and stack; `implementation.projects` can name a different flow per project.
+- **`capabilities.yml` → `projects`** lists each one with its kind (web, backend, mobile, library, e2e …), path and stack; `implementation.projects` can name different code and test agents per project.
 - **Constitution §2** has one command row per project (`test`, `coverage`, `typecheck`, `lint`, `dev`), so a Python API runs `cd apps/api && uv run pytest`, the web app `pnpm nx run web:test`, a Flutter app `flutter test`.
-- **Several repositories**: assumes everyone checks the sibling repos out next to the spec repo under the same names (the relative paths are committed). `specs/` lives in one spec repo; `/sdd:implement` makes sure the same feature branch exists in each sibling repo before the flow edits it, and `/sdd:review` commits and opens a linked PR in every one of them. `init` adds the sibling repos to `permissions.additionalDirectories`.
+- **Several repositories**: assumes everyone checks the sibling repos out next to the spec repo under the same names (the relative paths are committed). `specs/` lives in one spec repo; `/sdd:implement` makes sure the same feature branch exists in each sibling repo before it is edited, and `/sdd:review` commits and opens a linked PR in every one of them. `init` adds the sibling repos to `permissions.additionalDirectories`.
 
 A Claude Code session loader (`CLAUDE.md`, root or per-module) stays yours: the framework never reads, writes or enforces it (see Best Practices).
 
@@ -391,17 +402,20 @@ A Claude Code session loader (`CLAUDE.md`, root or per-module) stays yours: the 
 YAML with a JSON Schema (editor validation through the `# yaml-language-server: $schema=…` line). `/sdd:doctor init` rewrites `projects` on every run; every other key is yours, and `/sdd:capabilities` fills them from what you have installed, after you confirm. All keys, values and defaults: [`references/capabilities.md`](plugins/sdd/references/capabilities.md).
 
 ```yaml
-format: 3
+format: 4
 projects:
   - name: web
     kind: web
     path: apps/web
     stack: TypeScript, Next.js 15; pnpm + nx
 implementation:
-  default: in-session
+  default:
+    code: in-session
+    tests: none
   projects:
-    api: agent:python-developer
-  isolation: none
+    api:
+      code: agent:python-developer
+      tests: agent:python-tester
 generated:
   - "**/*.generated.*"
 ```
@@ -417,7 +431,7 @@ A project in a sibling repository adds `repo: true`. A format-2 `specs/capabilit
 Preflight audit and auto-setup. **7 checks** (run by the `doctor_check` tool; without mods the skill falls back to doing them itself): specs/constitution.md, specs/template.md, specs/capabilities.yml valid (YAML and values well-formed, `skill:` / `agent:` names installed, not left at the defaults), git + gh, tooling per project (including `command:` values), sibling repositories, and every feature under `specs/` (statuses, unique branch and AC ids, task fields, dependencies without cycles, acceptance ids that exist). The list is in [`plugins/sdd/references/formats.md`](plugins/sdd/references/formats.md).
 
 - `check` (default) — report only, statuses ✅/⚠️/❌
-- `init` — bootstrap missing files (constitution, template, capabilities), detect the projects and their test/coverage/typecheck/lint commands. Idempotent: re-running it rewrites only `projects` in `capabilities.yml`. It is also the **update path**: it first reads the `check` findings and repairs every one tagged `fix: init` (a format-2 `capabilities.md` migrated to YAML, misplaced keys, `format`, epic ids in old `tasks.md`, an outdated workflow), then re-checks. It asks whether to add the `sdd-check` workflow. Never touches the project-root `CLAUDE.md`.
+- `init` — bootstrap missing files (constitution, template, capabilities), detect the projects and their test/coverage/typecheck/lint commands. Idempotent: re-running it rewrites only `projects` in `capabilities.yml`. It is also the **update path**: it first reads the `check` findings and repairs every one tagged `fix: init` (a format-2 `capabilities.md` migrated to YAML, format-3 `implementation` values and dropped `isolation` / `merge` / `commit` keys, `format`, epic ids in old `tasks.md`, an outdated workflow), then re-checks. It asks whether to add the `sdd-check` workflow. Never touches the project-root `CLAUDE.md`.
 
 #### ✅ `sdd-check` GitHub Action
 
@@ -497,16 +511,17 @@ Phase 4 — Tasks. Split `plan.md` into a list of **self-contained tasks** (form
 - **`depends_on`** only where a task needs another's result or touches the same files.
 - **No copies of the plan or the spec** — tasks refer to AC ids and plan sections.
 - **Epic id.** Writes `**Epic:** <LETTERS>` (`ULOG`) into the header once (kept on re-runs); tasks are `<EPIC>-T<n>`.
-- **Commits the documentation.** It ends by committing `specs/<slug>/` (spec, plan, tasks) as `docs(<slug>): add spec, plan and tasks` with an `Epic:` trailer, so the documentation is in git before any task starts and is visible to worktrees.
+- **Shared code goes first** (independent tasks run at the same time, so their `files` do not overlap); `tests: none` only on a task that changes no behaviour.
+- **Commits the documentation.** It ends by committing `specs/<slug>/` (spec, plan, tasks) as `docs(<slug>): add spec, plan and tasks` with an `Epic:` trailer, so the documentation is in git before any task starts.
 - Does not choose agents or models and writes no code; ends with a one-line `Order:` such as `T1 → T2 ∥ T3 → T4`.
 
 ### 🔨 `/sdd:implement [task-id | all]`
 
-Phase 5 — Implement. A dispatcher, not an implementer: it reads the open tasks, their order and flows with the [SDD CLI](#-sdd-cli) (`sdd context implement`), takes the brief from `sdd task brief`, hands the task to the flow configured in `capabilities.yml` (`skill:`, `agent:`, `command:` or `in-session`) and tracks the status. Independent tasks may go to a background flow together; otherwise one after another. In a sibling repository it makes sure the feature branch exists first. It runs no tests itself — the implementer does, and `/sdd:review` verifies. It commits any documentation `/sdd:tasks` left uncommitted before the first task, and each finished task's files with a `Task: <EPIC>-T<n>` trailer. No argument (or `all`) runs every open task: without isolation it implements, commits and moves the status (`sdd task status`) of one task after another until all are done or only blocked ones remain. With `isolation: worktree:` it orchestrates sub-sessions instead (see [Isolated tasks](#-isolated-tasks-opt-in)).
+Phase 5 — Implement. Orchestrates: it reads the open tasks, the wave and the roles with the [SDD CLI](#-sdd-cli) (`sdd context implement`), takes each brief from `sdd task brief`, hands it to the code role and then the tester, checks what changed (`sdd task changes`), runs the checks, commits each task and moves its status. No argument (or `all`) runs every open task wave after wave; a task id runs that task only (on a `review` task, with the blockers of the NOT READY review). Details: [How `/sdd:implement` runs](#-how-sddimplement-runs).
 
 ### 🔍 `/sdd:review`
 
-Phase 6 — the only verification gate, judging the result against the acceptance criteria and the project's rules:
+Phase 6 — judges the result against the acceptance criteria and the project's rules:
 
 1. In parallel: the test suite once (`test`/`coverage` from `specs/constitution.md` §2), `spec-verifier` over the whole feature diff (the per-task commits, uncommitted and untracked changes, against the merge base), and every extra check you configured (see below)
 2. `reviewer` gets all results, checks the diff against each **WHAT NOT TO DO** rule of the constitution, runs the domain audits and writes `specs/<slug>/review.md` with the verdict READY / NOT READY
@@ -540,7 +555,7 @@ Optional, after `/sdd:review`. Reads `review.md` (blockers, violated rules, acce
 
 ### ⚙️ `/sdd:capabilities`
 
-Optional, after `/sdd:doctor init`. Scans the session's skills and agents, installed plugins (also ones not enabled), `~/.claude` and `.claude` files, and repo signals (`gh`, CI, e2e setup). Drafts `implementation`, `actions` and `review` per project with a reason for each value, then asks you to confirm and to settle choices and gaps. Writes only those values; keeps existing decisions unless you change them; re-run after installing plugins.
+Optional, after `/sdd:doctor init`. Scans the session's skills and agents, installed plugins (also ones not enabled), `~/.claude` and `.claude` files, and repo signals (`gh`, CI, e2e setup). Drafts `implementation` (code and test roles per project, `developer_tests`, `parallel`), `actions` and `review` with a reason for each value, then asks you to confirm and to settle choices and gaps. Writes only those values; keeps existing decisions unless you change them; re-run after installing plugins.
 
 ### 📊 `/sdd:analyze`
 
@@ -557,7 +572,7 @@ Diagnostic — run anytime to find where spec ↔ plan ↔ tasks ↔ code disagr
 | Entry point | `context <skill>` |
 | Feature | `feature diff` (per repository, by project or task) |
 | Research | `research brief <agent>` (a research agent's brief, note file and header) |
-| Tasks | `task next`, `show`, `brief` (the hand-over brief), `status` (`--reopen`), `check`, `check-branch`, `graph` (Flow and Order), `new-id`, `prs`, `reconcile` (`--apply`), `land` (`merge: auto`) |
+| Tasks | `task next`, `show`, `brief` (`--role code\|tests`, `--wave`), `changes`, `status` (`--reopen`), `check`, `graph` (Flow and Order), `new-id` |
 | Documents | `doc status`, `spec new`, `spec ac-next`, `spec ac-tick`, `review show`, `review accept`, `constitution show`, `constitution add-rule`, `epic suggest` |
 | Git | `git trailer`, `git commit-docs`, `repo prepare` (sibling repositories) |
 | Setup | `config get`, `config set` (lists too), `config migrate`, `capabilities candidates`, `doctor check`, `init settings`, `init workflow` |
@@ -568,11 +583,11 @@ Every command, what it reads and writes: [cli/README.md](plugins/sdd/cli/README.
 
 ## 🤖 Sub-agents Reference
 
-This framework introduces **7 agents**: four research the code before the spec and plan, one reviews the plan before any code, two verify the work. Implementation is whatever flow you configure.
+This framework introduces **7 agents**: four research the code before the spec and plan, one reviews the plan before any code, two verify the work. The code and test agents are yours.
 
 ### 🛡️ `spec-verifier`
 
-**Purpose:** One read of the feature diff against the documentation: every acceptance criterion (met / unmet with evidence), non-goal violations, out-of-scope changes, drift between `spec.md`, `plan.md`, `tasks.md` and the code, and the completeness of each task.
+**Purpose:** One read of the feature diff against the documentation: every acceptance criterion (met / unmet with evidence), non-goal violations, out-of-scope changes, drift between `spec.md`, `plan.md`, `tasks.md` and the code, and the completeness of each task. An AC served only by `tests: none` tasks needs no test.
 
 **Called by:** `/sdd:review` and `/sdd:analyze`.
 
@@ -618,7 +633,7 @@ Pipeline:
 
 ### 🧪 `plan-reviewer`
 
-**Purpose:** Review of `spec.md`, `plan.md` and `tasks.md` in a fresh context, before any code: AC coverage and verification, `uses` ↔ `provides`, missing migrations, config, permissions or docs, paths and patterns against the repository, scope against non-goals and decisions.
+**Purpose:** Review of `spec.md`, `plan.md` and `tasks.md` in a fresh context, before any code: AC coverage and verification, `uses` ↔ `provides`, missing migrations, config, permissions or docs, paths and patterns against the repository, scope against non-goals and decisions, `tests: none` only where no behaviour changes, shared code in an earlier task.
 
 **Called by:** `/sdd:tasks` after a clean `sdd task check`, for sizes M and L (`planning.review` changes that). Runs on Opus. Every P1 is fixed and reviewed again, at most twice.
 
@@ -734,15 +749,30 @@ Order: T1 → T2 ∥ T3 → T4
 
 ### 🔨 Implement
 
+Agents per project in `specs/capabilities.yml`:
+
+```yaml
+implementation:
+  projects:
+    api:
+      code: agent:python-developer
+      tests: agent:python-tester
+    web:
+      code: agent:web-developer
+      tests: agent:web-tester
+    mobile:
+      code: agent:mobile-developer
+```
+
 ```text
 /sdd:implement all
 ```
 
-- `T1` goes to the flow configured for `api` (here `agent:python-developer`).
-- `T2` and `T3` start once `T1` is done: `web` uses `skill:my-web-flow`, `mobile` falls back to `in-session`.
-- `T4` follows when `T1` and `T2` are done.
+- **Wave 1:** `T1`. Code, typecheck and lint, then the tester finds one defect (an expired token returns 500); the developer fixes it, the gate is green, one commit.
+- **Wave 2:** `T2` and `T3` at the same time: separate files, both built by agents. `mobile` has no tester, so its developer writes the tests.
+- **Wave 3:** `T4`, the end-to-end test.
 
-Each task flips to `review` when its implementer reports done; nothing is verified here; each task's files are committed with its `Task:` trailer.
+Each finished task is `review` and committed with its `Task:` trailer. Whether the acceptance criteria are met is checked next.
 
 ### 🔍 Review
 
@@ -768,7 +798,7 @@ Pipeline executes:
 | `/sdd:plan` (Plan Mode) | 3 min (analysis + generation) |
 | Human review of plan.md | 5-10 min |
 | `/sdd:tasks` | 1 min |
-| `/sdd:implement` | depends on your flow (most of the time here) |
+| `/sdd:implement` | depends on the tasks and agents (most of the time here) |
 | `/sdd:review` | 5 min |
 | **Total** | **~2-4 h** for a medium feature |
 
@@ -785,7 +815,7 @@ your-project/
 ├── specs/
 │   ├── constitution.md                    # source of truth — created by `/sdd:doctor init` if missing, edited by `/sdd:constitution`
 │   ├── template.md                        # base template for new feature specs
-│   ├── capabilities.yml                   # configuration: projects (written by init) + flows, actions, review, generated paths (yours)
+│   ├── capabilities.yml                   # configuration: projects (written by init) + roles, actions, review, generated paths (yours)
 │   └── <feature-slug>/
 │       ├── spec.md                        # business specification
 │       ├── plan.md                        # architecture + Mermaid diagrams
@@ -825,7 +855,7 @@ spec-driven-development/                    # or your own forked plugin path
         ├── references/                    # shared by the skills: capabilities, status-lifecycle, formats, manual (by-hand steps without Node)
         ├── skills/                        # 11 skills, each `/sdd:<name>`
         │   ├── constitution/ spec/ clarify/ plan/ tasks/
-        │   ├── implement/                 # SKILL.md, references/worktree.md + worktree-all.md (isolation only)
+        │   ├── implement/                 # SKILL.md
         │   ├── review/ retro/ analyze/ capabilities/    # SKILL.md each
         │   └── doctor/
         │       ├── SKILL.md               # `check` (tool + fallback)
@@ -851,7 +881,7 @@ spec-driven-development/                    # or your own forked plugin path
 
 Thirteen actionable rules drawn from the source materials (Spec Kit, BMAD, Kiro, OpenSpec, Anthropic guidance):
 
-1. **🧪 Make the work verifiable.** Every task's `acceptance` field points to measurable acceptance criteria; the implementer runs the project's checks and `/sdd:review` verifies the result against them. Default to **test-first** TDD in your implementation flow.
+1. **🧪 Make the work verifiable.** Every task's `acceptance` field points to measurable acceptance criteria; `/sdd:implement` runs the project's checks and `/sdd:review` verifies the result against them. Configure a `tests` agent, so tests come from someone who did not write the code.
 2. **📜 The constitution is the WHY.** Every "WHAT NOT TO DO" rule in `specs/constitution.md` should have a `**Why:**` line (and an incident reference when applicable). After every Claude mistake, append the lesson — with its rationale — to the constitution. Without rationale, rules become folklore and get re-broken. If you also maintain a Claude Code session loader (`CLAUDE.md`), use it to surface the most-broken rules and point at the constitution for detail — but that file is yours to shape, not the framework's.
 3. **✂️ Shard large specs.** Never hand a giant PRD to an implementer. Break it into Epic → Task; each implementer receives only its task's brief.
 4. **📁 Separate `CLAUDE.md` per module.** Root for cross-cutting rules, one per app or package (`apps/web/CLAUDE.md`, `apps/api/CLAUDE.md`) for the rest, so a session does not read rules of code it never touches. Keep each lean and point at `specs/constitution.md` for detail; the framework itself never reads or writes them.
@@ -860,7 +890,7 @@ Thirteen actionable rules drawn from the source materials (Spec Kit, BMAD, Kiro,
 7. **🌿 One branch per feature.** `/sdd:spec` enforces it. Conventional Commits naming (`feat/...`, `fix/...`).
 8. **🤝 Use sub-agents for large reads.** Don't grep 50 files in the main session — invoke a sub-agent (Agent tool) and receive only a summary.
 9. **🔄 Keep spec ↔ code in sync.** When you change code manually, update the spec. Use `/sdd:analyze` to detect drift periodically.
-10. **💬 Fresh chat per task — and `/clear` between phases.** Open a new Claude session when switching to a new task, and `/clear` between `plan → tasks → implement → review`. Every phase command re-reads its inputs from disk (`spec.md` / `plan.md` / `tasks.md` / `capabilities.yml`), so clearing loses no context — each phase starts from a small, cheap context. `tasks.md` status is your handover document.
+10. **💬 `/clear` between phases.** Every phase command re-reads its inputs from disk (`spec.md` / `plan.md` / `tasks.md` / `capabilities.yml`), so clearing between `plan → tasks → implement → review` loses no context. With `code: in-session`, also open a new session per task; `tasks.md` status is your handover document.
 11. **❓ Embrace the Clarify phase.** Letting AI ask questions before planning surfaces gaps that would otherwise burn implementation cycles.
 12. **💰 Tier your models.** Run judgement-heavy phases (`/sdd:constitution`, `/sdd:clarify`, `/sdd:plan`, `/sdd:review`) on Opus; run mechanical phases (`/sdd:spec`, `/sdd:tasks`, `/sdd:analyze`) on Sonnet (Haiku for trivial work). See "Cost & model tiering" below.
 13. **📦 Batch human feedback.** Collect visual/QA tweaks and NOT READY fixes into one message per round instead of many small turns — each turn reprocesses the full context and multiplies cost.
@@ -873,7 +903,7 @@ What to avoid — common failure modes when adopting SDD:
 
 - ❌ **Skipping `/sdd:clarify`** "because I know what I want." Open questions almost always surface real gaps.
 - ❌ **Skipping human review of `plan.md`.** Claude can hallucinate architecture, especially on unusual stacks.
-- ❌ **Running unrelated tasks in one chat.** Context bloats, hallucinations rise. One task per session is the ideal — don't chain task after task in one transcript.
+- ❌ **Implementing task after task in one chat with `code: in-session`.** Context bloats, hallucinations rise. Configure a code agent, or take one task per session.
 - ❌ **Manual `git commit` instead of `/sdd:review`.** You bypass `spec-verifier` / `reviewer` and the AC ticking.
 - ❌ **Code or tech details in `spec.md`.** The spec is a business document. Implementation belongs in plan.md and code.
 - ❌ **Bloated `CLAUDE.md`.** Above ~2,500 tokens, Claude starts ignoring the bottom. Shard per module.
@@ -894,7 +924,7 @@ The single biggest cost lever is **which model runs which phase**. A slash comma
 | `/sdd:constitution`, `/sdd:clarify`, `/sdd:plan`, `/sdd:review` | **Opus** | Judgement-heavy — framing, architecture, and the final gate. Cheap to get right here, expensive to get wrong downstream. |
 | `/sdd:spec`, `/sdd:tasks` | **Sonnet** | Mechanical: a branch and a filled template; decomposition of an approved plan. |
 | `/sdd:analyze` | any | Delegates to `spec-verifier` (Sonnet). |
-| `/sdd:implement` | your flow's choice | The framework only hands over; the flow or agent sets its own model. |
+| `/sdd:implement` | your agents' choice | The session orchestrates; each code and test agent sets its own model. A tester, fix rounds and waves add agent runs. |
 
 One supporting mechanism:
 
@@ -910,8 +940,8 @@ Why this framework looks the way it does:
 
 | Decision | Rationale |
 |----------|-----------|
-| **Per-project, not global** | Different projects have different stacks, commands and implementation flows. A global framework would force homogeneity. |
-| **No implementer agents** | Implementation is yours (a skill, agent or command you already have); the framework researches, reviews the plan and verifies. Duplicating implementers would be wasted effort and version drift. |
+| **Per-project, not global** | Different projects have different stacks, commands and code and test agents. A global framework would force homogeneity. |
+| **No implementer agents** | The code and test agents are yours (skills, agents or commands you already have); the framework researches, reviews the plan and verifies. Duplicating implementers would be wasted effort and version drift. |
 | **Self-contained tasks** | A task carries scope, acceptance criteria and dependencies, so any implementer — or a person — can pick it up as a ticket. |
 | **Conventional Commits in `/sdd:spec`** | Branch names and commit messages aligned with industry standard. Compatible with semantic-release, changeset, etc. |
 | **Plan = decisions, tasks = tickets** | The plan holds architectural and technical decisions and the scope; tasks refer to it instead of copying it. |
@@ -929,7 +959,10 @@ Why this framework looks the way it does:
 |---------|--------------|-----|
 | `/sdd:spec` stops with "Run `/sdd:doctor init` first" | `specs/template.md` missing | `/sdd:doctor init` |
 | A command cannot find the feature | No `spec.md` has your current branch in `**Branch:**` (renamed branch) | Switch to the spec's branch, or fix the `**Branch:**` line |
-| `/sdd:implement` does not use my flow | no `implementation.projects` entry for the project, so it falls back to `default` (`in-session`) | Add `<project>: skill:<name>`, `agent:<name>` or `command:<shell>` under `implementation.projects` (or set `implementation.default`) in `capabilities.yml` |
+| `/sdd:implement` does not use my agent | the project has no `implementation.projects.<project>.code` / `.tests`, so `implementation.default` applies (`in-session`, `none`) | Add `code:` / `tests:` under the project's name in `capabilities.yml` |
+| `/sdd:implement` runs tasks one at a time | a task has no `files`, touches a manifest, lockfile, tool config or migration, or a role is not an `agent:` | Give tasks separate `files` and use `agent:` roles |
+| `/sdd:implement` stops on changes outside `specs/` | each task gets its own commit, so the tree must be clean | Commit or stash them |
+| "has work on a task branch from an older version" | an open task still has `branch:` / `pr:` | Merge the branch and run `sdd task status <id> review`, or delete the line |
 | `spec-verifier` always returns `satisfied: true` even for incomplete code | Acceptance criteria in spec.md are too vague | Rewrite AC to be measurable (`input X → output Y`) |
 | Plan Mode disabled but `/sdd:plan` still works | Plan Mode is recommended but not required | For correctness this is fine; for safety enable Plan Mode (Shift+Tab) |
 | Only `specs/capabilities.md` exists | written by SDD before 2.0 | `/sdd:doctor init` migrates it to `capabilities.yml` |

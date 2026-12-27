@@ -23,8 +23,8 @@ interface Track {
 const locale = Astro.currentLocale === "pl" ? "pl" : "en";
 const t =
   locale === "pl"
-    ? { by: "ustawia", back: "Ruchy wstecz", first: "pierwsze zadanie", unmet: "niespełnione kryteria akceptacji", scope: "ponowne uruchomienie dotyka zakresu", implementer: "implementator" }
-    : { by: "set by", back: "Moves backwards", first: "first task", unmet: "unmet acceptance criteria", scope: "a re-run touches its scope", implementer: "implementer" };
+    ? { by: "ustawia", back: "Ruchy wstecz", first: "pierwsze zadanie", unmet: "niespełnione kryteria akceptacji", scope: "ponowne uruchomienie dotyka zakresu" }
+    : { by: "set by", back: "Moves backwards", first: "first task", unmet: "unmet acceptance criteria", scope: "a re-run touches its scope" };
 
 const tracks: Track[] = [
   {
@@ -53,7 +53,7 @@ const tracks: Track[] = [
     steps: [
       { status: "draft", kind: "draft", by: "/sdd:tasks" },
       { status: "in-progress", kind: "progress", by: "/sdd:implement" },
-      { status: "review", kind: "review", by: t.implementer },
+      { status: "review", kind: "review", by: "/sdd:implement" },
       { status: "done", kind: "done", by: "/sdd:review" },
     ],
     back: [

@@ -11,17 +11,20 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 - Every other key is **yours**. [`/sdd:capabilities`](/spec-driven-development/commands/capabilities/) fills them from what you have installed, after you confirm.
 
 ```yaml title="specs/capabilities.yml"
-format: 3
+format: 4
 projects:
   - name: web
     kind: web
     path: apps/web
     stack: TypeScript, Next.js 15; pnpm + nx
 implementation:
-  default: in-session
+  default:
+    code: in-session
+    tests: none
   projects:
-    api: agent:python-developer
-  isolation: none
+    api:
+      code: agent:python-developer
+      tests: agent:python-tester
 generated:
   - "**/*.generated.*"
 ```
@@ -38,6 +41,7 @@ A format-2 `specs/capabilities.md` is still read with a migrate warning; `/sdd:d
 | `agent:<name>` | Agent tool with that `subagent_type`, the input as the prompt |
 | `command:<shell>` | Bash, the input on stdin |
 | `in-session` | The session does it itself |
+| `none` | `tests` only: no tester |
 
 ## Keys
 
@@ -59,11 +63,13 @@ A format-2 `specs/capabilities.md` is still read with a migrate warning; `/sdd:d
   <TabItem label="implementation">
     | Key | Values | Default | Effect |
     |---|---|---|---|
-    | `implementation.default` | any value above | `in-session` | Who implements a task. |
-    | `implementation.projects.<project>` | any value above | `implementation.default` | Who implements that project's tasks. |
-    | `implementation.isolation` | `none` · `worktree:` | `none` | `none`: this session implements and commits every task. `worktree:`: each task in its own sub-session, worktree and branch. |
-    | `…worktree.merge` | `pr` · `auto` | `pr` | `pr`: a PR per task, a human merges. `auto`: rebase and fast-forward. |
-    | `…worktree.parallel` | integer ≥ 1 | `3` | Tasks running at once. |
+    | `implementation.default.code` | any value above except `none` | `in-session` | Who writes the code of a task. |
+    | `implementation.default.tests` | `skill:` · `agent:` · `command:` · `none` | `none` | Who writes its tests; `none`: the code role writes them with the code. |
+    | `implementation.projects.<project>.code` | as `default.code` | `implementation.default.code` | Who writes that project's code. |
+    | `implementation.projects.<project>.tests` | as `default.tests` | `implementation.default.tests` | Who writes that project's tests; `none` turns the tester off. |
+    | `implementation.developer_tests` | `none` · `basic` | `none` | With a tester. `none`: it writes every new test, the code role only fixes tests it breaks. `basic`: the code role writes basic tests, the tester adds independent ones. |
+    | `implementation.parallel` | integer ≥ 1 | `2` | Independent tasks with separate files implemented at the same time; `1`: one at a time. |
+    | `implementation.fix_rounds` | integer ≥ 0 | `2` | How often test defects go back to the code role before the run stops. |
   </TabItem>
   <TabItem label="actions">
     | Key | Values | Default | Effect |
@@ -84,6 +90,6 @@ A format-2 `specs/capabilities.md` is still read with a migrate warning; `/sdd:d
   </TabItem>
 </Tabs>
 
-<Aside type="caution">
-`merge` and `parallel` exist only under `worktree`. There is no `commit` switch: task commits always happen, in this session (`none`) or in each sub-session (`worktree`).
+<Aside type="note">
+A task with `tests: none` in `tasks.md` gets no tester. A format-3 value (`default: agent:x`) still reads as `code:`; `isolation`, `merge` and `commit` are no longer read. `/sdd:doctor init` rewrites the file. How the keys are used: [How tasks are implemented](/spec-driven-development/concepts/implementation/).
 </Aside>

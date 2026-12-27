@@ -91,15 +91,30 @@ Feature: **"User can reset password via email"**, across an API, a web app and a
 
 6. **Implement**
 
+   Agents are configured per project (`/sdd:capabilities` proposes them):
+
+   ```yaml title="specs/capabilities.yml"
+   implementation:
+     projects:
+       api:
+         code: agent:python-developer
+         tests: agent:python-tester
+       web:
+         code: agent:web-developer
+         tests: agent:web-tester
+       mobile:
+         code: agent:mobile-developer
+   ```
+
    ```text
    /sdd:implement all
    ```
 
-   - `T1` goes to the flow configured for `api` (here `agent:python-developer`).
-   - `T2` and `T3` start once `T1` is done: `web` uses `skill:my-web-flow`, `mobile` falls back to `in-session`.
-   - `T4` follows when `T1` and `T2` are done.
+   - **Wave 1:** `T1`. The developer writes the code, typecheck and lint pass, the tester finds one defect (an expired token returns 500), the developer fixes it, the gate is green, one commit.
+   - **Wave 2:** `T2` and `T3` at the same time: separate files, both built by agents. `mobile` has no tester, so its developer writes the tests.
+   - **Wave 3:** `T4`, the end-to-end test.
 
-   Each task flips to `review` when its implementer reports done, and its files are committed with a `Task:` trailer. Nothing is verified yet.
+   Each finished task is `review` and committed with its `Task:` trailer. Whether the acceptance criteria are met is checked next.
 
 7. **Review**
 
@@ -124,6 +139,6 @@ Feature: **"User can reset password via email"**, across an API, a web app and a
 | `/sdd:plan` | 3 min |
 | Human review of `plan.md` | 5–10 min |
 | `/sdd:tasks` | 2–3 min (with the plan review) |
-| `/sdd:implement` | depends on your flow |
+| `/sdd:implement` | depends on the tasks and agents |
 | `/sdd:review` | 5 min |
 | **Total** | **~2–4 h** for a medium feature |
