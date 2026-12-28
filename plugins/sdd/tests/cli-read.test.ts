@@ -223,6 +223,7 @@ test('context: plan gets the feature, criteria, projects and §2 commands', () =
   expect(text).toContain('- [x] AC1: valid credentials')
   expect(text).toContain('epic ULOG')
   expect(text).toContain('plan.md exists (status ')
+  expect(r.config['planning.review']!.value).toBe('auto')
 })
 
 test('context: implement carries the wave and who writes code and tests', () => {

@@ -46,7 +46,7 @@ The unique contribution of this framework: it **manages the thinking and the ver
 - **🔎 Research before questions** — `/sdd:clarify` sizes the feature (S/M/L) and runs up to four read-only research agents in parallel; their notes land in `specs/<slug>/research/`
 - **❓ Clarify before planning** — up to 5 gap questions per run, each with a proposed answer; what the code settles goes to **Decisions** without asking; the spec ends approved
 - **🗺️ Plans that reuse code** — `/sdd:plan` reads the research notes: code to reuse, patterns, history, risks, library facts
-- **🧪 Plan review before code** — tasks name their interfaces (`uses` / `provides`), `sdd task check` checks them against the plan, and `plan-reviewer` reviews spec, plan and tasks in a fresh context (P1/P2/P3)
+- **🧪 Plan review before code** — tasks name their interfaces (`uses` / `provides`), `sdd task check` checks them against the plan, and `plan-reviewer` reviews the drafted plan and then spec, plan and tasks in a fresh context (P1/P2/P3)
 
 ### 🎭 Implementation hand-off
 
@@ -293,7 +293,7 @@ flowchart TD
 This framework adds:
 
 - 11 skills, each a slash command: `/sdd:doctor`, `/sdd:capabilities`, `/sdd:constitution`, `/sdd:spec`, `/sdd:clarify`, `/sdd:plan`, `/sdd:tasks`, `/sdd:implement`, `/sdd:review`, `/sdd:analyze`, `/sdd:retro` (none is started by Claude on its own)
-- 7 agents: `codebase-surveyor`, `history-analyst`, `docs-researcher` and `risk-analyst` research for `/sdd:clarify` and `/sdd:plan`, `plan-reviewer` reviews the plan in `/sdd:tasks`, `spec-verifier` and `reviewer` verify the code
+- 7 agents: `codebase-surveyor`, `history-analyst`, `docs-researcher` and `risk-analyst` research for `/sdd:clarify` and `/sdd:plan`, `plan-reviewer` reviews the plan in `/sdd:plan` and `/sdd:tasks`, `spec-verifier` and `reviewer` verify the code
 - a small mod that registers the `doctor_check` tool behind `/sdd:doctor check`
 
 No implementer is part of it: you choose who writes code and tests, and `/sdd:implement` orchestrates them.
@@ -487,7 +487,7 @@ Phase 2 — Clarify. Fills the skeleton `/sdd:spec` created, so manual editing i
 
 ### 🗺️ `/sdd:plan`
 
-Phase 3 — Plan. **Run in Plan Mode** (Shift+Tab): Claude reads and analyzes, drafts the plan in the session's plan file, and calls ExitPlanMode — approving that dialog is your review of the plan, and only then is it saved to `specs/<slug>/plan.md`. Without Plan Mode the plan is written directly and the command stops for you to read it.
+Phase 3 — Plan. **Run in Plan Mode** (Shift+Tab): Claude reads and analyzes, drafts the plan in the session's plan file, has `plan-reviewer` check it in a fresh context (sizes M and L; `planning.review`), and calls ExitPlanMode — approving that dialog is your review of the plan, and only then is it saved to `specs/<slug>/plan.md`. Without Plan Mode the plan is written directly and the command stops for you to read it.
 
 Generates `plan.md` — the architectural and technical **decisions** and the **scope** of the change, not a description of it:
 
@@ -633,9 +633,9 @@ Pipeline:
 
 ### 🧪 `plan-reviewer`
 
-**Purpose:** Review of `spec.md`, `plan.md` and `tasks.md` in a fresh context, before any code: AC coverage and verification, `uses` ↔ `provides`, missing migrations, config, permissions or docs, paths and patterns against the repository, scope against non-goals and decisions, `tests: none` only where no behaviour changes, shared code in an earlier task.
+**Purpose:** Review in a fresh context, before any code, of the drafted plan and then of `spec.md`, `plan.md` and `tasks.md`: AC coverage and verification, `uses` ↔ `provides`, missing migrations, config, permissions or docs, paths and patterns against the repository, scope against non-goals and decisions, `tests: none` only where no behaviour changes, shared code in an earlier task.
 
-**Called by:** `/sdd:tasks` after a clean `sdd task check`, for sizes M and L (`planning.review` changes that). Runs on Opus. Every P1 is fixed and reviewed again, at most twice.
+**Called by:** `/sdd:plan` before you approve the plan, and `/sdd:tasks` after a clean `sdd task check`, both for sizes M and L (`planning.review` changes that). Runs on Opus. Every P1 is fixed and reviewed again, at most twice.
 
 **Output:** `**Verdict:** PASS | FIX` and findings ranked P1 (blocks) / P2 / P3.
 
@@ -870,7 +870,7 @@ spec-driven-development/                    # or your own forked plugin path
             ├── history-analyst.md
             ├── docs-researcher.md
             ├── risk-analyst.md
-            ├── plan-reviewer.md           # plan review (tasks)
+            ├── plan-reviewer.md           # plan review (plan, tasks)
             ├── spec-verifier.md           # verification (review, analyze)
             └── reviewer.md
 ```

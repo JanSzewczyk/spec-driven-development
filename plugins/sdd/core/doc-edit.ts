@@ -117,7 +117,7 @@ export function setSpecSize(spec: string, size: string): { ok: true; text: strin
   const lines = spec.split('\n')
   const at = ['Type', 'Status', 'Branch'].map((k) => lines.findIndex((l) => l.startsWith(`**${k}:**`))).find((i) => i >= 0)
   if (at === undefined) return { ok: false, error: 'spec.md has no **Type:**, **Status:** or **Branch:** line to put **Size:** after' }
-  lines.splice(at + 1, 0, `**Size:** ${to}  <!-- S | M | L: how much research and plan review /sdd:clarify and /sdd:tasks run -->`)
+  lines.splice(at + 1, 0, `**Size:** ${to}  <!-- S | M | L: how much research and plan review /sdd:clarify, /sdd:plan and /sdd:tasks run -->`)
   return { ok: true, text: lines.join('\n'), from: '' }
 }
 

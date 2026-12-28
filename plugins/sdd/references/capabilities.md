@@ -23,7 +23,7 @@ still read it.
 | `format` | integer | written by init | format version; a lower one is migrated by `/sdd:doctor init` |
 | `projects` | list of `name`, `kind`, `path`, `stack`, `repo` | written by init | the projects; `repo: true` marks a sibling repository |
 | `planning.research` | `auto` · `off` | `auto` | `auto`: `/sdd:clarify` runs the research agents the spec's `**Size:**` calls for ([research-brief.md](research-brief.md)); `off`: none |
-| `planning.review` | `auto` · `on` · `off` | `auto` | `plan-reviewer` in `/sdd:tasks`; `auto`: sizes `M` and `L` |
+| `planning.review` | `auto` · `on` · `off` | `auto` | `plan-reviewer` in `/sdd:plan` (the plan) and `/sdd:tasks` (plan and tasks); `auto`: sizes `M` and `L` |
 | `planning.agents` | list of `skill:<name>` / `agent:<name>` | `[]` | extra research agents `/sdd:clarify` runs with the built-in ones; each note goes to `research/<name>.md` |
 | `implementation.default.code` | any value above | `in-session` | who writes the code of a task |
 | `implementation.default.tests` | `skill:` · `agent:` · `command:` · `none` | `none` | who writes its tests; `none`: the code role writes them with the code |

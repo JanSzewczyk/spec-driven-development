@@ -12,7 +12,7 @@ projects: []
 
 planning:
   research: auto              # auto: /sdd:clarify runs the research agents the spec's size calls for | off
-  review: auto                # plan review in /sdd:tasks: auto (sizes M, L) | on | off
+  review: auto                # plan review in /sdd:plan and /sdd:tasks: auto (sizes M, L) | on | off
   agents: []                  # extra research agents, e.g. [agent:security-researcher]
 
 implementation:

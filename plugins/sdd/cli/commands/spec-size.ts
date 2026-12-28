@@ -6,7 +6,7 @@ import { featureFor, fail, isResult } from '../command.ts'
 export const command: Command = {
   group: 'spec',
   action: 'size',
-  summary: 'set **Size:** of spec.md (S | M | L): how many research agents /sdd:clarify runs and whether /sdd:tasks reviews the plan',
+  summary: 'set **Size:** of spec.md (S | M | L): how many research agents /sdd:clarify runs and whether /sdd:plan and /sdd:tasks run the plan review',
   usage: '<S|M|L> [--feature <slug>]',
   readOnly: false,
   run(ctx, args, flags) {

@@ -73,9 +73,9 @@ Własnych agentów researchu dodajesz przez `planning.agents` w `capabilities.ym
 
 ## plan-reviewer
 
-Niezależna recenzja `spec.md`, `plan.md` i `tasks.md` przed jakimkolwiek kodem. Nie pisał ich i nie widział rozmowy.
+Niezależna recenzja szkicu planu, a potem `spec.md`, `plan.md` i `tasks.md`, przed jakimkolwiek kodem. Nie pisał ich i nie widział rozmowy.
 
-**Wywoływany przez** [`/sdd:tasks`](/spec-driven-development/pl/commands/tasks/), gdy `sdd task check` jest czysty, dla rozmiarów `M` i `L` (zmienia to `planning.review`). Sprawdza pokrycie (każde AC dostarczone i weryfikowalne), interfejsy (`uses` ↔ `provides`), kompletność (migracje, konfiguracja, env, uprawnienia, tłumaczenia, dokumentacja), realizm (ścieżki i wzorce względem repozytorium), zgodność ze specem (non-goals, decyzje) i testy (`tests: none` tylko tam, gdzie zachowanie się nie zmienia; niezależne zadania nie współdzielą kodu, który powinno mieć wcześniejsze zadanie).
+**Wywoływany przez** [`/sdd:plan`](/spec-driven-development/pl/commands/plan/) na szkicu planu, zanim go zatwierdzisz, oraz przez [`/sdd:tasks`](/spec-driven-development/pl/commands/tasks/) na specu, planie i zadaniach, gdy `sdd task check` jest czysty; w obu dla rozmiarów `M` i `L` (zmienia to `planning.review`). W planie sprawdza pokrycie, kontrakty, kompletność, nierozstrzygnięte rozwidlenia, realizm i zgodność ze specem. W zadaniach sprawdza pokrycie (każde AC dostarczone i weryfikowalne), interfejsy (`uses` ↔ `provides`), kompletność (migracje, konfiguracja, env, uprawnienia, tłumaczenia, dokumentacja), realizm (ścieżki i wzorce względem repozytorium), zgodność ze specem (non-goals, decyzje) i testy (`tests: none` tylko tam, gdzie zachowanie się nie zmienia; niezależne zadania nie współdzielą kodu, który powinno mieć wcześniejsze zadanie).
 
 **Wynik:** `**Verdict:** PASS | FIX` i uwagi z priorytetem **P1** (blokuje), **P2** (warto poprawić), **P3** (drobiazg). `/sdd:tasks` poprawia każde P1 i recenzuje ponownie, najwyżej dwa razy, potem pyta Ciebie.
 

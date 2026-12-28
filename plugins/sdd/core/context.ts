@@ -28,7 +28,7 @@ type Need = {
 const NEEDS: Record<SkillName, Need> = {
   spec: { feature: 'none', config: ['actions.branch'], commands: false, criteria: false },
   clarify: { feature: 'required', config: ['planning.research', 'planning.agents'], commands: false, criteria: true },
-  plan: { feature: 'required', config: [], commands: true, criteria: true },
+  plan: { feature: 'required', config: ['planning.review'], commands: true, criteria: true },
   tasks: { feature: 'required', config: ['actions.commit', 'planning.review'], commands: false, criteria: true },
   implement: { feature: 'required', config: ['implementation.', 'actions.'], commands: true, criteria: false },
   review: { feature: 'required', config: ['review.', 'actions.'], commands: true, criteria: true },

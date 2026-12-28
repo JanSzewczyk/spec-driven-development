@@ -118,8 +118,8 @@ re-run until it is clean; a plan problem is fixed in `plan.md`.
 
 **Plan review.** `planning.review`: `off` → skip it; `on` → always; `auto` (default) → skip it when
 the spec's `**Size:**` is `S`. Otherwise spawn `sdd:plan-reviewer`
-(Agent tool) with the feature folder, the affected projects (name, kind, path) and the clean
-`sdd task check` output. Fix every **P1** in `tasks.md` or `plan.md` (only those two files), re-run
+(Agent tool) with `mode: tasks`, the feature folder, the affected projects (name, kind, path) and
+the clean `sdd task check` output. Fix every **P1** in `tasks.md` or `plan.md` (only those two files), re-run
 `sdd task check`, and review again; at most 2 rounds. A P1 still open after that → show it and ask
 the user whether to commit anyway or stop. P2 and P3 go to the report, not into the files.
 
@@ -132,8 +132,8 @@ and nothing earlier commits them. `actions.commit` set → hand it `specs/<slug>
 tasks"`): it commits `specs/<slug>/` only with the trailer `Epic: <EPIC>`, does nothing when the folder
 is clean, and refuses off the feature branch (say so).
 
-Report the task count, projects, the plan review (verdict, P1 fixed, P2/P3 left), the commit and
-the `Order:` line. Next: `/sdd:implement T1` (one task) or `/sdd:implement all`; best after
+Report the task count, projects, the plan review (verdict, P1 fixed, P2/P3 left), every change made
+to the already approved `plan.md`, the commit and the `Order:` line. Next: `/sdd:implement T1` (one task) or `/sdd:implement all`; best after
 `/clear` — it re-reads `tasks.md` from disk. Name the next step; do not start it yourself.
 
 Write only `tasks.md` and, for a check or a P1 finding, `plan.md`. Do not write code.
