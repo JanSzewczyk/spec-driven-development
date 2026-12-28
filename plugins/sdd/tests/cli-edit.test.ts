@@ -182,7 +182,7 @@ test('waves and the task graph: Flow block and Order line from depends_on', () =
   const r = taskGraph(TASKS)
   if (!r.ok) throw new Error(r.error)
   expect(r.order).toBe('Order: T1 ∥ T3 → T2')
-  expect(r.text).toContain('## Flow\n\n```mermaid\nflowchart LR\n  T1["T1 API endpoint for login"] --> T2["T2 Login form with validation and"]\n  T3["T3 Docs"]\n```')
+  expect(r.text).toContain('## Flow\n\n```mermaid\nflowchart LR\n  T1["T1 API endpoint for login"] --> T2["T2 Login form with validation and errors"]\n  T3["T3 Docs"]\n```')
   expect(r.text).toContain('\nOrder: T1 ∥ T3 → T2\n')
   expect(r.text.indexOf('## Flow')).toBeLessThan(r.text.indexOf('### T1'))
   const again = taskGraph(r.text)

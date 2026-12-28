@@ -1036,7 +1036,7 @@ export type ConfigCtx = {
   actions: { run: (command: string, args: string) => void; toggle: (project: string) => void }
 }
 
-const COMMAND_LABELS = ['test', 'coverage', 'typecheck', 'lint', 'dev']
+const COMMAND_LABELS = ['test', 'coverage', 'typecheck', 'lint', 'e2e', 'dev']
 const FLOW = /^(agent|skill|command):(.+)$/
 // Colors follow Claude Code: a skill is tinted pro (purple) as Claude Code tints skills, an agent accent (blue).
 // On Desktop/VS Code the pills are drawings in the CDS role colors; in the terminal the text uses the

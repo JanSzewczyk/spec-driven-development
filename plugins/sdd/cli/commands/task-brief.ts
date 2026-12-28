@@ -30,6 +30,7 @@ export const command: Command = {
       tasks: feature.tasks,
       constitution: ctx.read('specs/constitution.md'),
       caps,
+      review: feature.review,
       role,
       wave: flags.wave === true,
     })
