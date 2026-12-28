@@ -34,7 +34,13 @@ export function waves(tasks: Task[]): string[][] | null {
   return out.filter(Boolean)
 }
 
-const short = (title: string) => title.split(/\s+/).slice(0, 5).join(' ').replace(/"/g, "'")
+// A node label: the whole title up to 60 characters, else cut at a word with `…`.
+const short = (title: string) => {
+  const t = title.replace(/"/g, "'").replace(/\s+/g, ' ')
+  if (t.length <= 60) return t
+  const cut = t.slice(0, 60)
+  return cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60) + '…'
+}
 
 export function taskGraph(text: string): { ok: true; text: string; order: string } | { ok: false; error: string } {
   const tasks = parseTasks(text)

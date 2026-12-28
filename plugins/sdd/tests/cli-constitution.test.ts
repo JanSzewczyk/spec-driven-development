@@ -9,13 +9,14 @@ const LIST = `| Command | Invocation | Purpose |
 |---------|------------|---------|
 | \`dev\` | \`next dev\` | local development server |
 | \`test\` | \`vitest run --passWithNoTests\` | full test suite |
+| \`test:e2e\` | \`playwright test\` | end to end |
 | \`test:unit\` | \`vitest run --project=unit\` | unit project only |
 | \`typecheck\` | \`npm run type-check\` → \`next typegen && tsc --noEmit\` | types |
 | \`lint\` | \`npm run biome:check\` → \`biome check .\` | lint + format |`
 
 test('§2: a `Command | Invocation | Purpose` list yields every command, one runnable invocation each', () => {
   expect(parseCommandTable(section(LIST))).toEqual([
-    { project: 'root', path: '.', commands: { test: 'vitest run --passWithNoTests', coverage: '', typecheck: 'npm run type-check', lint: 'npm run biome:check', dev: 'next dev' } },
+    { project: 'root', path: '.', commands: { test: 'vitest run --passWithNoTests', coverage: '', typecheck: 'npm run type-check', lint: 'npm run biome:check', e2e: 'playwright test', dev: 'next dev' } },
   ])
 })
 

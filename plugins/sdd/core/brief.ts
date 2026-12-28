@@ -5,7 +5,8 @@ import { implementationSettings, rolesOf } from './capabilities.ts'
 import type { Capabilities } from './capabilities.ts'
 import { parseCommandTable } from './constitution.ts'
 import { findSection, rulesOf, sections, tidy } from './markdown.ts'
-import { parseSpec, parseTasks } from './parse.ts'
+import { fileList } from './glob.ts'
+import { parseReviewDetail, parseSpec, parseTasks } from './parse.ts'
 import { signatures } from './task-check.ts'
 import { taskBlock, taskFields, taskIdOf } from './tasks-edit.ts'
 
@@ -19,6 +20,7 @@ export type BriefInput = {
   tasks: string
   constitution: string | null
   caps: Capabilities | null
+  review?: string | null // review.md: a NOT READY one hands its blockers of this task to the brief
   role?: Role // default: code
   wave?: boolean // other tasks are implemented in the same working tree at the same time
 }
@@ -64,6 +66,7 @@ const REPORT: Record<Role, string[]> = {
     'AC: <AC id → file:line that satisfies it>',
     'Checks: <command → result>',
     'Provides: <signatures, or none>',
+    'Deviations: <where the work differs from the scope, plan sections or signatures above, and why; or none>',
     'For the tester: <what to try to break, or none>',
     'Not done: <or none>',
     'Follow-ups: <or none>',
@@ -75,6 +78,20 @@ const REPORT: Record<Role, string[]> = {
     'Defects: <table: # | test | AC | expected | actual | command, or none>',
     'Not checked: <or none>',
   ],
+}
+
+// Test files by the usual conventions: unit, component and end-to-end. Stories are components' own.
+const TEST_FILE = /\.(test|spec|e2e)\.[^/]+$|(^|\/)(tests?|__tests__|e2e)\/|(^|\/)test_[^/]*\.py$|_test\.(go|py)$/
+
+// What a NOT READY review asks of one task: its blockers and the actions that name it.
+function reviewItems(review: string | null | undefined, id: string): string[] {
+  if (!review) return []
+  const d = parseReviewDetail(review)
+  if (d.verdict !== 'NOT READY') return []
+  const blockers = d.blockers.filter((x) => x.task === id).map((x) => `- ${x.text}${x.check ? ` (${x.check})` : ''}`)
+  const names = new RegExp(`/sdd:implement\\s+(?:[A-Z]{2,8}-)?${id}\\b`)
+  const actions = (findSection(review, 'Verdict', 2)?.body ?? '').split('\n').filter((l) => /^\s*[-*]\s/.test(l) && names.test(l))
+  return [...blockers, ...(actions.length ? ['', 'Suggested in review.md (verify before relying on it):', ...actions.map((l) => l.trim())] : [])]
 }
 
 // The plan sections a task names in `plan:` (`Contracts, File-by-file change list › api`), plus Testing.
@@ -133,8 +150,17 @@ export function buildBrief(b: BriefInput): { ok: true; text: string; data: Recor
   out.push(`# ${fullId}: ${title}`, '')
   out.push(`**Project:** ${project || '?'}${proj ? ` · \`${proj.path}\`${proj.stack ? ` · ${proj.stack}` : ''}${proj.repo ? ' · sibling repository: edit it there, on branch `' + b.specBranch + '`' : ''}` : ''}`)
   if (fields.scope) out.push('', '## Scope', fields.scope)
-  if (fields.files) out.push('', `**Files:** ${fields.files}`)
-  if (fields.notes) out.push('', `**Notes:** ${fields.notes}`)
+  if (fields.files) {
+    // With a tester the code role does not write tests: its own files and the tester's are listed apart.
+    const files = fileList(fields.files)
+    const theirs = role === 'code' && hasTester && settings.developerTests !== 'basic' ? files.filter((f) => TEST_FILE.test(f)) : []
+    const own = files.filter((f) => !theirs.includes(f))
+    if (own.length) out.push('', `**Files:** ${theirs.length ? own.join(', ') : fields.files}`)
+    if (theirs.length) out.push('', `**The tester's files** (only update an existing one your change breaks): ${theirs.join(', ')}`)
+  }
+  if (fields.notes) out.push('', fields.notes.startsWith('-') ? `**Notes:**\n${fields.notes}` : `**Notes:** ${fields.notes}`)
+  const blockers = reviewItems(b.review, id)
+  if (blockers.length) out.push('', '## Review blockers to fix (review.md, NOT READY)', ...blockers)
   const all = parseTasks(b.tasks)
   const me = all.find((t) => t.id === id)
   if (me?.uses?.length) {
@@ -156,7 +182,8 @@ export function buildBrief(b: BriefInput): { ok: true; text: string; data: Recor
   if (nonGoals) out.push('', '## Non-goals', nonGoals)
   for (const p of plan) out.push('', `## Plan: ${p.title}`, p.body)
   if (row) {
-    const cmds = ['test', 'coverage', 'typecheck', 'lint'].filter((k) => row.commands[k]).map((k) => `- ${k}: \`${row.commands[k]}\``)
+    // A wave shares the tree and its ports: the session runs `e2e` after it.
+    const cmds = ['test', 'coverage', 'typecheck', 'lint', ...(b.wave ? [] : ['e2e'])].filter((k) => row.commands[k]).map((k) => `- ${k}: \`${row.commands[k]}\``)
     out.push('', `## Checks (${row.project})`, ...(cmds.length ? cmds : ['- none recorded in constitution §2']))
   }
   if (rules.length) out.push('', '## WHAT NOT TO DO (constitution §5, keep those that apply)', ...rules.map((r) => `### ${r.title}\n${r.body}`))

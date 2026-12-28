@@ -123,7 +123,7 @@ export type TaskChanges = {
 }
 
 // The documents the orchestrating session itself edits while tasks run.
-const sessionDocs = (slug: string) => ['spec.md', 'plan.md', 'tasks.md'].map((d) => `specs/${slug}/${d}`)
+const sessionDocs = (slug: string) => ['spec.md', 'plan.md', 'tasks.md', 'review.md'].map((d) => `specs/${slug}/${d}`)
 
 export function checkTaskChanges(c: ChangesInput): TaskChanges {
   const problems: string[] = []
