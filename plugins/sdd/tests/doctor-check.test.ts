@@ -173,7 +173,7 @@ files: apps/web/*
 function snapshot(over: Partial<Snapshot> = {}): Snapshot {
   return {
     mode: 'session',
-    workflow: '# sdd-workflow: 2\nname: SDD Check\n',
+    workflow: '# sdd-workflow: 3\nname: SDD Check\n',
     constitution: CONSTITUTION,
     template: TEMPLATE,
     capabilities: CAPABILITIES,
@@ -586,7 +586,7 @@ test('gather in ci mode reads specs and the workflow without running anything', 
     'specs/login/spec.md': SPEC,
     'specs/login/plan.md': PLAN,
     'specs/login/tasks.md': TASKS,
-    '.github/workflows/sdd-check.yml': '# sdd-workflow: 2\n',
+    '.github/workflows/sdd-check.yml': '# sdd-workflow: 3\n',
   }), { mode: 'ci' })
   expect(s.mode).toBe('ci')
   expect(s.features.map((f) => f.slug)).toEqual(['login'])

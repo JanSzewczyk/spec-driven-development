@@ -396,7 +396,7 @@ test('settings: sibling paths appended once, malformed JSON refused', () => {
   expect(JSON.parse(f['.claude/settings.json']).permissions.additionalDirectories).toEqual(['../m'])
 })
 
-const WORKFLOW = `# sdd-workflow: 2
+const WORKFLOW = `# sdd-workflow: 3
 name: SDD Check
 
 on:
@@ -422,7 +422,7 @@ test('workflow: version pinned, pull-request-only drops push and schedule, exist
   expect(pr.text).not.toContain('schedule:')
   expect(pr.text).toContain('  pull_request:\n  workflow_dispatch:')
   const kept = workflowFrom(WORKFLOW, '3.1.0', { existing: pr.text })
-  expect([kept.prOnly, kept.previous]).toEqual([true, 2])
+  expect([kept.prOnly, kept.previous]).toEqual([true, 3])
 })
 
 test('config migrate, init workflow commands read the plugin templates', () => {

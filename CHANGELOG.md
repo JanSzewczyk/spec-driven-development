@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A finished `tasks.md` of the old yaml-list format kept `sdd-check` red; an open one is now converted by `init`.
 - Uncommitted setup files made the tree "dirty"; a warned check read as passed; a dropped `Stack profile` and a stale `capabilities.md` mention were not reported.
 - Task graph labels cut mid-phrase; test files listed as the code role's.
+- The `sdd-check` workflow is version 3: `/sdd:doctor init` re-pins an installed one, whose older rules still fail what this version accepts.
 
 ## [2.11.0] — 2026-12-28
 

@@ -97,13 +97,13 @@ export const SDD_FORMAT: number = props.format.const
 // `<!-- sdd-format: N -->` in the legacy capabilities.md.
 export const SDD_FORMAT_MARKER = /<!--\s*sdd-format:\s*(\d+)\s*-->/
 
-// Epic id in tasks.md: 2-8 capital letters from the slug (ULOG). Older ids carry a
-// dash and 4 hex characters (ULOG-7f3a); ids never change, so those stay valid.
 // Files `/sdd:doctor init` writes: uncommitted ones do not make the tree dirty for check 4.
 export const SDD_SETUP_FILES = /^(?:specs\/(?:_?constitution\.md|_?template\.md|capabilities\.(?:yml|md)|[^/]+\/tasks\.md)|\.claude\/(?:capabilities\.md|settings\.json)|\.github\/workflows\/sdd-check\.yml)$/
 
+// Epic id in tasks.md: 2-8 capital letters from the slug (ULOG). Older ids carry a
+// dash and 4 hex characters (ULOG-7f3a); ids never change, so those stay valid.
 export const EPIC_ID = /^[A-Z]{2,8}(?:-[0-9a-f]{4})?$/
 // The sdd-check workflow the doctor installs; its first lines carry `# sdd-workflow: <n>`.
 export const WORKFLOW_PATH = '.github/workflows/sdd-check.yml'
-export const WORKFLOW_VERSION = 2
+export const WORKFLOW_VERSION = 3
 export const WORKFLOW_MARKER = /^#\s*sdd-workflow:\s*(\d+)\s*$/m
