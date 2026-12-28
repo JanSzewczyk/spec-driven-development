@@ -53,11 +53,33 @@ export function realBullets(body: string): string[] {
     .filter((t) => t !== '' && !/^(\?|\.\.\.|…)$/.test(t) && !/<[^>]+>/.test(t))
 }
 
+// A rule may be written as a blockquote (the shape of the template's sample): its `> ` is dropped so
+// the heading counts. The quote right under an "Example" heading is that sample, not a rule.
+function unquoteRules(body: string): string {
+  const out: string[] = []
+  const lines = body.split('\n')
+  let example = false
+  for (let i = 0; i < lines.length; ) {
+    if (!/^\s{0,3}>/.test(lines[i])) {
+      if (/^#{1,4}\s/.test(lines[i])) example = /example|template/i.test(lines[i])
+      out.push(lines[i++])
+      continue
+    }
+    const quote: string[] = []
+    while (i < lines.length && /^\s{0,3}>/.test(lines[i])) quote.push(lines[i++])
+    const plain = quote.map((l) => l.replace(/^\s{0,3}>[ \t]?/, ''))
+    if (!plain.some((l) => /^###\s/.test(l))) out.push(...quote)
+    else if (!example) out.push(...plain, '')
+    example = false
+  }
+  return out.join('\n')
+}
+
 // Constitution §5: the `### DO NOT …` entries with their text; the template's example is left out.
 export function rulesOf(constitution: string): { title: string; body: string }[] {
   const five = numberedSection(constitution, 5) ?? findSection(constitution, 'WHAT NOT TO DO', 2)
   if (!five) return []
-  return sections(five.body)
+  return sections(unquoteRules(stripComments(five.body)))
     .filter((s) => s.level === 3 && !/example|template/i.test(s.title))
     .map((s) => ({ title: s.title.trim(), body: tidy(s.body) }))
 }

@@ -1,7 +1,7 @@
 // Fixed-shape edits of the SDD documents: the task graph in tasks.md, a new spec.md from the template,
 // AC checkboxes, accepted review blockers and a WHAT NOT TO DO entry. Text in, text out; every other
 // line stays as written. Pure.
-import { numberedSection, findSection } from './markdown.ts'
+import { numberedSection, findSection, rulesOf } from './markdown.ts'
 import { parseReviewDetail, parseTasks } from './parse.ts'
 import type { Task } from './parse.ts'
 import { taskIdOf } from './tasks-edit.ts'
@@ -196,7 +196,7 @@ export function addRule(constitution: string, rule: { title: string; why: string
   if (!five) return { ok: false, error: 'specs/constitution.md has no §5 WHAT NOT TO DO section' }
   if (!rule.why.trim()) return { ok: false, error: 'a rule needs its **Why:** from review.md or the user; never invent one' }
   const title = /^DO NOT\b/i.test(rule.title.trim()) ? rule.title.trim().replace(/^do not/i, 'DO NOT') : `DO NOT ${rule.title.trim()}`
-  if (new RegExp('^###\\s+' + title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'mi').test(five.body)) return { ok: false, error: `§5 already has "${title}"` }
+  if (rulesOf(constitution).some((r) => r.title.replace(/[`*]/g, '').toLowerCase() === title.replace(/[`*]/g, '').toLowerCase())) return { ok: false, error: `§5 already has "${title}"` }
   const lines = constitution.split('\n')
   const head = lines.findIndex((l) => /^##\s/.test(l) && l.replace(/^##\s+/, '').trim() === five.title.trim())
   let end = head + 1
