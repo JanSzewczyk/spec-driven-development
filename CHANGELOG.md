@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.12.0] — 2026-12-28
+
+### Added
+
+- `e2e` column of constitution §2: run at the wave gate and in `/sdd:review`, so end-to-end tests written in a wave are executed.
+- `sdd init template`: `/sdd:doctor init` adds to an older `specs/template.md` what this version needs.
+- A stacked branch (`git config branch.<name>.stack-parent`) is diffed against its parent, and its PR targets it.
+- `/sdd:doctor` flags a plugin named in `capabilities.yml` that is not enabled for the project.
+
+### Changed
+
+- After a NOT READY review the tasks named by a blocker go back to `in-progress`; `/sdd:implement` takes them and each brief carries its blockers.
+- Severity decides what a user may accept, from extra checks too: minor findings and major ones outside security and accessibility. A criterion a check saw unmet is not ticked.
+- Extra checks run one at a time and may not change the repository.
+- Deviations an implementer reports are written into `plan.md` and `tasks.md`; plan-review P2 findings go into task `notes:`.
+
+### Fixed
+
+- A `Command | Invocation | Purpose` table in §2 lost every command but `test`; a second table in §2 added made-up projects.
+- WHAT NOT TO DO rules written as blockquotes were ignored.
+- The generated `capabilities.yml` failed a formatter check (aligned comments).
+- `task changes` failed on the `review.md` of an earlier run; `git commit-docs` committed a NOT READY one.
+- A finished `tasks.md` of the old yaml-list format kept `sdd-check` red; an open one is now converted by `init`.
+- Uncommitted setup files made the tree "dirty"; a warned check read as passed; a dropped `Stack profile` and a stale `capabilities.md` mention were not reported.
+- Task graph labels cut mid-phrase; test files listed as the code role's.
+
 ## [2.11.0] — 2026-12-28
 
 `sdd` goes to 2.11.0.
