@@ -43,7 +43,7 @@ Końcowy audyt jakości przed PR.
 4. Uruchamia skille audytowe skonfigurowane dla każdego dotkniętego projektu lub, z `auto`, wybiera te, które sesja ma dla danego stacku.
 5. Zapisuje `specs/<slug>/review.md` z werdyktem.
 
-**Nigdy** nie zwraca READY, jeśli test nie przechodzi, `spec-verifier` nie jest usatysfakcjonowany, dodatkowe sprawdzenie nie powiodło się lub istnieje krytyczne naruszenie bezpieczeństwa albo dostępności.
+**Nigdy** nie zwraca READY, jeśli test nie przechodzi, kryterium jest niespełnione, `spec-verifier` nie jest usatysfakcjonowany albo został niezaakceptowany bloker (ustaleń krytycznych oraz poważnych z bezpieczeństwa i dostępności zaakceptować nie można).
 
 **Wynik:** JSON `{verdict: "READY" | "NOT_READY", blockers: [...], warnings: [...]}`.
 

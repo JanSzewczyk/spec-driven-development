@@ -1,4 +1,4 @@
-# sdd-workflow: 2
+# sdd-workflow: 3
 # Added by /sdd:doctor init. Checks that specs/ (constitution, capabilities, specs, plans, tasks)
 # match the SDD version this repository uses, and prints what is missing and how to repair it.
 # Pinned to the sdd release installed when it was written; `/sdd:doctor init` moves the pin on upgrade.

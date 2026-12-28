@@ -43,7 +43,7 @@ Final quality audit before the PR.
 4. Runs the audit skills configured for each touched project, or with `auto` picks the ones the session has for its stack.
 5. Writes `specs/<slug>/review.md` with the verdict.
 
-It **never** returns READY if a test fails, `spec-verifier` is not satisfied, an extra check failed, or a critical security or accessibility violation exists.
+It **never** returns READY if a test fails, a criterion is unmet, `spec-verifier` is not satisfied, or a blocker that was not accepted is left (critical findings and major security or accessibility ones cannot be).
 
 **Output:** JSON `{verdict: "READY" | "NOT_READY", blockers: [...], warnings: [...]}`.
 
