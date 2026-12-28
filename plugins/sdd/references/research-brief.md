@@ -64,6 +64,5 @@ BOUNDARIES: <directories in and out of scope>. Do not propose a solution. Do not
 The notes are input, not documents: the spec and the plan do not copy them.
 - `/sdd:clarify`: contradictions between the description and the code are gaps; a question the
   notes answer is settled without asking and recorded under **Decisions** with its source.
-- `/sdd:plan`: reuse, patterns and risks shape the decisions and the change list; `docs.md` is the
-  cache of reference sources.
-- `/sdd:tasks`: `risks.md` becomes `notes:` of the tasks it touches.
+- `/sdd:plan`: reuse, patterns and risks shape the decisions and the change list; read `docs.md` instead
+  of the raw sources.

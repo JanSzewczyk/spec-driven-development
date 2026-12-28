@@ -8,8 +8,7 @@ argument-hint: "(optional path to review.md)"
 # SDD Retro
 
 The **Retro** step of SDD: after `/sdd:review`, capture what went wrong as rules in
-`specs/constitution.md` §5 (WHAT NOT TO DO), so the next feature does not repeat it. It writes
-only that section.
+`specs/constitution.md` §5 (WHAT NOT TO DO).
 
 `sdd` is the SDD CLI (`sdd help`). Exit `127` (no Node.js 22.18+) → read
 [manual.md](${CLAUDE_PLUGIN_ROOT}/references/manual.md) once and do every `sdd` step by hand.
@@ -64,5 +63,4 @@ it appends after the existing entries and refuses a title §5 already has.
 
 ## Constraints
 
-- The only write target is `specs/constitution.md`, section 5.
-- Do not touch `review.md`, the root `CLAUDE.md` or any other file.
+Write only section 5 of `specs/constitution.md`.
