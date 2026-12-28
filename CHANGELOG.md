@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.13.0] — 2026-12-28
+
+`sdd` goes to 2.13.0.
+
+### Added
+
+- `/sdd:review` saves every agent's report under `specs/<slug>/review/run-<n>/`, an extra check's screenshots next to its report. A blocker in `review.md` links its evidence, and `sdd task brief` hands the path to the implementer.
+- `review.evidence` in `capabilities.yml`: `reports` (default) commits the reports on READY and keeps screenshots, traces and logs local; `all` also commits the images of the last run.
+- `sdd review run` opens a run; `sdd review collect` copies evidence an agent left in a temp folder next to its report.
+
+### Changed
+
+- `reviewer` reads the agents' reports from the run folder instead of its prompt.
+- `sdd feature diff` leaves out `specs/<slug>/review/`; `sdd git commit-docs` leaves it out until READY.
+
 ## [2.12.0] — 2026-12-28
 
 ### Added
