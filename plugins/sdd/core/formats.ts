@@ -86,6 +86,8 @@ export const TASK_STATUSES = ['draft', 'in-progress', 'review', 'done']
 // Columns of the constitution §2 table; `dev / ui-preview` is the name used before the rename.
 export const COMMAND_COLUMNS = ['test', 'coverage', 'typecheck', 'lint', 'dev']
 export const COMMAND_COLUMN_ALIASES: Record<string, string> = { 'dev / ui-preview': 'dev', 'dev/ui-preview': 'dev', 'ui-preview': 'dev' }
+// Names a `Command | Invocation` list uses for a column, besides the column's own.
+export const COMMAND_NAME_ALIASES: Record<string, string[]> = { coverage: ['test:coverage'], typecheck: ['type-check', 'check-types', 'tsc'], lint: ['biome:check', 'check'], dev: ['start'] }
 
 // Version of the artifact format (capabilities keys, tasks.md header). A lower `format:` in
 // capabilities.yml (or a legacy capabilities.md) means `/sdd:doctor init` has migrations to apply.
