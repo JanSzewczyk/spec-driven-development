@@ -11,8 +11,10 @@ import { Steps, Aside, Badge } from '@astrojs/starlight/components';
 
 1. Wchodzi w Plan Mode (potwierdzasz) i czyta istniejący `plan.md`, jeśli jest: aktualizuje go zamiast pisać od nowa. Czyta notatki researchu zapisane przez `/sdd:clarify` (`specs/<slug>/research/`). Bez nich [`codebase-surveyor`](/spec-driven-development/pl/agents/overview/#agenci-researchu) mapuje każdy dotknięty projekt, a `docs-researcher` czyta źródła referencyjne linkowane w specu.
 2. Prawdziwe rozwidlenia trafiają do Ciebie jako pytania, każde z rekomendacją.
-3. Claude przygotowuje plan (lub jego aktualizację) w pliku planu sesji i wywołuje ExitPlanMode. Możesz odesłać go z uwagami dowolną liczbę razy.
-4. **Zatwierdzenie tego dialogu jest Twoim review.** Dopiero wtedy plan jest zapisywany do `specs/<slug>/plan.md`, a spec przechodzi w `planned`.
+3. Claude przygotowuje plan (lub jego aktualizację) w pliku planu sesji.
+4. Dla rozmiarów `M` i `L` (zmienia to `planning.review`) [`plan-reviewer`](/spec-driven-development/pl/agents/overview/#plan-reviewer) recenzuje szkic w świeżym kontekście. Każde P1 jest poprawiane i recenzowane ponownie, najwyżej dwa razy; P1, które zostanie, trafia do Open questions.
+5. Claude wywołuje ExitPlanMode. Możesz odesłać plan z uwagami dowolną liczbę razy.
+6. **Zatwierdzenie tego dialogu jest Twoim review.** Dopiero wtedy plan jest zapisywany do `specs/<slug>/plan.md`, a spec przechodzi w `planned`.
 
 </Steps>
 

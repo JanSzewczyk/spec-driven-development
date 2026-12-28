@@ -27,7 +27,7 @@ Dzieli `plan.md` na **samodzielne zadania** pod jednym Epikiem. Format: [Zadania
 1. `**Epic:** <LETTERS>` (`ULOG`) w nagłówku, raz (zachowywany przy ponownych uruchomieniach); zadania stają się `<EPIC>-T<n>`.
 2. Sekcja `## Flow` nad zadaniami: diagram Mermaid z grafem `depends_on` (rysuje go GitHub i większość edytorów).
 3. Zadania, zakończone linią `Order:` w stylu `T1 → T2 ∥ T3 → T4`. `sdd task check` musi być czysty: pokrycie AC, zależności, nakładające się pliki, `uses` bez `provides`, pliki z planu bez zadania, `## Contracts`, gdy zadania obejmują kilka projektów, ścieżki bez `(new)`, które nie istnieją.
-4. Dla rozmiarów `M` i `L` [`plan-reviewer`](/spec-driven-development/pl/agents/overview/#plan-reviewer) recenzuje spec, plan i zadania w świeżym kontekście. Każde P1 jest poprawiane (w `tasks.md` albo `plan.md`) i recenzowane ponownie, najwyżej dwa razy; P2 i P3 trafiają do raportu.
+4. Dla rozmiarów `M` i `L` [`plan-reviewer`](/spec-driven-development/pl/agents/overview/#plan-reviewer) recenzuje spec, plan i zadania w świeżym kontekście. Każde P1 jest poprawiane (w `tasks.md` albo `plan.md`) i recenzowane ponownie, najwyżej dwa razy; P2 i P3 trafiają do raportu, tak jak każda zmiana w zatwierdzonym `plan.md`.
 5. Commit `specs/<slug>/` jako `docs(<slug>): add spec, plan and tasks` z trailerem `Epic:`, dzięki czemu dokumentacja jest w gitcie przed startem jakiegokolwiek zadania.
 
 </Steps>

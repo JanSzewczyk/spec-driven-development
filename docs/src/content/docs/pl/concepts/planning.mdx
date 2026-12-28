@@ -81,7 +81,7 @@ uses:
 | `no-contract` | Zadania obejmują kilka projektów, a plan nie ma `## Contracts` |
 | `missing-path` | Ścieżka w planie, która nie istnieje i nie jest oznaczona `(new)` |
 
-Potem [`plan-reviewer`](/spec-driven-development/pl/agents/overview/#plan-reviewer) czyta spec, plan i zadania w świeżym kontekście. Nie pisał ich i nie widział rozmowy. Uwagi mają rangi **P1** (blokuje), **P2** (warto poprawić), **P3** (szczegół). `/sdd:tasks` poprawia każde P1 w `tasks.md` lub `plan.md` i recenzuje ponownie, najwyżej dwa razy; P1, które zostanie, jest Twoją decyzją. P2 i P3 trafiają do raportu.
+[`plan-reviewer`](/spec-driven-development/pl/agents/overview/#plan-reviewer) działa dwa razy, za każdym razem w świeżym kontekście: `/sdd:plan` daje mu szkic planu przed Twoim zatwierdzeniem, a `/sdd:tasks` spec, plan i zadania. Nie pisał ich i nie widział rozmowy. Uwagi mają rangi **P1** (blokuje), **P2** (warto poprawić), **P3** (szczegół). Komenda poprawia każde P1 (`/sdd:tasks` w `tasks.md` lub `plan.md`) i recenzuje ponownie, najwyżej dwa razy; P1, które zostanie, jest Twoją decyzją. P2 i P3 trafiają do raportu.
 
 ## Konfiguracja
 

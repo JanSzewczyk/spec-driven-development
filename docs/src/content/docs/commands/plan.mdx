@@ -11,8 +11,10 @@ import { Steps, Aside, Badge } from '@astrojs/starlight/components';
 
 1. Enters Plan Mode (you confirm) and reads the existing `plan.md` when there is one: it is updated, not redrafted. Reads the research notes `/sdd:clarify` wrote (`specs/<slug>/research/`). Without them a [`codebase-surveyor`](/spec-driven-development/agents/overview/#research-agents) maps each affected project, and `docs-researcher` reads the reference sources the spec links.
 2. Real forks are put to you as questions, each with a recommendation.
-3. Claude drafts the plan (or the update) in the session's plan file and calls ExitPlanMode. Send it back with feedback as often as needed.
-4. **Approving that dialog is your review.** Only then is it saved to `specs/<slug>/plan.md` and the spec moves to `planned`.
+3. Claude drafts the plan (or the update) in the session's plan file.
+4. For sizes `M` and `L` (`planning.review` changes that), a [`plan-reviewer`](/spec-driven-development/agents/overview/#plan-reviewer) reviews the draft in a fresh context. Every P1 is fixed and reviewed again, at most twice; a P1 left after that goes to Open questions.
+5. Claude calls ExitPlanMode. Send the plan back with feedback as often as needed.
+6. **Approving that dialog is your review.** Only then is it saved to `specs/<slug>/plan.md` and the spec moves to `planned`.
 
 </Steps>
 

@@ -16,7 +16,7 @@ const t = pl
       fix: "Popraw",
       rounds: "P1 · ≤ 2 rundy",
       commit: "commit specs/<slug>/",
-      alt: "Planowanie: /sdd:spec zapisuje opis, /sdd:clarify ustala rozmiar, uruchamia równolegle agentów researchu, zadaje pytania i prosi o akceptację specu; /sdd:plan czyta notatki; /sdd:tasks sprawdza zadania, plan-reviewer recenzuje, P1 wraca do poprawki, PASS kończy się commitem",
+      alt: "Planowanie: /sdd:spec zapisuje opis, /sdd:clarify ustala rozmiar, uruchamia równolegle agentów researchu, zadaje pytania i prosi o akceptację specu; /sdd:plan czyta notatki, a plan-reviewer recenzuje plan, zanim go zatwierdzisz; /sdd:tasks sprawdza zadania, plan-reviewer recenzuje, P1 wraca do poprawki, PASS kończy się commitem",
     }
   : {
       triage: "triage",
@@ -32,7 +32,7 @@ const t = pl
       fix: "Fix",
       rounds: "P1 · ≤ 2 rounds",
       commit: "commit specs/<slug>/",
-      alt: "Planning: /sdd:spec saves the description, /sdd:clarify sizes the feature, runs research agents in parallel, asks questions and asks for spec approval; /sdd:plan reads the notes; /sdd:tasks checks the tasks, plan-reviewer reviews them, a P1 goes back to be fixed, PASS ends in a commit",
+      alt: "Planning: /sdd:spec saves the description, /sdd:clarify sizes the feature, runs research agents in parallel, asks questions and asks for spec approval; /sdd:plan reads the notes and plan-reviewer reviews the plan before you approve it; /sdd:tasks checks the tasks, plan-reviewer reviews them, a P1 goes back to be fixed, PASS ends in a commit",
     };
 
 const agents = [
@@ -52,11 +52,13 @@ const nodes = [
   { x: 70, y: 434, w: 320, h: 56, align: "middle", lines: [{ t: t.gaps, s: "tag" }, { t: t.q, s: "title" }] },
   { x: 70, y: 520, w: 320, h: 56, kind: "human", align: "middle", lines: [{ t: t.you, s: "tag" }, { t: t.approve, s: "title" }] },
   { x: 130, y: 606, w: 200, h: 58, kind: "cmd", align: "middle", lines: [{ t: "/sdd:plan", s: "cmd" }, { t: t.reads, s: "sub" }] },
-  { x: 130, y: 694, w: 200, h: 40, kind: "cmd", align: "middle", lines: [{ t: "/sdd:tasks", s: "cmd" }] },
-  { x: 130, y: 764, w: 200, h: 56, align: "middle", lines: [{ t: "check", s: "tag" }, { t: "sdd task check", s: "mono" }] },
-  { x: 130, y: 850, w: 200, h: 56, align: "middle", lines: [{ t: t.fresh, s: "tag" }, { t: "plan-reviewer", s: "mono" }] },
-  { x: 345, y: 850, w: 107, h: 56, kind: "bad", align: "middle", lines: [{ t: t.rounds, s: "tag" }, { t: t.fix, s: "title" }] },
-  { x: 130, y: 936, w: 200, h: 56, kind: "ok", align: "middle", lines: [{ t: "PASS", s: "tag" }, { t: t.commit, s: "mono" }] },
+  { x: 130, y: 694, w: 200, h: 56, align: "middle", lines: [{ t: t.fresh, s: "tag" }, { t: "plan-reviewer", s: "mono" }] },
+  { x: 345, y: 694, w: 107, h: 56, kind: "bad", align: "middle", lines: [{ t: t.rounds, s: "tag" }, { t: t.fix, s: "title" }] },
+  { x: 130, y: 780, w: 200, h: 40, kind: "cmd", align: "middle", lines: [{ t: "/sdd:tasks", s: "cmd" }] },
+  { x: 130, y: 850, w: 200, h: 56, align: "middle", lines: [{ t: "check", s: "tag" }, { t: "sdd task check", s: "mono" }] },
+  { x: 130, y: 936, w: 200, h: 56, align: "middle", lines: [{ t: t.fresh, s: "tag" }, { t: "plan-reviewer", s: "mono" }] },
+  { x: 345, y: 936, w: 107, h: 56, kind: "bad", align: "middle", lines: [{ t: t.rounds, s: "tag" }, { t: t.fix, s: "title" }] },
+  { x: 130, y: 1022, w: 200, h: 56, kind: "ok", align: "middle", lines: [{ t: "PASS", s: "tag" }, { t: t.commit, s: "mono" }] },
 ];
 
 const edges = [
@@ -68,12 +70,15 @@ const edges = [
   { pts: [[230, 490], [230, 520]] },
   { pts: [[230, 576], [230, 606]] },
   { pts: [[230, 664], [230, 694]] },
-  { pts: [[230, 734], [230, 764]] },
+  { pts: [[330, 722], [345, 722]] },
+  { pts: [[398, 694], [398, 635], [330, 635]], dashed: true },
+  { pts: [[230, 750], [230, 780]] },
   { pts: [[230, 820], [230, 850]] },
-  { pts: [[330, 878], [345, 878]] },
-  { pts: [[398, 850], [398, 792], [330, 792]], dashed: true },
   { pts: [[230, 906], [230, 936]] },
+  { pts: [[330, 964], [345, 964]] },
+  { pts: [[398, 936], [398, 878], [330, 878]], dashed: true },
+  { pts: [[230, 992], [230, 1022]] },
 ];
 ---
 
-<Diagram width={460} height={1002} nodes={nodes} edges={edges} frames={[{ x: 10, y: 254, w: 440, h: 150, title: t.par }]} alt={t.alt} maxWidth={500} />
+<Diagram width={460} height={1088} nodes={nodes} edges={edges} frames={[{ x: 10, y: 254, w: 440, h: 150, title: t.par }]} alt={t.alt} maxWidth={500} />

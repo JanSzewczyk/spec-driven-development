@@ -99,15 +99,28 @@ surface** (table), **Testing** (test layers and where tests live, per project, w
 constitution does not settle it). Diagrams are Mermaid. Keep the heading
 `Open questions` as is — the board counts its bullets.
 
-### 5. Review, save, advance
+### 5. Plan review
 
 **Plan Mode:** write the complete plan (an update: the whole revised plan, with a first line
-listing what changed) into the plan file Plan Mode names, call `ExitPlanMode` (rejected with
-feedback → revise the plan file and call again, as often as needed), and once approved write the
-plan **verbatim** to `specs/<current>/plan.md` (without the changes line) and the research notes
-step 2 kept. Approval means "save the plan", not "build it" — stop there.
-**No Plan Mode:** write `specs/<current>/plan.md` and stop for the user to read and edit it; the
-status stays as it is until they approve (next step).
+listing what changed) into the plan file Plan Mode names. **No Plan Mode:** write
+`specs/<current>/plan.md`.
+
+`planning.review`: `off` → skip the review; `on` → always; `auto` (default) → skip it when the
+spec's `**Size:**` is `S`. Otherwise spawn `sdd:plan-reviewer` (Agent tool) with `mode: plan`, the
+feature folder, the path of the plan just written and the affected projects (name, kind, path). Fix
+every **P1** in that file and review again; at most 2 rounds. A P1 still open after that → list it
+under *Open questions* for the user to decide. Before the next step, tell the user the verdict, the
+P1 fixed and the P2/P3 left (not written into the plan). A revision after the user's feedback is not
+reviewed again.
+
+### 6. Approve, save, advance
+
+**Plan Mode:** call `ExitPlanMode` (rejected with feedback → revise the plan file and call again,
+as often as needed), and once approved write the plan **verbatim** to `specs/<current>/plan.md`
+(without the changes line) and the research notes step 2 kept. Approval means "save the plan", not
+"build it" — stop there.
+**No Plan Mode:** stop for the user to read and edit `specs/<current>/plan.md`; the status stays as
+it is until they approve (next step).
 
 Then `sdd doc status spec planned` (a later status stays) — in Plan Mode only after the approval;
 without Plan Mode only when the user says the plan is approved, otherwise report it as a draft.

@@ -11,7 +11,7 @@ description, per affected project. Record it with `sdd spec size <S|M|L>`.
 `planning` in `specs/capabilities.yml` changes the defaults below: `research: off` runs no agent,
 `review: on | off` overrides the last column, `agents` adds agents to every size but `XL`.
 
-| Size | Signals | Research agents | Plan review in `/sdd:tasks` |
+| Size | Signals | Research agents | Plan review in `/sdd:plan` and `/sdd:tasks` |
 |---|---|---|---|
 | `S` | 1–3 files, one module, a bug fix | `codebase-surveyor` | no |
 | `M` | 4–15 files, one project or a simple change across two | + `history-analyst`; + `docs-researcher` when a library or a linked source is involved | yes |
