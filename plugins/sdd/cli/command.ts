@@ -1,5 +1,6 @@
 // The contract every SDD CLI command implements, and the helpers they share. Pure (no node: imports),
 // so command files load in `claude plugin test`; context.ts gives them the real files at run time.
+import { defaultBranchOf } from '../core/diff.ts'
 import { parseSpec } from '../core/parse.ts'
 import type { FeatureFiles } from '../core/features.ts'
 import type { Io } from '../core/io.ts'
@@ -70,4 +71,26 @@ export function git(ctx: Ctx, argv: string[], cwd?: string): { ok: true; out: st
   if (r === null) return { ok: false, error: `${argv[0]} could not start` }
   if (r.exitCode !== 0) return { ok: false, error: `${argv.join(' ')}: ${(r.stderr || r.stdout).trim() || 'exit ' + r.exitCode}` }
   return { ok: true, out: r.stdout }
+}
+
+const hasRef = (ctx: Ctx, ref: string, cwd?: string) => ctx.run(['git', 'rev-parse', '--verify', '--quiet', ref], cwd)?.exitCode === 0
+
+export function defaultBranch(ctx: Ctx, cwd?: string): string | null {
+  const symbolic = ctx.run(['git', 'symbolic-ref', '--short', '--quiet', 'refs/remotes/origin/HEAD'], cwd)
+  return defaultBranchOf(symbolic?.exitCode === 0 ? symbolic.stdout : null, (b) => hasRef(ctx, 'refs/heads/' + b, cwd))
+}
+
+// The branch `branch` is stacked on (`git config branch.<branch>.stack-parent`, written by the tool
+// that cut it): the feature's diff and PR are against it. null when unset, the default branch, gone,
+// or already merged into the default branch.
+export function stackParent(ctx: Ctx, branch: string, def: string | null, cwd?: string): { name: string; ref: string } | null {
+  if (!branch) return null
+  const set = ctx.run(['git', 'config', '--get', `branch.${branch}.stack-parent`], cwd)
+  const name = set?.exitCode === 0 ? set.stdout.trim() : ''
+  if (!name || name === def) return null
+  const ref = hasRef(ctx, 'refs/heads/' + name, cwd) ? name : hasRef(ctx, 'refs/remotes/origin/' + name, cwd) ? 'origin/' + name : null
+  if (!ref) return null
+  const target = def && hasRef(ctx, 'refs/remotes/origin/' + def, cwd) ? 'origin/' + def : def
+  if (target && ctx.run(['git', 'merge-base', '--is-ancestor', ref, target], cwd)?.exitCode === 0) return null
+  return { name, ref }
 }

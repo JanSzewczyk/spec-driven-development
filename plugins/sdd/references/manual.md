@@ -111,10 +111,14 @@ has it → append the next letter of the slug's last word until unique, at most 
 ## `sdd feature diff`
 
 ```bash
-base=$(git merge-base HEAD <default-branch>)
+base=$(git merge-base HEAD <base-branch>)
 git diff "$base" -- . ':(exclude,glob)<glob>' …   # committed + uncommitted changes
 git ls-files --others --exclude-standard          # new files, part of the feature too
 ```
+
+`<base-branch>`: `git config branch.<branch>.stack-parent` when that branch exists (locally or on
+`origin`) and is not yet merged into the default branch — the PR then targets it too; else the default
+branch.
 
 `<glob>` = the `generated` globs of `capabilities.yml`, applied to the untracked list too; never flag
 a path that matches one. Projects with `repo: true`: the same in each sibling repo that is on the

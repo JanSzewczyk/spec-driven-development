@@ -17,7 +17,7 @@ read [manual.md](${CLAUDE_PLUGIN_ROOT}/references/manual.md) once and do every `
 ## The feature diff
 
 `sdd feature diff --by-project` prints it: per repository (the spec repo, and each sibling repository
-on the feature branch) the merge base, the changed, uncommitted and untracked files with their project
+on the feature branch) the merge base (with the default branch, or with the branch's `stack-parent`), the changed, uncommitted and untracked files with their project
 and task, the generated globs left out, and the `git diff` command that shows the patch. Every step
 and every agent uses that definition; agents may run `sdd feature diff` themselves.
 
@@ -83,6 +83,10 @@ Commit what is left with `actions.commit` and open the PR with `actions.pr`
 (`skill:` / `agent:` / `command:`). Unset → do it yourself: `git add -- <confirmed files>`,
 `git commit` with the title and the trailer `Epic: <EPIC>` (nothing left → no commit), `gh pr create`
 with the body from `sdd review show`. After `actions.commit` → `sdd git trailer Epic`.
+
+**PR base:** `sdd review show` names a `PR base` for a stacked branch: open the PR against it
+(`gh pr create --base <parent>`, or tell `actions.pr`), never against the default branch — the review
+covered only what is above the parent. The parent is not on `origin` → say so and ask.
 
 **Several repositories:** confirm once for all, then commit and open a PR in every touched repo (the
 spec repo's PR also carries `specs/<slug>/`) and add a "Related PRs" list to every PR body.

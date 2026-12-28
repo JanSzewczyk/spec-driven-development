@@ -3,6 +3,7 @@ import { fakeCtx } from './fake-ctx.ts'
 import { command as trailer } from '../cli/commands/git-trailer.ts'
 import { command as commitDocs } from '../cli/commands/git-commit-docs.ts'
 import { command as repoPrepare } from '../cli/commands/repo-prepare.ts'
+import { command as featureDiff } from '../cli/commands/feature-diff.ts'
 
 const SPEC = '# Feature: Login\n**Branch:** feat/login\n**Status:** in-progress\n'
 const PLAN = '# Plan\n**Status:** in-progress\n'
@@ -61,4 +62,27 @@ test('repo prepare: already there, dirty tree stops, else the branch is created 
   ) as any
   expect(created.data.action).toBe('created from main')
   expect((repoPrepare.run(fakeCtx(files()), ['web'], {}) as any).data.note).toContain('not a sibling')
+})
+
+test('feature diff: a stacked branch is measured against its stack-parent, not the default branch', () => {
+  const runs = (merged: number) => ({
+    'git symbolic-ref --short --quiet refs/remotes/origin/HEAD': { stdout: 'origin/main\n' },
+    'git config --get branch.feat/login.stack-parent': { stdout: 'feat/setup\n' },
+    'git rev-parse --verify --quiet refs/heads/feat/setup': {},
+    'git rev-parse --verify --quiet refs/remotes/origin/main': {},
+    'git rev-parse --verify --quiet origin/main': {},
+    'git merge-base --is-ancestor feat/setup origin/main': { exitCode: merged },
+    'git merge-base HEAD feat/setup': { stdout: 'parent123\n' },
+    'git merge-base HEAD origin/main': { stdout: 'main456\n' },
+    'git diff --name-status -M parent123': { stdout: 'M\tapps/web/a.ts\n' },
+    'git diff --name-status -M main456': { stdout: 'M\tsetup.ts\nM\tapps/web/a.ts\n' },
+    'git ls-files --others --exclude-standard': { stdout: '' },
+  })
+  const only = () => ({ ...files(), 'specs/capabilities.yml': 'format: 4\nprojects:\n  - name: web\n    path: apps/web\n' })
+  const stacked = featureDiff.run(fakeCtx(only(), 'feat/login', runs(1)), [], {}) as any
+  expect(stacked.data.repos[0].files.map((f: any) => f.path)).toEqual(['apps/web/a.ts'])
+  expect(stacked.text).toContain('merge base with feat/setup, the stack parent')
+  // The parent already landed in the default branch: the default branch is the base again.
+  const landed = featureDiff.run(fakeCtx(only(), 'feat/login', runs(0)), [], {}) as any
+  expect(landed.data.repos[0].base).toBe('main456')
 })
