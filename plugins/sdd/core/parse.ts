@@ -195,6 +195,16 @@ export function parseTasks(text: string): Task[] {
   return tasks
 }
 
+// tasks.md of the first SDD versions: stories of `- id: T1.1` items in ```yaml blocks, no `### T<n>:`.
+// null for any other file; else whether every item is done.
+export function yamlListTasks(text: string): { done: boolean } | null {
+  if (parseTasks(text).length > 0) return null
+  const blocks = [...text.matchAll(/^```ya?ml\s*$([\s\S]*?)^```\s*$/gm)].map((m) => m[1]).join('\n')
+  const items = blocks.split(/^\s*-\s+id:\s*T\d/m).slice(1)
+  if (items.length === 0) return null
+  return { done: items.every((i) => /^\s+status:\s*["']?done\b/m.test(i)) }
+}
+
 function unquote(v: string): string {
   return v.replace(/^["']|["']$/g, '')
 }

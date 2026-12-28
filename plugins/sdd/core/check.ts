@@ -1,6 +1,7 @@
 // Pure rules behind `/sdd:doctor check`: everything takes already-read text and probe results, so
 // the same code runs in the doctor tool and in tests. No mods API in here.
-import { parseEpicId, parsePlan, parseReview, parseSpec, parseTasks } from './parse.ts'
+import { parseEpicId, parsePlan, parseReview, parseSpec, parseTasks, yamlListTasks } from './parse.ts'
+import { unfilledTestingSection } from './init.ts'
 import type { Task } from './parse.ts'
 import { headings, implementationProjects, isMap, loadCapabilities, overrides, planningAgents, reviewChecks, section, sectionLines, stripComments, text } from './capabilities.ts'
 import type { Capabilities, Project, YamlMap } from './capabilities.ts'
@@ -23,6 +24,8 @@ import {
   SPEC_STATUSES,
   SPEC_TEMPLATE_PLACEHOLDERS,
   SPEC_TEMPLATE_SECTIONS,
+  SPEC_TEMPLATE_VERIFIED,
+  SDD_SETUP_FILES,
   SDD_FORMAT,
   TASK_STATUSES,
   WORKFLOW_MARKER,
@@ -45,6 +48,7 @@ export type GitProbe = {
   clean: boolean | null // null: not a repository
   gh: boolean | null // gh on PATH; null: not probed
   ghAuth: boolean | null // null: not probed (offline, or gh missing)
+  dirty?: string[] // the uncommitted and untracked paths when not clean
 }
 export type Snapshot = {
   mode: Mode
@@ -56,6 +60,8 @@ export type Snapshot = {
   legacy: string[] // legacy files found: specs/_constitution.md, specs/_template.md, .claude/capabilities.md
   features: FeatureFiles[]
   settings: string | null // .claude/settings.json, null when absent
+  localSettings?: string | null // .claude/settings.local.json
+  userSettings?: string | null // ~/.claude/settings.json
   git: GitProbe
   paths: Record<string, boolean> // project and sibling paths -> exists
   tools: Record<string, boolean> // ToolNeed.key -> resolvable
@@ -100,7 +106,7 @@ export function needs(constitution: string | null, caps: Capabilities | null): {
 
 function finish(id: number, name: string, findings: Finding[], summary: string): CheckResult {
   const status: Level = findings.some((f) => f.level === 'fail') ? 'fail' : findings.length > 0 ? 'warn' : 'pass'
-  return { id, name, status, summary, findings }
+  return { id, name, status, summary: status === 'pass' ? summary : `${findings.length} finding(s)`, findings }
 }
 
 const warn = (text: string, fix?: Finding['fix']): Finding => (fix ? { level: 'warn', text, fix } : { level: 'warn', text })
@@ -122,6 +128,7 @@ function checkConstitution(s: Snapshot): CheckResult {
     if (filled.length === 0) f.push(warn('commands table has no project row'))
     for (const r of filled) if (!r.commands.test) f.push(warn(`project "${r.project}" has no \`test\` command (fix via \`/sdd:constitution\`)`))
   }
+  if (s.capabilities !== null && s.constitution.includes(LEGACY_CAPABILITIES_PATH)) f.push(warn(`still mentions ${LEGACY_CAPABILITIES_PATH}, which is now ${CAPABILITIES_PATH} (fix via \`/sdd:constitution\`)`))
   return finish(1, name, f, 'sections and commands table present')
 }
 
@@ -133,7 +140,10 @@ function checkTemplate(s: Snapshot): CheckResult {
   }
   const f: Finding[] = []
   const titles = headings(s.template).map((h) => h.title.toLowerCase())
-  for (const sec of SPEC_TEMPLATE_SECTIONS) if (!titles.some((t) => t.includes(sec.toLowerCase()))) f.push(warn(`section "${sec}" missing`))
+  for (const sec of SPEC_TEMPLATE_SECTIONS) if (!titles.some((t) => t.includes(sec.toLowerCase()))) f.push(warn(`section "${sec}" missing`, 'init'))
+  if (!/^\*\*Size:\*\*/m.test(s.template)) f.push(warn('`**Size:**` line missing (`/sdd:clarify` sets it)', 'init'))
+  if (titles.some((t) => t.includes('acceptance criteria')) && !SPEC_TEMPLATE_VERIFIED.test(s.template)) f.push(warn('acceptance criteria do not say how each is verified ("verified by")', 'init'))
+  if (unfilledTestingSection(s.template)) f.push(warn('section "Testing guidelines" is left from an older template and no step fills it', 'init'))
   for (const p of SPEC_TEMPLATE_PLACEHOLDERS) if (!s.template.includes(p)) f.push(warn(`placeholder ${p} missing (\`/sdd:spec\` fills it)`))
   if (!/^\*\*Branch:\*\*/m.test(s.template)) f.push(warn('`**Branch:**` line missing (every command finds the feature by it)'))
   return finish(2, name, f, 'sections and placeholders present')
@@ -155,6 +165,39 @@ function roleFindings(key: string, v: unknown, legacy: boolean): Finding[] {
   return Object.entries(v).flatMap(([role, x]) => {
     if (!ROLE_KEYS.includes(role)) return [warn(`${key}: unknown key "${role}" (${ROLE_KEYS.join(', ')})`)]
     return text(x) !== '' && !ROLE_VALUES[role].test(text(x)) ? [warn(`${key}.${role}: "${text(x)}" is not ${ROLE_FLOW[role]}`)] : []
+  })
+}
+
+function enabledPlugins(text: string | null | undefined): [string, boolean][] {
+  try {
+    const map = JSON.parse(text ?? '')?.enabledPlugins
+    return map && typeof map === 'object' ? Object.entries(map).map(([k, v]) => [k, v !== false]) : []
+  } catch {
+    return []
+  }
+}
+
+// An installed plugin whose skill or agent the configuration names still has to be enabled: in this
+// project, or for everyone who works on it.
+function enabledFindings(s: Snapshot, caps: Capabilities): Finding[] {
+  const refs = new Map<string, string>()
+  for (const r of flowRefs(caps)) {
+    const key = r.kind + ':' + r.name
+    if (r.kind !== 'command' && r.name.includes(':') && s.flows[key] === true) refs.set(r.name.slice(0, r.name.indexOf(':')), key)
+  }
+  const scopes = [s.localSettings, s.settings, s.userSettings].map(enabledPlugins)
+  if (scopes.every((list) => list.length === 0)) return []
+  const project = scopes[1]
+  return [...refs].flatMap(([plugin, ref]) => {
+    const value = (list: [string, boolean][]) => {
+      const own = list.filter(([k]) => k.split('@')[0] === plugin)
+      return own.length ? own.some(([, v]) => v) : undefined
+    }
+    const [local, shared, user] = scopes.map(value)
+    const effective = local ?? shared ?? user
+    if (effective !== true) return [warn(`${ref}: plugin "${plugin}" is installed but not enabled for this project: enable it (\`/plugin\`)`)]
+    if (shared === undefined && project.length > 0) return [warn(`${ref}: plugin "${plugin}" is enabled only in your own settings; .claude/settings.json lists this project's plugins without it, so teammates do not get it: add it to \`enabledPlugins\``)]
+    return []
   })
 }
 
@@ -244,6 +287,7 @@ function checkCapabilities(s: Snapshot, caps: Capabilities | null): CheckResult 
     else if (Number(s.workflow.match(WORKFLOW_MARKER)?.[1] ?? 0) < WORKFLOW_VERSION) f.push(warn(`${WORKFLOW_PATH} is older than the template (version ${WORKFLOW_VERSION}): run \`/sdd:doctor init\``, 'init'))
   }
 
+  f.push(...enabledFindings(s, caps))
   for (const r of flowRefs(caps)) {
     if (r.kind === 'command') continue
     if (s.flows[r.kind + ':' + r.name] === false) {
@@ -268,14 +312,16 @@ function checkGit(s: Snapshot, caps: Capabilities | null): CheckResult {
   const g = s.git
   if (!g.isRepo) return finish(4, name, [fail('not a git repository (`.git` missing)')], '')
   const f: Finding[] = []
-  if (g.clean === false) f.push(warn('working tree is not clean'))
+  const setupOnly = g.clean === false && (g.dirty?.length ?? 0) > 0 && g.dirty!.every((p) => SDD_SETUP_FILES.test(p))
+  if (g.clean === false && !setupOnly) f.push(warn('working tree is not clean'))
+  const present = setupOnly ? 'repository present, SDD setup files not committed yet' : 'repository present'
   // `gh` opens the PR only when no `pr` action is configured.
   const prAction = caps !== null && text(section(caps, 'actions').pr) !== ''
-  if (prAction) return finish(4, name, f, 'repository present (`actions.pr` is set, gh not needed)')
+  if (prAction) return finish(4, name, f, present + ' (`actions.pr` is set, gh not needed)')
   if (g.gh === false) f.push(warn('`gh` not found on PATH (needed for the PR unless `actions.pr` is set)'))
   else if (g.ghAuth === false) f.push(warn('`gh auth status` failed: run `gh auth login`'))
   const skipped = g.gh === null || (g.gh && g.ghAuth === null)
-  return finish(4, name, f, 'repository present' + (skipped ? ' (gh not probed)' : ''))
+  return finish(4, name, f, present + (skipped ? ' (gh not probed)' : ''))
 }
 
 function checkTooling(s: Snapshot, caps: Capabilities | null): CheckResult {
@@ -375,7 +421,11 @@ function checkFeatures(s: Snapshot, caps: Capabilities | null): CheckResult {
       if (!PLAN_STATUSES.includes(plan.status)) f.push(fail(`${at}plan.md: \`**Status:**\` "${plan.status}" is not one of ${PLAN_STATUSES.join(' | ')}`))
       if (plan.missing.length > 0) f.push(warn(`${at}plan.md: empty or missing ${plan.missing.join(', ')}`))
     }
-    if (ft.tasks !== null) {
+    const old = ft.tasks === null ? null : yamlListTasks(ft.tasks)
+    if (old) {
+      // A finished feature of the first format is history; an open one has to be converted.
+      if (!old.done && parseSpec(ft.spec ?? '').status !== 'done') f.push(fail(`${at}tasks.md: the old yaml-list format with unfinished tasks: \`/sdd:doctor init\` converts it`, 'init'))
+    } else if (ft.tasks !== null) {
       const tasks = parseTasks(ft.tasks)
       const epic = parseEpicId(ft.tasks)
       if (!epic) f.push(warn(`${at}tasks.md: no \`**Epic:**\` id: run \`/sdd:doctor init\` to assign one`, 'init'))

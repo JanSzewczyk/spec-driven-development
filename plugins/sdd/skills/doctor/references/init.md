@@ -2,8 +2,8 @@
 
 Create or repair the per-project artifacts. Write under the **repo root** (cwd); read
 templates from `${CLAUDE_PLUGIN_ROOT}/skills/doctor/templates/`. Print one status line per
-artifact (created / skipped / merged). Never overwrite an existing `specs/constitution.md`,
-`specs/template.md`; never touch the root `CLAUDE.md`.
+artifact (created / skipped / merged). Never overwrite an existing `specs/constitution.md` or
+`specs/template.md` (step 2 only adds to the template); never touch the root `CLAUDE.md`.
 
 `sdd` is the SDD CLI (`sdd help`); it reads the templates and the plugin version itself. Exit `127`
 (no Node.js 22.18+) → do its step by hand as written next to it.
@@ -50,7 +50,8 @@ linter). Confirm it is runnable (on `$PATH`, via the package manager, or a repo-
   one row per project (`Project`, `Path`, `test`, `coverage`, `typecheck`, `lint`,
   `dev` (starts the app locally) if declared), each command runnable from this repo's root (`cd apps/api && uv
   run pytest`); remove the example rows; empty cell when nothing found. Present → leave untouched.
-- `specs/template.md` absent → `cp` [specs/template.md](../templates/specs/template.md) verbatim. Present → skip.
+- `specs/template.md` absent → `cp` [specs/template.md](../templates/specs/template.md) verbatim. Present →
+  `sdd init template` (adds only what this version needs; report what it added and removed).
 - Legacy renames, only when the new path is absent: `specs/_constitution.md` →
   `specs/constitution.md`, `specs/_template.md` → `specs/template.md`. `.claude/capabilities.md` is
   migrated like `specs/capabilities.md` (step 3).
@@ -111,8 +112,15 @@ otherwise do not touch `.claude/settings.json`. `sdd init settings` makes the on
    (`../mobile-app`) not yet listed. Never remove or reorder entries; leave every other key as is.
 4. Write with 2-space indent and a trailing newline.
 
-## 5. Epic ids in existing specs
-Each `specs/*/tasks.md` without a `**Epic:**` line gets one: `sdd epic suggest <slug>` (capital
+## 5. Existing specs
+
+**Old `tasks.md`.** A finding about the yaml-list format (`- id: T1.1` in ```` ```yaml ```` blocks, unfinished
+items): rewrite that file in the shape of step 4 of `/sdd:tasks` (`${CLAUDE_PLUGIN_ROOT}/skills/tasks/SKILL.md`):
+one `### T<n>:` per item with its title, files and status (`done` stays `done`, anything else `draft`),
+`project` from `projects`, `acceptance` with the spec's AC ids its old text serves, and the old text as
+`scope`. Show the diff and ask before going on. A finished one is left as it is.
+
+**Epic ids.** Each `specs/*/tasks.md` with `### T<n>:` tasks and no `**Epic:**` line gets one: `sdd epic suggest <slug>` (capital
 letters from the slug, unique across specs, as in step 3 of `/sdd:tasks`), inserted under the
 `**Spec:** … **Plan:** …` line. Leave everything else in the file as it is. Mention in the report that old commits carry no
 `Task:` trailers.

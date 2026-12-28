@@ -49,12 +49,12 @@ into one or two Bash calls.
 | 4 | Git + gh | ✅ | repository present |
 | 5 | Tooling | ⚠️ | 1 finding |
 | 6 | Sibling repositories | ✅ | no sibling repositories |
-| 7 | Feature specs | ✅ | 2 feature(s) valid |
+| 7 | Feature specs | ✅ | 2 feature(s) consistent |
 
 ## Findings
 
 **3 · `specs/capabilities.yml`**
-- ⚠️ `format` is 2, this version writes 3 · 🔧 init
+- ⚠️ `format` is 3, this version writes 4 · 🔧 init
 - ⚠️ `review.ci` is not set · 🔧 init
 
 **5 · Tooling**
