@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 import { parseCommandTable } from '../core/constitution.ts'
+import { addRule } from '../core/doc-edit.ts'
+import { rulesOf } from '../core/markdown.ts'
 
 const section = (body: string) => `# Project Constitution\n\n## 2. Run/build commands\n\n${body}\n\n## 3. Architecture\n`
 
@@ -30,4 +32,38 @@ Other commands:
 | \`storybook\` | \`storybook dev\` |`))
   expect(rows?.map((r) => r.project)).toEqual(['root'])
   expect(rows?.[0].commands.test).toBe('npm test')
+})
+
+const RULES = `# Project Constitution
+
+## 5. WHAT NOT TO DO ⛔
+
+<!-- Every entry needs a "Why". -->
+
+### Example template for new entries
+
+> ### DO NOT use \`npm install\` — only \`pnpm\`
+>
+> **Why:** the sample entry of the template.
+
+> ### DO NOT use arrow functions for named functions
+>
+> **Why:** consistency.
+
+> ### DO NOT use \`Type[]\`
+>
+> **Why:** one form.
+
+---
+
+## 6. Testing philosophy
+`
+
+test('§5: rules written as blockquotes count, the template sample under "Example" does not', () => {
+  expect(rulesOf(RULES)).toEqual([
+    { title: 'DO NOT use arrow functions for named functions', body: '**Why:** consistency.' },
+    { title: 'DO NOT use `Type[]`', body: '**Why:** one form.' },
+  ])
+  const dup = addRule(RULES, { title: 'use Type[]', why: 'x', incident: '' }) as { ok: boolean; error: string }
+  expect(dup.error).toContain('already has')
 })
