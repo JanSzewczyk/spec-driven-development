@@ -1,30 +1,31 @@
 // `sdd feature diff`: the feature's changed files per repository since the merge base with the default branch.
 import { generatedPaths, loadCapabilities } from '../../core/capabilities.ts'
-import { defaultBranchOf, renderDiff, repoDiff } from '../../core/diff.ts'
+import { renderDiff, repoDiff } from '../../core/diff.ts'
 import type { RepoDiff } from '../../core/diff.ts'
 import { parseSpec, parseTasks } from '../../core/parse.ts'
-import { featureFor, fail, git, isResult } from '../command.ts'
+import { defaultBranch, featureFor, fail, git, isResult, stackParent } from '../command.ts'
 import type { Command, Ctx } from '../command.ts'
 
 function repoInput(ctx: Ctx, name: string, path: string, base?: string) {
   const cwd = path === '.' ? undefined : path
-  const symbolic = ctx.run(['git', 'symbolic-ref', '--short', '--quiet', 'refs/remotes/origin/HEAD'], cwd)
-  const has = (b: string) => ctx.run(['git', 'rev-parse', '--verify', '--quiet', 'refs/heads/' + b], cwd)?.exitCode === 0
-  const def = base ?? defaultBranchOf(symbolic?.exitCode === 0 ? symbolic.stdout : null, has)
-  if (!def) return { error: 'no default branch found (origin/HEAD, main or master); pass --base <ref>' }
-  const remote = ctx.run(['git', 'rev-parse', '--verify', '--quiet', 'origin/' + def], cwd)?.exitCode === 0
-  const mb = git(ctx, ['git', 'merge-base', 'HEAD', remote && !base ? 'origin/' + def : def], cwd)
+  const def = defaultBranch(ctx, cwd)
+  const branch = cwd ? (ctx.run(['git', 'branch', '--show-current'], cwd)?.stdout.trim() ?? '') : ctx.branch()
+  const parent = base ? null : stackParent(ctx, branch, def, cwd)
+  const against = base ?? parent?.name ?? def
+  if (!against) return { error: 'no default branch found (origin/HEAD, main or master); pass --base <ref>' }
+  const remote = ctx.run(['git', 'rev-parse', '--verify', '--quiet', 'origin/' + against], cwd)?.exitCode === 0
+  const mb = git(ctx, ['git', 'merge-base', 'HEAD', parent ? parent.ref : remote && !base ? 'origin/' + against : against], cwd)
   if (!mb.ok) return { error: mb.error }
   const ns = git(ctx, ['git', 'diff', '--name-status', '-M', mb.out.trim()], cwd)
   const un = git(ctx, ['git', 'ls-files', '--others', '--exclude-standard'], cwd)
   if (!ns.ok) return { error: ns.error }
-  return { name, path, base: mb.out.trim(), defaultBranch: def, nameStatus: ns.out, untracked: un.ok ? un.out : '' }
+  return { name, path, base: mb.out.trim(), defaultBranch: against, stacked: parent !== null, nameStatus: ns.out, untracked: un.ok ? un.out : '' }
 }
 
 export const command: Command = {
   group: 'feature',
   action: 'diff',
-  summary: 'the feature diff: changed, uncommitted and untracked files per repository since the merge base, generated globs left out, with project and task per file',
+  summary: 'the feature diff: changed, uncommitted and untracked files per repository since the merge base with the default branch (or the stack-parent of the branch), generated globs left out, with project and task per file',
   usage: '[--by-project | --by-task] [--base <ref>] [--feature <slug>]',
   readOnly: true,
   run(ctx, _args, flags) {

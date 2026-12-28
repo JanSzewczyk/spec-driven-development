@@ -11,6 +11,7 @@ export type Publish = {
   trailer: string
   prTitle: string
   prBody: string
+  prBase: string // the stack parent the PR targets; '' = the default branch
 }
 
 // `git status --porcelain` → paths (a rename keeps the new path).
@@ -21,7 +22,7 @@ export function porcelainPaths(out: string): { path: string; untracked: boolean 
     .map((l) => ({ path: l.slice(3).split(' -> ').pop()!.replace(/^"|"$/g, ''), untracked: l.startsWith('??') }))
 }
 
-export function publishPlan(input: { slug: string; epic: string; spec: string; plan: string | null; porcelain: string; changedByTasks: string[]; detail: ReviewDetail | null }): Publish {
+export function publishPlan(input: { slug: string; epic: string; spec: string; plan: string | null; porcelain: string; changedByTasks: string[]; detail: ReviewDetail | null; prBase?: string }): Publish {
   const s = parseSpec(input.spec)
   const summary = tidy(findSection(input.spec, 'Summary', 2)?.body ?? '').replace(/\s+/g, ' ')
   const first = (summary.match(/^[^.!?]*[.!?]?/)?.[0] ?? summary).replace(/[.!?]$/, '').trim()
@@ -48,7 +49,7 @@ export function publishPlan(input: { slug: string; epic: string; spec: string; p
     '',
     `Spec: \`specs/${input.slug}/spec.md\` · Review: \`specs/${input.slug}/review.md\``,
   ].join('\n')
-  return { stage, other, commitTitle: title, trailer: `Epic: ${input.epic}`, prTitle: title, prBody: body }
+  return { stage, other, commitTitle: title, trailer: `Epic: ${input.epic}`, prTitle: title, prBody: body, prBase: input.prBase ?? '' }
 }
 
 export function renderReview(d: ReviewDetail, p: Publish | null): string {
@@ -60,7 +61,7 @@ export function renderReview(d: ReviewDetail, p: Publish | null): string {
   out.push('', '## Blockers', ...(d.blockers.length ? d.blockers.map((b, i) => `${i + 1}. ${b.mustFix ? 'must fix' : 'acceptable'}: ${b.text}${b.check ? ` — ${b.check}` : ''}${b.task ? ` · ${b.task}` : ''}`) : ['- none']))
   if (d.accepted.length) out.push('', '## Accepted', ...d.accepted.map((a) => `- ${a}`))
   if (p) {
-    out.push('', '## Publish (READY)', `Commit: \`${p.commitTitle}\` + trailer \`${p.trailer}\``, `PR title: \`${p.prTitle}\``, '', 'Stage exactly:', ...(p.stage.length ? p.stage.map((f) => `- ${f}`) : ['- nothing (no commit)']))
+    out.push('', '## Publish (READY)', `Commit: \`${p.commitTitle}\` + trailer \`${p.trailer}\``, `PR title: \`${p.prTitle}\``, ...(p.prBase ? [`PR base: \`${p.prBase}\` (stack parent, not the default branch)`] : []), '', 'Stage exactly:', ...(p.stage.length ? p.stage.map((f) => `- ${f}`) : ['- nothing (no commit)']))
     if (p.other.length) out.push('', 'Not the feature\'s (never staged without asking):', ...p.other.map((f) => `- ${f}`))
     out.push('', 'PR body:', '```markdown', p.prBody, '```')
   }
