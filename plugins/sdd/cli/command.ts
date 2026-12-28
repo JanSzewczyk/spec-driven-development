@@ -19,6 +19,8 @@ export interface Ctx {
   read(rel: string): string | null
   write(rel: string, text: string): void
   exists(rel: string): boolean
+  mkdir(rel: string): void
+  copy(from: string, rel: string): boolean // a file (any path, any content) into the repository
   readAbs(path: string): string | null // a file outside the repository (installed plugins, templates)
   list(abs: string): { name: string; dir: boolean }[] // [] when the directory is absent
   home(): string

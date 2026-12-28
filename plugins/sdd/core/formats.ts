@@ -46,6 +46,7 @@ export const ACTION_KEYS = Object.keys(props.actions.properties)
 export const DEVELOPER_TESTS_VALUES = strings(impl.developer_tests.enum)
 export const TESTS_VALUES = strings(review.tests.enum)
 export const PUBLISH_VALUES = strings(review.publish.enum)
+export const EVIDENCE_VALUES = strings(review.evidence.enum)
 export const CI_VALUES = strings(review.ci.enum)
 
 // The two roles of a task: skill:<name> | agent:<name> | command:<shell>, else in-session (code) or none (tests).
@@ -71,9 +72,10 @@ export const REVIEW_KEYS: Record<string, RegExp> = {
   tests: oneOf(TESTS_VALUES),
   publish: oneOf(PUBLISH_VALUES),
   default: new RegExp(review.default.pattern),
+  evidence: oneOf(EVIDENCE_VALUES),
   ci: oneOf(CI_VALUES), // whether the sdd-check GitHub workflow is wanted
 }
-export const REVIEW_DEFAULTS: Record<string, string> = { tests: review.tests.default, publish: review.publish.default, default: review.default.default }
+export const REVIEW_DEFAULTS: Record<string, string> = { tests: review.tests.default, publish: review.publish.default, default: review.default.default, evidence: review.evidence.default }
 // `planning:` keys with one value; `agents` is checked apart.
 export const PLANNING_KEYS: Record<string, RegExp> = {
   research: oneOf(strings(planning.research.enum)),

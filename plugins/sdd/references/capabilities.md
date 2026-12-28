@@ -40,6 +40,7 @@ still read it.
 | `review.default` | `auto` · `skill:<name>` · `agent:<name>` | `auto` | audit flow; `auto` picks the session's skills by stack |
 | `review.projects.<project>` | `skill:<name>` · `agent:<name>` | `review.default` | audit flow for that project |
 | `review.checks` | list of `skill:<name>` / `agent:<name>` | `[]` | run on every review; an agent returns `PASS` / `FAIL` / `SKIPPED`; a `FAIL` blocks READY until its findings are fixed, or accepted where their severity allows |
+| `review.evidence` | `reports` · `all` | `reports` | what of `specs/<slug>/review/` is committed: the agents' reports; `all`: also the images of the last run |
 | `review.ci` | `on` · `off` | unset: init asks | whether `.github/workflows/sdd-check.yml` is wanted |
 | `generated` | list of quoted globs | `[]` | files left out of every diff and never flagged |
 

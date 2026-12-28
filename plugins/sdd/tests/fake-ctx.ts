@@ -18,6 +18,12 @@ export function fakeCtx(files: Record<string, string>, branch = 'feat/user-login
       if (!ctx.changed.includes(rel)) ctx.changed.push(rel)
     },
     exists: (rel) => rel in files || Object.keys(files).some((f) => f.startsWith(rel.replace(/\/$/, '') + '/')),
+    mkdir: () => {},
+    copy(from, rel) {
+      if (!(from in files)) return false
+      ctx.write(rel, files[from])
+      return true
+    },
     readAbs: (path) => files[path] ?? null,
     list(dir) {
       const prefix = dir.replace(/\/$/, '') + '/'

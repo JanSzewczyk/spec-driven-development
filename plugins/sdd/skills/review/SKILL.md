@@ -31,9 +31,10 @@ the `review` and `actions` configuration and the §2 commands. **STOP:** → sto
 
 ### 2. Verify
 
-Note `git status --porcelain --untracked-files=all`. The checks share one working tree, so they run in
-this order; each agent's prompt says: change no file of the repository (no formatter, fixer or code
-generator).
+`sdd review run` opens this run's folder, `specs/<slug>/review/run-<n>/`, and names each agent's report
+file with its first line. Then note `git status --porcelain --untracked-files=all`. The checks share one
+working tree, so they run in this order; each agent's prompt says: change no file of the repository (no
+formatter, fixer or code generator), a check's evidence folder excepted.
 
 1. **In one message**, and wait for all of it:
    - **Tests** (`tests: run`): for each project the diff touches, its `coverage` command from §2 (else
@@ -49,9 +50,17 @@ generator).
    app.
 
 Brief each agent of steps 1 and 3 with the spec's AC, the touched projects and the diff; a check also
-with how to start the app (`dev` in §2). A check returns `PASS | FAIL | SKIPPED`, its findings, each
-with a severity (`critical`, `major` or `minor`; "low" is minor), and `AC unmet: <ids>` or
-`AC unmet: none`. `skill:` entries are not run here: pass them to the reviewer.
+with how to start the app (`dev` in §2) and its evidence folder: "save every screenshot and other
+evidence there, not in a temp folder, with names that say what they show (`menu-keyboard-375.png`), and
+cite the file at each finding and flow; no secrets or personal data in them".
+
+A check returns `PASS | FAIL | SKIPPED`, its findings, each with a severity (`critical`, `major` or
+`minor`; "low" is minor), and `AC unmet: <ids>` or `AC unmet: none`. `skill:` entries are not run here: pass them to the reviewer.
+
+**Save the reports.** As each agent returns, write its whole reply verbatim to its report file, under the
+first line `sdd review run` gave (an agent that did not run gets no file). After the last one,
+`sdd review collect`: it moves evidence left in a temp folder next to the report and lists what is
+missing: tell the user, do not re-run the agent for it.
 
 Run `git status` again: a file that was clean before and is changed now was rewritten by a run
 (a dev server's generated types) → `git restore` it and say so.
@@ -60,9 +69,9 @@ Run `git status` again: a file that was clean before and is changed now was rewr
 
 Invoke `reviewer` (Agent tool) once with: the feature folder and `review.md` path, the
 `sdd feature diff --by-project` output (changed files per project, with kind and stack from
-`projects`), every result from step 2, and the skill audits to run (`skill:` values from `review`, or
-`auto`), and the `## Accepted` list of the previous `review.md` (`sdd review show`) if there is one.
-It checks the constitution's rules, runs the skill audits, writes `review.md` and returns
+`projects`), the test and `e2e` results, the paths of this run's reports (it reads them; do not repeat
+them in the prompt), the skill audits to run (`skill:` values from `review`, or `auto`), and the
+`## Accepted` list of the previous `review.md` (`sdd review show`) if there is one. It checks the constitution's rules, runs the skill audits, writes `review.md` and returns
 `{verdict, blockers, warnings}`; each blocker says whether the user may accept it.
 
 **Accepting blockers.** Severity decides what the user may accept. Never: a failing test, an unmet AC,
@@ -87,7 +96,7 @@ Whatever the verdict:
 
 `sdd task status <complete ids> done` (the last one also sets spec and plan to `done`, so the commit
 carries it). Then `sdd review show`: it adds the files to stage (uncommitted `specs/<slug>/`,
-`review.md` and task files `/sdd:implement` did not commit), the files that are not the feature's, the
+`review.md`, the reports of every run and task files `/sdd:implement` did not commit), the files that are not the feature's, the
 commit and PR titles and the PR body. Per `publish:`:
 
 - `off` → stop; report the verdict and `review.md`.
@@ -112,7 +121,7 @@ spec repo's PR also carries `specs/<slug>/`) and add a "Related PRs" list to eve
 
 Do not commit or open a PR. List the blockers and the tasks that went back. Next: `/sdd:implement`
 (it takes them, with their blockers), then `/sdd:review`; a blocker with no task is the user's to fix.
-Report briefly: verdict, blockers, `review.md` path.
+Report briefly: verdict, blockers, the paths of `review.md` and the run folder.
 
 ## Constraints
 

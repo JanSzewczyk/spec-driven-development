@@ -410,7 +410,7 @@ export function taskWaves(tasks: Task[]): Task[][] {
 // The review: section of capabilities.yml as /sdd:review runs it, with each project's test command.
 export type ReviewFlow = { tests: string; publish: string; default: string; projects: Record<string, string>; checks: string[]; commands: Record<string, string> }
 
-const REVIEW_KEYS = new Set(['tests', 'publish', 'default', 'ci', 'checks'])
+const REVIEW_KEYS = new Set(['tests', 'publish', 'default', 'evidence', 'ci', 'checks'])
 
 export function reviewFlow(cfg: Config | null): ReviewFlow | undefined {
   const entries = cfg?.sections.find((s) => s.title === 'Review')?.entries

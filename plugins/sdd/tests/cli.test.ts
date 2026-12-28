@@ -34,6 +34,8 @@ import { command as taskGraph } from '../cli/commands/task-graph.ts'
 import { command as specNew } from '../cli/commands/spec-new.ts'
 import { command as specAcTick } from '../cli/commands/spec-ac-tick.ts'
 import { command as reviewAccept } from '../cli/commands/review-accept.ts'
+import { command as reviewCollect } from '../cli/commands/review-collect.ts'
+import { command as reviewRun } from '../cli/commands/review-run.ts'
 import { command as constitutionAddRule } from '../cli/commands/constitution-add-rule.ts'
 import { command as configMigrate } from '../cli/commands/config-migrate.ts'
 import { command as initSettings } from '../cli/commands/init-settings.ts'
@@ -45,7 +47,7 @@ import { command as gitTrailer } from '../cli/commands/git-trailer.ts'
 import { command as gitCommitDocs } from '../cli/commands/git-commit-docs.ts'
 import { command as repoPrepare } from '../cli/commands/repo-prepare.ts'
 
-const EDIT = [docStatus, specSize, taskGraph, specNew, specAcTick, reviewAccept, constitutionAddRule, configMigrate, initSettings, initTemplate, initWorkflow, gitTrailer, gitCommitDocs, repoPrepare]
+const EDIT = [docStatus, specSize, taskGraph, specNew, specAcTick, reviewAccept, reviewRun, reviewCollect, constitutionAddRule, configMigrate, initSettings, initTemplate, initWorkflow, gitTrailer, gitCommitDocs, repoPrepare]
 
 const SPEC = `# Feature: User login
 **Branch:** feat/user-login
@@ -342,7 +344,7 @@ test('every command follows the contract and shows in help', () => {
     'config get', 'config set', 'task next', 'task show', 'task status',
     'context *', 'feature diff', 'task brief', 'task check', 'task changes', 'task new-id',
     'spec ac-next', 'review show', 'constitution show', 'epic suggest', 'capabilities candidates', 'doctor check', 'research brief',
-    'doc status', 'spec size', 'task graph', 'spec new', 'spec ac-tick', 'review accept', 'constitution add-rule', 'config migrate', 'init settings', 'init template', 'init workflow',
+    'doc status', 'spec size', 'task graph', 'spec new', 'spec ac-tick', 'review accept', 'review run', 'review collect', 'constitution add-rule', 'config migrate', 'init settings', 'init template', 'init workflow',
     'git trailer', 'git commit-docs', 'repo prepare',
   ])
   for (const c of READ) expect(c.readOnly).toBe(true)

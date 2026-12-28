@@ -1,5 +1,6 @@
 // `sdd review show`: the verdict, blockers and accepted items of review.md, and on READY what to publish.
 import { generatedPaths, loadCapabilities } from '../../core/capabilities.ts'
+import { evidenceRoot } from '../../core/evidence.ts'
 import { fileList, matchesAny } from '../../core/glob.ts'
 import { parseEpicId, parseReviewDetail, parseTasks } from '../../core/parse.ts'
 import { publishPlan, renderReview } from '../../core/review.ts'
@@ -32,7 +33,7 @@ export const command: Command = {
         .filter((l) => /^( M|M |MM|A |AM| D|D )/.test(l))
         .map((l) => l.slice(3))
         .filter((p) => !p.startsWith('specs/') && !matchesAny(p, gen) && matchesAny(p, taskGlobs))
-      publish = publishPlan({ slug: feature.slug, epic: feature.tasks ? parseEpicId(feature.tasks) : '', spec: feature.spec, plan: feature.plan, porcelain: st.out, changedByTasks: changed, detail, prBase: stackParent(ctx, ctx.branch(), defaultBranch(ctx))?.name })
+      publish = publishPlan({ slug: feature.slug, epic: feature.tasks ? parseEpicId(feature.tasks) : '', spec: feature.spec, plan: feature.plan, porcelain: st.out, changedByTasks: changed, detail, evidence: ctx.exists(evidenceRoot(feature.slug)) ? evidenceRoot(feature.slug) : null, prBase: stackParent(ctx, ctx.branch(), defaultBranch(ctx))?.name })
     }
     return { ok: true, data: { ...detail, publish }, text: renderReview(detail, publish) }
   },

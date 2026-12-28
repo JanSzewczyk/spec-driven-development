@@ -83,6 +83,7 @@ export function effectiveConfig(caps: Capabilities, constitution: string | null)
   const revDefault = entry('default', text(rev.default), REVIEW_DEFAULTS.default)
   const review: ConfigEntry[] = [entry('tests', text(rev.tests), REVIEW_DEFAULTS.tests), entry('publish', text(rev.publish), REVIEW_DEFAULTS.publish), revDefault]
   review.push(...perProject(new Map(overrides(caps, 'review')), revDefault.value, false))
+  review.push(entry('evidence', text(rev.evidence), REVIEW_DEFAULTS.evidence))
   review.push(entry('ci', text(rev.ci), 'unset'))
   const checks = reviewChecks(caps)
   review.push({ key: 'checks', value: checks.length ? checks.join(', ') : 'none', source: checks.length ? 'set' : 'default' })

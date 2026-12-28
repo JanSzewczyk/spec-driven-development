@@ -235,7 +235,7 @@ export type Severity = 'critical' | 'major' | 'minor'
 export type Finding = { severity: Severity; text: string; at: string }
 export type ReviewTest = { project: string; text: string; passed: boolean | null }
 export type ReviewAudit = { name: string; label: string; result: 'PASS' | 'FAIL' | 'SKIPPED' | null; counts: string; note: string; findings: Finding[] }
-export type Blocker = { mustFix: boolean; text: string; check: string; task: string }
+export type Blocker = { mustFix: boolean; text: string; check: string; task: string; evidence?: string[] } // evidence: paths from specs/<slug>/
 export type ReviewDetail = {
   verdict: Verdict | null
   ac: { met: number; total: number; note: string } | null
@@ -253,6 +253,11 @@ function acNote(rest: string): string {
 
 const AT = /`([^`\s]+:\d[\d,\-–]*)`/ // `file:line` inside a finding
 
+// `([evidence](review/run-1/qa/01.png), [2](…))` at the end of a blocker or finding: a link into a review run.
+const EVIDENCE_LINK = /\[[^\]]*\]\((?:\.\/)?(review\/run-\d+\/[^)\s]+)\)/g
+const evidenceOf = (l: string) => [...l.matchAll(EVIDENCE_LINK)].map((m) => m[1])
+const withoutEvidence = (l: string) => (evidenceOf(l).length ? l.replace(EVIDENCE_LINK, '').replace(/\s*\([\s,;·]*\)/g, '').replace(/ {2,}(?=\S)/g, (s, at: number) => (at === 0 ? s : ' ')) : l)
+
 export function parseReviewDetail(text: string): ReviewDetail {
   const top = (title: string) => section(text, title).filter((l) => /^[-*]\s/.test(l)).map((l) => l.replace(/^[-*]\s+/, '').trim())
   const ac = section(text, 'Spec compliance').join('\n').match(/(\d+)\s*\/\s*(\d+)\s+AC\b(?:\s+met\b)?([^\n]*)/)
@@ -268,7 +273,7 @@ export function parseReviewDetail(text: string): ReviewDetail {
     else if (/[—–-]\s*respected/i.test(r)) rules.respected += 1
   }
   const audits: ReviewAudit[] = []
-  for (const line of section(text, 'Audits')) {
+  for (const line of section(text, 'Audits').map(withoutEvidence)) {
     // `- <name> (<label>): <result>`, or `- <name>: <result>`; a name may hold colons (nextjs:code-reviewer).
     const withLabel = line.match(/^[-*]\s+(\S.*?)\s+\(([^)]*)\):\s*(.*)$/)
     const bare = withLabel ? null : line.match(/^[-*]\s+([^\s:]+(?::[^\s:]+)*):\s*(.*)$/)
@@ -288,8 +293,9 @@ export function parseReviewDetail(text: string): ReviewDetail {
   }
   const blockers = top('Blockers').flatMap((b) => {
     // The task is T<n>, also written with its Epic (`ULOG-T3`).
-    const m = b.match(/^(must fix|acceptable):\s*(.+?)(?:\s+[—–]\s+(.+?))?(?:\s+·\s+(?:[A-Z][A-Z0-9]*-)?(T\d+|none))?\s*$/i)
-    return m ? [{ mustFix: m[1].toLowerCase() === 'must fix', text: m[2].trim(), check: (m[3] ?? '').trim(), task: m[4] && m[4].toLowerCase() !== 'none' ? m[4] : '' }] : []
+    const m = withoutEvidence(b).match(/^(must fix|acceptable):\s*(.+?)(?:\s+[—–]\s+(.+?))?(?:\s+·\s+(?:[A-Z][A-Z0-9]*-)?(T\d+|none))?\s*$/i)
+    const evidence = evidenceOf(b)
+    return m ? [{ mustFix: m[1].toLowerCase() === 'must fix', text: m[2].trim(), check: (m[3] ?? '').trim(), task: m[4] && m[4].toLowerCase() !== 'none' ? m[4] : '', ...(evidence.length ? { evidence } : {}) }] : []
   })
   const accepted = top('Accepted').filter((a) => !/<[^>]+>/.test(a))
   return { verdict: parseReview(text), ac: ac ? { met: Number(ac[1]), total: Number(ac[2]), note: acNote(ac[3]) } : null, tests, rules, audits, blockers, accepted }

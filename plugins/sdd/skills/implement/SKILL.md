@@ -38,8 +38,8 @@ wave: the tasks to do now), each task's project, status, `code` and `tests`, the
    Exception: the **Next** tasks are `in-progress` (a resumed run): show the changes and go on from
    them.
 3. Documentation commit: `actions.commit` set → hand it `specs/<slug>/` with the message
-   `docs(<slug>): add spec, plan and tasks`, leaving out a `review.md` that is not READY, then
-   `sdd git trailer Epic`; unset → `sdd git commit-docs` (it leaves that file out itself).
+   `docs(<slug>): add spec, plan and tasks`, leaving out a `review.md` that is not READY
+   and `review/`, then `sdd git trailer Epic`; unset → `sdd git commit-docs` (it leaves them out itself).
 4. Note what under `specs/` is still changed: it is not the implementer's when step 4.2 lists it.
 
 ## 3. Roles
