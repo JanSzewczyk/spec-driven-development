@@ -62,8 +62,9 @@ Fala to zadania przekazane razem.
 2. **Sprawdzenie.** Sesja wypisuje, co się zmieniło (`sdd task changes`), i uruchamia typecheck i lint. Commit albo edycja w `specs/` zrobione przez implementatora zatrzymują przebieg.
 3. **Testy.** Tester dostaje własny brief, raport z kodu i listę zmienionych plików. Każdy defekt wraca jako czerwony test i wiersz tabeli.
 4. **Rundy poprawek.** Tabela wraca do implementatora, potem tester sprawdza ponownie. `fix_rounds` ogranicza liczbę zwrotów na zadanie.
-5. **Bramka.** Sesja sama uruchamia test, typecheck i lint każdego dotkniętego projektu. Czerwony wynik oznacza kolejną rundę poprawek.
-6. **Commit.** Każde zadanie przechodzi w `review`, a commitowane są tylko jego pliki, z trailerem `Task: <EPIC>-T<n>` (przez `actions.commit`, gdy jest ustawione).
+5. **Bramka.** Sesja sama uruchamia test, typecheck i lint każdego dotkniętego projektu, potem jego komendę `e2e` z §2: testy end-to-end napisane w fali wykonują się tutaj. Czerwony wynik oznacza kolejną rundę poprawek.
+6. **Zapis.** Odstępstwo nazwane w raporcie albo runda poprawek, która zmieniła wartość lub mechanizm opisany w dokumentach, trafia do `plan.md` i `tasks.md`.
+7. **Commit.** Każde zadanie przechodzi w `review`, a commitowane są tylko jego pliki, z trailerem `Task: <EPIC>-T<n>` (przez `actions.commit`, gdy jest ustawione).
 
 </Steps>
 
@@ -91,7 +92,7 @@ Agenci z jednej fali dzielą drzewo robocze, więc brief każe im też edytować
 
 <Tabs>
   <TabItem label="Zawartość">
-    Reguły przebiegu, zadanie (zakres, pliki, uwagi, `uses` / `provides`), treść jego kryteriów akceptacji, podsumowanie, przypadki brzegowe i non-goals ze specu, wskazane sekcje planu, komendy projektu z §2, reguły §5 konstytucji, definicja „gotowe" i raport, którym trzeba zakończyć.
+    Reguły przebiegu, zadanie (zakres, pliki, uwagi, `uses` / `provides`), treść jego kryteriów akceptacji, podsumowanie, przypadki brzegowe i non-goals ze specu, wskazane sekcje planu, komendy projektu z §2, reguły §5 konstytucji, blokery zadania z review NOT READY, definicja „gotowe" i raport, którym trzeba zakończyć.
   </TabItem>
   <TabItem label="Reguły przebiegu">
     Bez commitów, stasha, przełączania gałęzi i pusha. Nigdy nie edytuj `specs/`. Rola code trzyma się `developer_tests`; tester nigdy nie zmienia kodu aplikacji i zostawia defekt jako czerwony test.

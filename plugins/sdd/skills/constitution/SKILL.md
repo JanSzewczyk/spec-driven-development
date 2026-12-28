@@ -31,7 +31,7 @@ Help the user fill in or update the canonical sections:
 
 1. **Tech stack** — runtime versions, framework, DB, tests, lint. Include the *Why this stack* paragraph.
 2. **Run/build commands** — one row per project: `test`, `coverage`, `typecheck`, `lint`,
-   `dev`; document non-obvious flags.
+   `e2e`, `dev`; document non-obvious flags.
 3. **Architecture** — one paragraph + Mermaid diagram. The *Boundaries we maintain* list is the high-value piece.
 4. **Code conventions** — short list + concrete good/bad code examples from the repo.
 5. **WHAT NOT TO DO ⛔** — every entry MUST include a `**Why:**` line and (when available) `**Incident:**` reference. If the user gives a rule without a reason, ask for the rationale instead of guessing. A new entry goes in with `sdd constitution add-rule --title --why --incident` (after the existing ones, refused when §5 already has it).

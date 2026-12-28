@@ -17,14 +17,14 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
     |---|---|
     | 1 | `specs/constitution.md` istnieje i jest poprawny |
     | 2 | `specs/template.md` istnieje |
-    | 3 | `specs/capabilities.yml` poprawny: YAML i wartości w dobrym formacie, nazwy `skill:` / `agent:` zainstalowane, nie zostawione na domyślnych |
+    | 3 | `specs/capabilities.yml` poprawny: YAML i wartości w dobrym formacie, nazwy `skill:` / `agent:` zainstalowane, a ich pluginy włączone, nie zostawione na domyślnych |
     | 4 | git i `gh` |
     | 5 | Narzędzia per projekt, w tym wartości `command:` |
     | 6 | Sąsiednie repozytoria |
     | 7 | Każda funkcja w `specs/`: statusy, unikalne gałęzie i id AC, pola zadań, zależności bez cykli, istniejące id kryteriów akceptacji |
   </TabItem>
   <TabItem label="init">
-    **Tworzy i naprawia.** Tworzy brakujące pliki (konstytucję, szablon, capabilities), wykrywa projekty i ich komendy `test`, `coverage`, `typecheck` i `lint`.
+    **Tworzy i naprawia.** Tworzy brakujące pliki (konstytucję, szablon, capabilities), wykrywa projekty i ich komendy `test`, `coverage`, `typecheck`, `lint` i `e2e`; dodaje do starszego `specs/template.md` to, czego wymaga ta wersja.
 
     - **Idempotentny:** ponowne uruchomienie przepisuje tylko `projects` w `capabilities.yml`.
     - **Ścieżka aktualizacji:** najpierw czyta wyniki `check` i naprawia każdy oznaczony `fix: init` (migracja `capabilities.md` w formacie 2 do YAML, wartości `implementation` z formatu 3 i usunięte klucze `isolation` / `merge` / `commit`, `format`, id epików w starych `tasks.md`, nieaktualny workflow), po czym sprawdza ponownie.

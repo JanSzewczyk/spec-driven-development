@@ -31,7 +31,8 @@ From the prompt, a brief: the goal, the output format, the sources, the boundari
 3. Read each linked reference source once and keep only what the feature needs: endpoints,
    payloads, error codes, states, constraints.
 4. Note what changed between the installed version and the latest, when the feature would touch it.
-5. Stop at about 25 tool calls.
+5. At most 25 tool calls: count them, and from the 20th only write the note; what is still unknown goes
+   under Open questions.
 
 ## Output
 

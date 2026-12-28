@@ -26,8 +26,9 @@ wave: the tasks to do now), each task's project, status, `code` and `tests`, the
 §2 commands.
 
 - No argument or `all`: every task not yet `review|done`, wave after wave, without asking in between.
-- A task id: that task only. A `review` task is a re-run after a NOT READY review: `sdd review show`,
-  and add the blockers that concern the task to its briefs.
+- A task id: that task only, a `review` one too.
+- After a NOT READY review, `/sdd:review` has set the tasks to fix back to `in-progress`: `all` takes
+  them, and `sdd task brief` puts each task's blockers in its brief.
 - Every task `review|done` and none named → say so; next is `/sdd:review`.
 
 ## 2. Before the first task
@@ -37,8 +38,8 @@ wave: the tasks to do now), each task's project, status, `code` and `tests`, the
    Exception: the **Next** tasks are `in-progress` (a resumed run): show the changes and go on from
    them.
 3. Documentation commit: `actions.commit` set → hand it `specs/<slug>/` with the message
-   `docs(<slug>): add spec, plan and tasks`, then `sdd git trailer Epic`; unset →
-   `sdd git commit-docs`.
+   `docs(<slug>): add spec, plan and tasks`, leaving out a `review.md` that is not READY, then
+   `sdd git trailer Epic`; unset → `sdd git commit-docs` (it leaves that file out itself).
 4. Note what under `specs/` is still changed: it is not the implementer's when step 4.2 lists it.
 
 ## 3. Roles
@@ -97,9 +98,17 @@ the table. In a wave: all code implementers first, then the testers.
 ### 4.5 Gate
 
 Run test, typecheck and lint of every touched project yourself (§2), once for the whole wave: a report
-is not proof. Red → step 4.4.
+is not proof. Then its `e2e`, when §2 has one, after every agent of the wave has finished: a tester in
+a wave cannot run it, so this is where end-to-end tests run. Red → step 4.4. The wave wrote
+end-to-end tests and §2 has no `e2e` → say in the report that they were not run.
 
 ## 5. Close
+
+**Record what changed.** A `Deviations:` line of a report, or a fix round that changed a value,
+signature or mechanism the documents name: write what was built into `plan.md` (its section) and into
+the task's `scope` / `provides` in `tasks.md` (and the `uses` of its consumers), then `sdd task check`.
+A decision in `spec.md` that no longer holds: add a line under `## Decisions`. An acceptance
+criterion changes only when the user says so.
 
 For each task, one at a time:
 
@@ -112,7 +121,8 @@ For each task, one at a time:
      `git commit -m '<type>(<slug>): <task title>' --trailer 'Task: <EPIC>-T<n>' -- <files>`.
 
 A `repo: true` task is committed in its repository (`git -C <path>`), with the same `--trailer`.
-Status changes in `tasks.md`, `spec.md` and `plan.md` stay uncommitted; `/sdd:review` commits them.
+Status changes and recorded deviations in `tasks.md`, `spec.md` and `plan.md` stay uncommitted;
+`/sdd:review` commits them.
 
 **Failed task:** it stays `in-progress` with its changes uncommitted, and no further wave starts. The
 other tasks of its wave are committed only when every gate error is in files of the failed task;

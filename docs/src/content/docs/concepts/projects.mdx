@@ -19,7 +19,7 @@ SDD works on **projects**: units with their own stack and commands. `/sdd:doctor
 |---|---|
 | `capabilities.yml` → `projects` | Name, kind (web, backend, mobile, library, e2e …), path and stack. |
 | `implementation.projects.<name>` | Different code and test agents per project. |
-| Constitution §2 | One command row per project: `test`, `coverage`, `typecheck`, `lint`, `dev`. |
+| Constitution §2 | One command row per project: `test`, `coverage`, `typecheck`, `lint`, `e2e`, `dev`. |
 
 A Python API runs `cd apps/api && uv run pytest`, the web app `pnpm nx run web:test`, a Flutter app `flutter test`.
 

@@ -36,7 +36,7 @@ mobile, desktop, library, e2e, infra …; ask only when unclear), **path**, **st
 framework, package manager), sibling repo or not.
 
 Per project, inside its directory, find the **one canonical command** for **test**, **coverage**,
-**typecheck** (or compile) and **lint**. These commands go into constitution §2 (the implementer and `/sdd:review` run them). Source, in priority order: declared scripts/tasks
+**typecheck** (or compile) and **lint**, plus **e2e** (the end-to-end suite) when it has one. These commands go into constitution §2 (the implementer and `/sdd:review` run them). Source, in priority order: declared scripts/tasks
 (`package.json` scripts, `Makefile`/`justfile`, Gradle/Cargo/Go/dotnet tasks — prefer
 `nx run <project>:lint` / `turbo run … --filter` in workspaces); CI and pre-commit config (what
 merges are gated on); tool config files (`tsconfig.json`, `pyproject.toml` `[tool.*]`,
@@ -47,7 +47,7 @@ linter). Confirm it is runnable (on `$PATH`, via the package manager, or a repo-
 ## 2. Seed constitution and spec template
 - `mkdir -p specs`. Copy with `cp`, not Read + Write; use Edit for the fill-in.
 - `specs/constitution.md` absent → `cp` [constitution.md.template](../templates/constitution.md.template), then Edit the §2 table:
-  one row per project (`Project`, `Path`, `test`, `coverage`, `typecheck`, `lint`,
+  one row per project (`Project`, `Path`, `test`, `coverage`, `typecheck`, `lint`, `e2e`,
   `dev` (starts the app locally) if declared), each command runnable from this repo's root (`cd apps/api && uv
   run pytest`); remove the example rows; empty cell when nothing found. Present → leave untouched.
 - `specs/template.md` absent → `cp` [specs/template.md](../templates/specs/template.md) verbatim. Present →

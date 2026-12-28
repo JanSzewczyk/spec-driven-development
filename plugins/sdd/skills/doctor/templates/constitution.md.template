@@ -32,12 +32,13 @@
 <!-- Single source for SDD commands and agents. One row per project in specs/capabilities.yml
      (`root` for a single app). Each command runs from the spec repo's root, so include the `cd`
      (`cd apps/api && uv run pytest`). `test` runs the full suite, `coverage` the suite with a
-     coverage report (/sdd:review prefers it), `dev` starts the app locally (extra review checks use it).
+     coverage report (/sdd:review prefers it), `e2e` the end-to-end suite (run after a wave and in
+     /sdd:review), `dev` starts the app locally (extra review checks use it).
      Empty cell = no command. -->
 
-| Project | Path | test | coverage | typecheck | lint | dev |
-|---------|------|------|----------|-----------|------|-----|
-| root | `.` | | | | | |
+| Project | Path | test | coverage | typecheck | lint | e2e | dev |
+|---------|------|------|----------|-----------|------|-----|-----|
+| root | `.` | | | | | | |
 
 Add notes for non-obvious flags or env vars required.
 

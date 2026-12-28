@@ -16,11 +16,11 @@ Orchestrates the implementation: each task goes to the code implementer and then
 |---|---|
 | Roles | `code`: `skill:`, `agent:`, `command:` or `in-session`. `tests`: `skill:`, `agent:`, `command:` or `none`. Set per project or as `default`; configured agents start without asking. |
 | Order | Dependencies must be `review` or `done`. Independent tasks with separate files run as one wave, up to `implementation.parallel`. |
-| Checks | Typecheck and lint after the code, then the tester, then test, typecheck and lint as a gate. Test defects go back to the implementer, at most `fix_rounds` times per task. |
+| Checks | Typecheck and lint after the code, then the tester, then test, typecheck, lint and `e2e` as a gate. Test defects go back to the implementer, at most `fix_rounds` times per task. |
 | Commits | One per task, its files only, with a `Task: <EPIC>-T<n>` trailer. Agents never commit. Statuses stay uncommitted until `/sdd:review`. |
 | Stops | Uncommitted changes outside `specs/`; an implementer that commits or edits `specs/`; a task that fails (it stays `in-progress`, no further wave starts). |
 | Sibling repos | Switches them to the feature branch first and commits their tasks there. |
-| Re-run | `/sdd:implement T3` on a `review` task adds the blockers of the NOT READY review to the brief. |
+| Re-run | After a NOT READY review the tasks to fix are `in-progress` again: `/sdd:implement` takes them, and each brief carries its blockers. |
 | Files | Reads and writes through the [SDD CLI](/spec-driven-development/reference/cli/) (`sdd context implement`, `sdd task brief`, `sdd task changes`, `sdd task status`, `sdd git trailer`); without Node.js 22.18+ it does the same by hand from `references/manual.md`. |
 
 <Aside type="tip">

@@ -12,10 +12,10 @@ Ocenia wynik względem kryteriów akceptacji i reguł projektu. `/sdd:implement`
 
 <Steps>
 
-1. **Równolegle:** raz zestaw testów (`test` / `coverage` z konstytucji §2), `spec-verifier` na całym diffie funkcji (commity zadań, zmiany niezacommitowane i nieśledzone, względem merge base) oraz każde skonfigurowane dodatkowe sprawdzenie.
+1. **Weryfikacja:** równolegle zestaw testów (`test` / `coverage` z konstytucji §2), `spec-verifier` na całym diffie funkcji (commity zadań, zmiany niezacommitowane i nieśledzone, względem merge base; dla gałęzi stackowanej względem rodzica) i agenci audytu; potem samo `e2e`; potem dodatkowe sprawdzenia po jednym, bo każde może uruchomić aplikację. Śledzony plik nadpisany przez przebieg jest przywracany.
 2. **`reviewer`** dostaje wszystkie wyniki, sprawdza diff względem każdej reguły **WHAT NOT TO DO**, uruchamia audyty domenowe i zapisuje `specs/<slug>/review.md` z werdyktem.
-3. **Akceptowanie blokerów.** Gdy każdy bloker jest taki, który wolno zaakceptować (zmiana poza zakresem, reguła konstytucji, niekrytyczne ustalenie audytu), pytany jesteś raz: napraw albo zaakceptuj z uzasadnieniem. Zaakceptowane elementy trafiają do `## Accepted` i nie są podnoszone ponownie.
-4. **Kryteria akceptacji** są odhaczane `[x]` lub odznaczane w `spec.md`; zadania z niespełnionymi kryteriami wracają do `in-progress`.
+3. **Akceptowanie blokerów.** Decyduje waga. Możesz zaakceptować zmiany poza zakresem, naruszenia reguł konstytucji, ustalenia drobne (minor) oraz poważne (major) niedotyczące bezpieczeństwa ani dostępności, niezależnie od tego, czy znalazł je audyt, czy sprawdzenie: pytany jesteś raz, napraw albo zaakceptuj z uzasadnieniem. Zaakceptowane elementy trafiają do `## Accepted` i nie są podnoszone ponownie.
+4. **Kryteria akceptacji** są odhaczane `[x]` w `spec.md` tylko wtedy, gdy zgadzają się `spec-verifier` i każde sprawdzenie; przy NOT READY zadania z niespełnionymi kryteriami lub pozostałym blokerem wracają do `in-progress`.
 5. **Publikacja.**
 
 </Steps>
@@ -25,12 +25,12 @@ Ocenia wynik względem kryteriów akceptacji i reguł projektu. `/sdd:implement`
     Pokazuje tytuł commita, tytuł PR i listę plików, po czym pyta (`publish: ask`). Następnie commituje to, co zostało (statusy, `review.md`) i otwiera PR przez `actions.commit` / `actions.pr`, albo git i `gh`, gdy nic nie ustawiono.
   </TabItem>
   <TabItem label="NOT READY">
-    Wymienia konkretne blokery i dla każdego niespełnionego kryterium zadanie do ponowienia, na przykład `/sdd:implement T3`.
+    Wymienia konkretne blokery i zadania, które wróciły. `/sdd:implement` bierze je razem z ich blokerami w briefie.
   </TabItem>
 </Tabs>
 
 <Aside type="caution" title="Nie można zaakceptować">
-Niezaliczone testy, niespełnione kryteria akceptacji, naruszenia non-goals i nieudane sprawdzenia zawsze blokują READY.
+Niezaliczone testy, niespełnione kryteria akceptacji, naruszenia non-goals, ustalenia krytyczne oraz poważne z bezpieczeństwa lub dostępności zawsze blokują READY.
 </Aside>
 
 ## Konfiguracja
@@ -50,4 +50,4 @@ actions:
   pr: skill:create-pull-request
 ```
 
-Sprawdzenie zwraca `PASS`, `FAIL` lub `SKIPPED`. `FAIL` blokuje READY; `SKIPPED` nigdy. Wszystkie klucze: [referencja capabilities](/spec-driven-development/pl/configuration/capabilities/).
+Sprawdzenie zwraca `PASS`, `FAIL` albo `SKIPPED`, ustalenia z wagą i kryteria, które uznało za niespełnione. `FAIL` blokuje READY, dopóki ustalenia nie zostaną naprawione lub zaakceptowane; `SKIPPED` nigdy nie blokuje. Gałąź stackowana (`git config branch.<nazwa>.stack-parent`) dostaje PR do rodzica. Wszystkie klucze: [referencja capabilities](/spec-driven-development/pl/configuration/capabilities/).

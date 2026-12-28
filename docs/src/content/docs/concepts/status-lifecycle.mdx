@@ -11,5 +11,5 @@ Each file moves forward one status at a time. The command under a status is the 
 <StatusLifecycle />
 
 <Aside type="note" title="Only two moves go backwards">
-`/sdd:review` sets a task with unmet acceptance criteria back to `in-progress`, and a `/sdd:tasks` re-run sets a started task back to `draft` when the change touches its scope. Nothing else moves a status backwards.
+`/sdd:review` sets a task with unmet acceptance criteria or a blocker left to fix back to `in-progress`, and a `/sdd:tasks` re-run sets a started task back to `draft` when the change touches its scope. Nothing else moves a status backwards.
 </Aside>

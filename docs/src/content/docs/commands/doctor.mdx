@@ -17,14 +17,14 @@ import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
     |---|---|
     | 1 | `specs/constitution.md` present and valid |
     | 2 | `specs/template.md` present |
-    | 3 | `specs/capabilities.yml` valid: YAML and values well-formed, `skill:` / `agent:` names installed, not left at defaults |
+    | 3 | `specs/capabilities.yml` valid: YAML and values well-formed, `skill:` / `agent:` names installed and their plugins enabled, not left at defaults |
     | 4 | git and `gh` |
     | 5 | Tooling per project, including `command:` values |
     | 6 | Sibling repositories |
     | 7 | Every feature under `specs/`: statuses, unique branch and AC ids, task fields, dependencies without cycles, acceptance ids that exist |
   </TabItem>
   <TabItem label="init">
-    **Bootstraps and repairs.** Creates missing files (constitution, template, capabilities), detects the projects and their `test`, `coverage`, `typecheck` and `lint` commands.
+    **Bootstraps and repairs.** Creates missing files (constitution, template, capabilities), detects the projects and their `test`, `coverage`, `typecheck`, `lint` and `e2e` commands; adds to an older `specs/template.md` what this version needs.
 
     - **Idempotent:** a re-run rewrites only `projects` in `capabilities.yml`.
     - **The update path:** it first reads the `check` findings and repairs every one tagged `fix: init` (a format-2 `capabilities.md` migrated to YAML, format-3 `implementation` values and dropped `isolation` / `merge` / `commit` keys, `format`, epic ids in old `tasks.md`, an outdated workflow), then re-checks.
