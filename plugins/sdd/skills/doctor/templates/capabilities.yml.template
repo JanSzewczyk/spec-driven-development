@@ -11,33 +11,33 @@ projects: []
 #   repo: true                # only for a sibling repository checked out next to this one
 
 planning:
-  research: auto              # auto: /sdd:clarify runs the research agents the spec's size calls for | off
-  review: auto                # plan review in /sdd:plan and /sdd:tasks: auto (sizes M, L) | on | off
-  agents: []                  # extra research agents, e.g. [agent:security-researcher]
+  research: auto # auto: /sdd:clarify runs the research agents the spec's size calls for | off
+  review: auto # plan review in /sdd:plan and /sdd:tasks: auto (sizes M, L) | on | off
+  agents: [] # extra research agents, e.g. [agent:security-researcher]
 
 implementation:
-  default:                    # used where a project does not set its own
-    code: in-session          # who writes the code: skill:<name> | agent:<name> | command:<shell> | in-session
-    tests: none               # who writes the tests: skill:<name> | agent:<name> | command:<shell> | none
-  projects: {}                # per project, each with `code:` and `tests:` under its name
-  developer_tests: none       # with a tests role. none: the tester writes every new test | basic: code adds basic ones
-  parallel: 2                 # independent tasks implemented at the same time; 1: one at a time
-  fix_rounds: 2               # how often test defects go back to the code role
+  default: # used where a project does not set its own
+    code: in-session # who writes the code: skill:<name> | agent:<name> | command:<shell> | in-session
+    tests: none # who writes the tests: skill:<name> | agent:<name> | command:<shell> | none
+  projects: {} # per project, each with `code:` and `tests:` under its name
+  developer_tests: none # with a tests role. none: the tester writes every new test | basic: code adds basic ones
+  parallel: 2 # independent tasks implemented at the same time; 1: one at a time
+  fix_rounds: 2 # how often test defects go back to the code role
 
-actions:                      # who runs a git action: skill:<name> | agent:<name> | command:<shell>
-  branch: null                # null: the session uses git and gh
+actions: # who runs a git action: skill:<name> | agent:<name> | command:<shell>
+  branch: null # null: the session uses git and gh
   commit: null
   pr: null
 
 review:
-  tests: run                  # run | skip
-  publish: ask                # ask: confirm the commit and PR after READY | off
-  default: auto               # audit flow: auto (by stack) | skill:<name> | agent:<name>
-  projects: {}                # per project, e.g. `web: skill:react-review`
-  checks: []                  # run on every review, e.g. [agent:qa]
-  ci: null                    # on | off: the sdd-check GitHub workflow (/sdd:doctor init asks)
+  tests: run # run | skip
+  publish: ask # ask: confirm the commit and PR after READY | off
+  default: auto # audit flow: auto (by stack) | skill:<name> | agent:<name>
+  projects: {} # per project, e.g. `web: skill:react-review`
+  checks: [] # run on every review, e.g. [agent:qa]
+  ci: null # on | off: the sdd-check GitHub workflow (/sdd:doctor init asks)
 
-generated:                    # globs left out of every diff and never flagged
+generated: # globs left out of every diff and never flagged
   - "**/*.generated.*"
   - "**/generated/**"
   - "**/__snapshots__/**"

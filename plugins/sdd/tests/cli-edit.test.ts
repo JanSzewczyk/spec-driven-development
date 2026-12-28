@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { fakeCtx } from './fake-ctx.ts'
-import { removeYamlKey, setYamlList } from '../core/yaml-edit.ts'
+import { removeYamlKey, setYamlList, setYamlScalar } from '../core/yaml-edit.ts'
 import { setConfigList } from '../core/config-edit.ts'
 import { applyDocStatus, applyTaskStatus } from '../core/tasks-edit.ts'
 import { acceptBlockers, addRule, newSpec, setSpecSize, slugOfBranch, taskGraph, tickCriteria, titleCase, waves } from '../core/doc-edit.ts'
@@ -439,4 +439,11 @@ test('config migrate, init workflow commands read the plugin templates', () => {
   const w = initWorkflow.run(fakeCtx(f), [], { 'pr-only': true }) as any
   expect(w.data).toEqual({ path: '.github/workflows/sdd-check.yml', version: '3.0.0', prOnly: true, replaced: false, previousVersion: null })
   expect(f['.github/workflows/sdd-check.yml']).toContain('sdd-check@v3.0.0')
+})
+
+test('yaml: a single space before a comment stays single, an aligned column is kept', () => {
+  const single = setYamlScalar('review:\n  publish: ask # confirm\n', ['review', 'publish'], 'off') as { ok: boolean; text: string }
+  expect(single.text).toBe('review:\n  publish: off # confirm\n')
+  const aligned = setYamlScalar('review:\n  publish: ask    # confirm\n', ['review', 'publish'], 'off') as { ok: boolean; text: string }
+  expect(aligned.text).toBe('review:\n  publish: off    # confirm\n')
 })

@@ -52,12 +52,14 @@ function blockEnd(lines: string[], i: number): number {
   return end
 }
 
-// `key: value  # comment`, keeping the comment's column when the new text is not longer.
+// `key: value # comment`. A comment aligned in a column (two or more spaces before it) stays in that
+// column when the new text is not longer; a single space stays single, as a formatter writes it.
 function keyLine(indent: string, key: string, value: string, comment: string, old: string): string {
   const head = `${indent}${key}:${value === '' ? '' : ' ' + value}`
   if (!comment) return head
   const column = old.length - comment.trimStart().length
-  return head.length < column ? head.padEnd(column) + comment.trimStart() : head + ' ' + comment.trimStart()
+  const aligned = /\s{2}$/.test(old.slice(0, column))
+  return aligned && head.length < column ? head.padEnd(column) + comment.trimStart() : head + ' ' + comment.trimStart()
 }
 
 function nested(path: string[], from: number, indent: number, rendered: string): string[] {
