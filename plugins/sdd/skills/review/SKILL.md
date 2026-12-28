@@ -29,20 +29,32 @@ On the default branch → stop. `sdd context review`: the feature, its acceptanc
 the `review` and `actions` configuration and the §2 commands. **STOP:** → stop with it (a task not
 `review|done`); a feature list → show it and ask which one.
 
-### 2. Verify — in parallel
+### 2. Verify
 
-Start everything that does not depend on another result **in one message** and wait for all of it:
+Note `git status --porcelain --untracked-files=all`. The checks share one working tree, so they run in
+this order; each agent's prompt says: change no file of the repository (no formatter, fixer or code
+generator).
 
-- **Tests** (`tests: run`): for each project the diff touches, its `coverage` command from §2 (else
-  `test`); independent projects together. Keep the result per project — counts, coverage, failing
-  test names. `tests: skip` → "skipped".
-- **`spec-verifier`** (Agent tool): the feature folder, the `sdd feature diff` output, the generated
-  globs. Returns the JSON with AC status, non-goal violations, out-of-scope, drift and per-task status.
-- **Extra checks and audit agents** from `review` that are `agent:<name>` — `review.checks` entries
-  (e.g. a QA agent that runs the app and tests the functionality against the acceptance criteria)
-  and `agent:` audit values (`review.default`, `review.projects`) for the touched projects. Brief each with the spec's AC, the touched
-  projects, how to start the app (`dev` in §2) and the diff. A check returns
-  `PASS | FAIL | SKIPPED` with findings. `skill:` entries are not run here: pass them to the reviewer.
+1. **In one message**, and wait for all of it:
+   - **Tests** (`tests: run`): for each project the diff touches, its `coverage` command from §2 (else
+     `test`); independent projects together. Keep the result per project — counts, coverage, failing
+     test names. `tests: skip` → "skipped".
+   - **`spec-verifier`** (Agent tool): the feature folder, the `sdd feature diff` output, the generated
+     globs. Returns the JSON with AC status, non-goal violations, out-of-scope, drift and per-task status.
+   - **Audit agents** (`agent:` values of `review.default`, `review.projects`) for the touched projects.
+     Tell them not to start the app.
+2. **`e2e`** (§2, with `tests: run`), alone.
+3. **Extra checks** (`review.checks` entries that are `agent:<name>`, e.g. a QA agent that runs the app
+   and tests the functionality against the acceptance criteria), **one at a time**: each may start the
+   app.
+
+Brief each agent of steps 1 and 3 with the spec's AC, the touched projects and the diff; a check also
+with how to start the app (`dev` in §2). A check returns `PASS | FAIL | SKIPPED`, its findings, each
+with a severity (`critical`, `major` or `minor`; "low" is minor), and `AC unmet: <ids>` or
+`AC unmet: none`. `skill:` entries are not run here: pass them to the reviewer.
+
+Run `git status` again: a file that was clean before and is changed now was rewritten by a run
+(a dev server's generated types) → `git restore` it and say so.
 
 ### 3. Reviewer
 
@@ -53,18 +65,23 @@ Invoke `reviewer` (Agent tool) once with: the feature folder and `review.md` pat
 It checks the constitution's rules, runs the skill audits, writes `review.md` and returns
 `{verdict, blockers, warnings}`; each blocker says whether the user may accept it.
 
-**Accepting blockers.** `sdd review show` numbers the blockers. NOT READY and every blocker
-`acceptable` (an out-of-scope change, a constitution rule, a non-critical audit finding) → ask once
-with `AskUserQuestion`, listing them: "Fix them" (Recommended) / "Accept all and continue". Accepted →
-`sdd review accept --all --reason "<the user's reason>"` (moves them to `## Accepted`, sets READY) and
-go on as READY. Failing tests, unmet AC, non-goal violations, failed checks and critical
-security/accessibility findings are never acceptable; the command refuses must-fix blockers.
+**Accepting blockers.** Severity decides what the user may accept. Never: a failing test, an unmet AC,
+a non-goal violation, any critical finding, a major security or accessibility finding, a failed check
+that rates no finding. Acceptable (from an audit or a check alike): out-of-scope changes, constitution
+rule violations, other major findings and every minor one.
+
+`sdd review show` numbers the blockers. NOT READY with acceptable ones → ask once with
+`AskUserQuestion`, listing them: "Fix them" (Recommended) / "Accept them". Accepted →
+`sdd review accept <numbers> --reason "<the user's reason>"` (`--all` when every blocker is
+acceptable): it moves them to `## Accepted`, refuses must-fix ones and sets READY when none is left.
 
 ### 4. Record the outcome
 
-From the `spec-verifier` result, whatever the verdict:
-- `sdd spec ac-tick <met ids> --untick <unmet ids>`.
-- A task with unmet AC goes back: `sdd task status <ids> in-progress --reopen`; complete tasks stay `review`.
+Whatever the verdict:
+- An AC is met only when `spec-verifier` says so and no extra check lists it as unmet:
+  `sdd spec ac-tick <met ids> --untick <unmet ids>`.
+- NOT READY: every task with an unmet AC, or named by a blocker that is left (`· T<n>`), goes back:
+  `sdd task status <ids> in-progress --reopen`. The others stay `review`.
 
 ### 5. READY → publish
 
@@ -93,8 +110,9 @@ spec repo's PR also carries `specs/<slug>/`) and add a "Related PRs" list to eve
 
 ### 6. NOT READY
 
-Do not commit or open a PR. List the blockers and, for each unmet acceptance criterion, the task to re-run
-(`/sdd:implement T3`). Report briefly: verdict, blockers, `review.md` path.
+Do not commit or open a PR. List the blockers and the tasks that went back. Next: `/sdd:implement`
+(it takes them, with their blockers), then `/sdd:review`; a blocker with no task is the user's to fix.
+Report briefly: verdict, blockers, `review.md` path.
 
 ## Constraints
 

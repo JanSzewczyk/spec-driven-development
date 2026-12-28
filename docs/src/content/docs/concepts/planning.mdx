@@ -81,7 +81,7 @@ uses:
 | `no-contract` | Tasks span several projects but the plan has no `## Contracts` |
 | `missing-path` | A path in the plan that does not exist and is not marked `(new)` |
 
-[`plan-reviewer`](/spec-driven-development/agents/overview/#plan-reviewer) runs twice, each time in a fresh context: `/sdd:plan` gives it the drafted plan before you approve it, and `/sdd:tasks` gives it spec, plan and tasks. It did not write them and has not seen the conversation. Findings are ranked **P1** (blocks), **P2** (worth fixing), **P3** (detail). The command fixes every P1 (`/sdd:tasks` in `tasks.md` or `plan.md`) and reviews again, at most twice; a P1 left after that is your call. P2 and P3 go to the report.
+[`plan-reviewer`](/spec-driven-development/agents/overview/#plan-reviewer) runs twice, each time in a fresh context: `/sdd:plan` gives it the drafted plan before you approve it, and `/sdd:tasks` gives it spec, plan and tasks. It did not write them and has not seen the conversation. Findings are ranked **P1** (blocks), **P2** (worth fixing), **P3** (detail). The command fixes every P1 (`/sdd:tasks` in `tasks.md` or `plan.md`) and reviews again, at most twice; a P1 left after that is your call. P3 goes to the report, and so does P2 in `/sdd:plan`; `/sdd:tasks` writes each P2 into the `notes:` of its task, so the implementer sees it.
 
 ## Configuration
 

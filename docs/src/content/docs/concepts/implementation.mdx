@@ -62,8 +62,9 @@ A wave is the tasks handed over together.
 2. **Check.** The session lists what changed (`sdd task changes`) and runs typecheck and lint. A commit or an edit under `specs/` made by an implementer stops the run.
 3. **Tests.** The tester gets its own brief, the code report and the changed files. Each defect comes back as a failing test and a row in a table.
 4. **Fix rounds.** The table goes back to the code implementer, then the tester checks again. `fix_rounds` limits the hand-backs per task.
-5. **Gate.** The session runs test, typecheck and lint of every touched project itself. Red means another fix round.
-6. **Commit.** Each task moves to `review` and only its files are committed, with the trailer `Task: <EPIC>-T<n>` (through `actions.commit` when set).
+5. **Gate.** The session runs test, typecheck and lint of every touched project itself, then its `e2e` command from §2: end-to-end tests written in a wave run here. Red means another fix round.
+6. **Record.** A deviation a report names, or a fix round that changed a value or mechanism the documents state, is written into `plan.md` and `tasks.md`.
+7. **Commit.** Each task moves to `review` and only its files are committed, with the trailer `Task: <EPIC>-T<n>` (through `actions.commit` when set).
 
 </Steps>
 
@@ -91,7 +92,7 @@ Agents of a wave share the working tree, so their brief also tells them to edit 
 
 <Tabs>
   <TabItem label="Contents">
-    The rules of the run, the task (scope, files, notes, `uses` / `provides`), the text of its acceptance criteria, the spec's summary, edge cases and non-goals, the plan sections it names, the project's §2 commands, the constitution §5 rules, what done means and the report to end with.
+    The rules of the run, the task (scope, files, notes, `uses` / `provides`), the text of its acceptance criteria, the spec's summary, edge cases and non-goals, the plan sections it names, the project's §2 commands, the constitution §5 rules, the blockers of a NOT READY review for this task, what done means and the report to end with.
   </TabItem>
   <TabItem label="Rules of the run">
     Do not commit, stash, switch branches or push. Never edit `specs/`. The code role follows `developer_tests`; the tester never changes application code and leaves a defect as a red test.

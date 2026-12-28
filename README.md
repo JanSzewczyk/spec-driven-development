@@ -52,7 +52,7 @@ The unique contribution of this framework: it **manages the thinking and the ver
 
 - **🎫 [Jira-like tasks](#-tasks-and-the-implementation-hand-off)** — each task in `tasks.md` is a self-contained ticket (project, scope, acceptance criteria, dependencies) under one Epic
 - **🔌 [Bring your own agents](#-how-sddimplement-runs)** — `/sdd:implement` hands each task to a code agent (or skill, command, the session) and then to a tester, both configured per project in `specs/capabilities.yml`
-- **🌊 Waves and fix rounds** — independent tasks with separate files run together in one working tree; test defects go back to the implementer; the session gates on test, typecheck and lint and makes one commit per task
+- **🌊 Waves and fix rounds** — independent tasks with separate files run together in one working tree; test defects go back to the implementer; the session gates on test, typecheck, lint and e2e and makes one commit per task
 - **🧠 Context discipline** — tasks and plans carry decisions and references, not copies; large reads go to sub-agents
 
 ### ✅ Verification
@@ -65,7 +65,7 @@ The unique contribution of this framework: it **manages the thinking and the ver
 ### 🧱 Any layout, any app
 
 - **🗂️ [Projects, not one stack](#-monorepos-several-repositories-any-kind-of-app)** — single app, monorepo (Nx, Turborepo, workspaces) or several repositories; web, backend and mobile projects side by side, each with its own commands
-- **🔧 No fixed list of supported stacks** — `/sdd:doctor init` reads each project's scripts, CI and tool config to find its test, coverage, typecheck and lint commands
+- **🔧 No fixed list of supported stacks** — `/sdd:doctor init` reads each project's scripts, CI and tool config to find its test, coverage, typecheck, lint and e2e commands
 
 ### 🖥️ Side panel
 
@@ -360,7 +360,7 @@ Everything happens in one working tree on the feature branch. Running the comman
 1. **Wave.** Ready tasks with separate `files` go together, up to `parallel`. A task runs alone when it has no `files`, touches a manifest, lockfile, tool config or migration, or a role is not an `agent:`.
 2. **Code** → typecheck and lint → **tester** (unless `tests` is `none` or the task says `tests: none`).
 3. **Fix rounds.** Each defect is a failing test; the table goes back to the code role, at most `fix_rounds` times per task.
-4. **Gate.** The session runs test, typecheck and lint itself.
+4. **Gate.** The session runs test, typecheck, lint and e2e itself, and records deviations from the plan in `plan.md` / `tasks.md`.
 5. **One commit per task** with `Task: <EPIC>-T<n>`; agents never commit. Then the next wave.
 
 A task that fails stays `in-progress` and uncommitted, and no further wave starts. An open task with `branch:` or `pr:` from an earlier version stops the command: merge that branch and set the task to `review`, or delete the line.
@@ -377,7 +377,7 @@ A task that fails stays `in-progress` and uncommitted, and no further wave start
 | `plan.md` | `draft` → `tasks-ready` → `in-progress` → `done` | `/sdd:plan` → `/sdd:tasks` → `/sdd:implement` → `/sdd:review` |
 | task in `tasks.md` | `draft` → `in-progress` → `review` → `done` | `/sdd:tasks` → `/sdd:implement` (hand-over, then code, tests and checks pass) → `/sdd:review` (READY) |
 
-Two moves go backwards: `/sdd:review` sets a task with unmet acceptance criteria back to `in-progress`, and a `/sdd:tasks` re-run sets a started task back to `draft` when the change touches its scope. Nothing else moves a status backwards.
+Two moves go backwards: `/sdd:review` sets a task with unmet acceptance criteria or a blocker left to fix back to `in-progress`, and a `/sdd:tasks` re-run sets a started task back to `draft` when the change touches its scope. Nothing else moves a status backwards.
 
 ### 🧠 Context management
 
@@ -392,7 +392,7 @@ Three techniques prevent context bloat:
 SDD reasons about **projects**, not about one stack. `/sdd:doctor init` finds them — an Nx or Turborepo workspace, pnpm/yarn/uv/Cargo/Go workspaces, Gradle includes, or stray manifests such as `apps/api/pyproject.toml` — and asks which sibling repositories belong to the product when the code is spread over several repos.
 
 - **`capabilities.yml` → `projects`** lists each one with its kind (web, backend, mobile, library, e2e …), path and stack; `implementation.projects` can name different code and test agents per project.
-- **Constitution §2** has one command row per project (`test`, `coverage`, `typecheck`, `lint`, `dev`), so a Python API runs `cd apps/api && uv run pytest`, the web app `pnpm nx run web:test`, a Flutter app `flutter test`.
+- **Constitution §2** has one command row per project (`test`, `coverage`, `typecheck`, `lint`, `e2e`, `dev`), so a Python API runs `cd apps/api && uv run pytest`, the web app `pnpm nx run web:test`, a Flutter app `flutter test`.
 - **Several repositories**: assumes everyone checks the sibling repos out next to the spec repo under the same names (the relative paths are committed). `specs/` lives in one spec repo; `/sdd:implement` makes sure the same feature branch exists in each sibling repo before it is edited, and `/sdd:review` commits and opens a linked PR in every one of them. `init` adds the sibling repos to `permissions.additionalDirectories`.
 
 A Claude Code session loader (`CLAUDE.md`, root or per-module) stays yours: the framework never reads, writes or enforces it (see Best Practices).
@@ -428,10 +428,10 @@ A project in a sibling repository adds `repo: true`. A format-2 `specs/capabilit
 
 ### 🏥 `/sdd:doctor [check|init]`
 
-Preflight audit and auto-setup. **7 checks** (run by the `doctor_check` tool; without mods the skill falls back to doing them itself): specs/constitution.md, specs/template.md, specs/capabilities.yml valid (YAML and values well-formed, `skill:` / `agent:` names installed, not left at the defaults), git + gh, tooling per project (including `command:` values), sibling repositories, and every feature under `specs/` (statuses, unique branch and AC ids, task fields, dependencies without cycles, acceptance ids that exist). The list is in [`plugins/sdd/references/formats.md`](plugins/sdd/references/formats.md).
+Preflight audit and auto-setup. **7 checks** (run by the `doctor_check` tool; without mods the skill falls back to doing them itself): specs/constitution.md, specs/template.md, specs/capabilities.yml valid (YAML and values well-formed, `skill:` / `agent:` names installed and their plugins enabled, not left at the defaults), git + gh, tooling per project (including `command:` values), sibling repositories, and every feature under `specs/` (statuses, unique branch and AC ids, task fields, dependencies without cycles, acceptance ids that exist). The list is in [`plugins/sdd/references/formats.md`](plugins/sdd/references/formats.md).
 
 - `check` (default) — report only, statuses ✅/⚠️/❌
-- `init` — bootstrap missing files (constitution, template, capabilities), detect the projects and their test/coverage/typecheck/lint commands. Idempotent: re-running it rewrites only `projects` in `capabilities.yml`. It is also the **update path**: it first reads the `check` findings and repairs every one tagged `fix: init` (a format-2 `capabilities.md` migrated to YAML, format-3 `implementation` values and dropped `isolation` / `merge` / `commit` keys, `format`, epic ids in old `tasks.md`, an outdated workflow), then re-checks. It asks whether to add the `sdd-check` workflow. Never touches the project-root `CLAUDE.md`.
+- `init` — bootstrap missing files (constitution, template, capabilities), detect the projects and their test/coverage/typecheck/lint/e2e commands. Idempotent: re-running it rewrites only `projects` in `capabilities.yml`. It is also the **update path**: it first reads the `check` findings and repairs every one tagged `fix: init` (a format-2 `capabilities.md` migrated to YAML, format-3 `implementation` values and dropped `isolation` / `merge` / `commit` keys, `format`, what an older `specs/template.md` lacks, a `tasks.md` in the old yaml-list format, epic ids in old `tasks.md`, an outdated workflow), then re-checks. It asks whether to add the `sdd-check` workflow. Never touches the project-root `CLAUDE.md`.
 
 #### ✅ `sdd-check` GitHub Action
 
@@ -523,12 +523,12 @@ Phase 5 — Implement. Orchestrates: it reads the open tasks, the wave and the r
 
 Phase 6 — judges the result against the acceptance criteria and the project's rules:
 
-1. In parallel: the test suite once (`test`/`coverage` from `specs/constitution.md` §2), `spec-verifier` over the whole feature diff (the per-task commits, uncommitted and untracked changes, against the merge base), and every extra check you configured (see below)
+1. In parallel: the test suite once (`test`/`coverage` from `specs/constitution.md` §2), `spec-verifier` over the whole feature diff (the per-task commits, uncommitted and untracked changes, against the merge base; with the stack parent on a stacked branch, which the PR then targets) and the audit agents; then `e2e` alone, then every extra check you configured, one at a time (see below)
 2. `reviewer` gets all results, checks the diff against each **WHAT NOT TO DO** rule of the constitution, runs the domain audits and writes `specs/<slug>/review.md` with the verdict READY / NOT READY
-3. When every blocker is one you may accept (an out-of-scope change, a constitution rule, a non-critical audit finding), you are asked once: fix them, or accept them with a reason — accepted items go under `## Accepted` in `review.md` and are not raised again. Failing tests, unmet acceptance criteria, non-goal violations and failed checks cannot be accepted
-4. Whatever the verdict: acceptance criteria are ticked `[x]` / unticked in `spec.md`, and tasks with unmet criteria go back to `in-progress`
+3. Severity decides what you may accept, from audits and checks alike: out-of-scope changes, constitution rules, minor findings and major ones that are neither security nor accessibility. You are asked once: fix them, or accept them with a reason — accepted items go under `## Accepted` in `review.md` and are not raised again. Failing tests, unmet acceptance criteria, non-goal violations, critical findings and major security or accessibility findings cannot be accepted
+4. Whatever the verdict: acceptance criteria are ticked `[x]` / unticked in `spec.md` (met only when `spec-verifier` and every check agree)
 5. READY: shows the commit title, PR title and file list and asks (`publish: ask`); then commits what is left (statuses, `review.md`) and opens the PR with `actions.commit` / `actions.pr`, or with git and `gh` when none is set
-6. NOT READY: concrete blockers, each unmet criterion with the task to re-run (`/sdd:implement T3`)
+6. NOT READY: concrete blockers; the tasks they name go back to `in-progress`, and `/sdd:implement` takes them with the blockers in their briefs
 
 Configure it in `specs/capabilities.yml` (keys: [`references/capabilities.md`](plugins/sdd/references/capabilities.md)):
 
@@ -547,7 +547,7 @@ actions:
   pr: skill:create-pull-request
 ```
 
-`actions.branch` is used by `/sdd:spec`. A check returns `PASS | FAIL | SKIPPED`; `FAIL` blocks READY, `SKIPPED` never does.
+`actions.branch` is used by `/sdd:spec`. A check returns `PASS | FAIL | SKIPPED`, its findings with a severity and the criteria it saw unmet; a `FAIL` blocks READY until its findings are fixed or accepted, `SKIPPED` never does.
 
 ### 🔁 `/sdd:retro`
 
@@ -575,7 +575,7 @@ Diagnostic — run anytime to find where spec ↔ plan ↔ tasks ↔ code disagr
 | Tasks | `task next`, `show`, `brief` (`--role code\|tests`, `--wave`), `changes`, `status` (`--reopen`), `check`, `graph` (Flow and Order), `new-id` |
 | Documents | `doc status`, `spec new`, `spec ac-next`, `spec ac-tick`, `review show`, `review accept`, `constitution show`, `constitution add-rule`, `epic suggest` |
 | Git | `git trailer`, `git commit-docs`, `repo prepare` (sibling repositories) |
-| Setup | `config get`, `config set` (lists too), `config migrate`, `capabilities candidates`, `doctor check`, `init settings`, `init workflow` |
+| Setup | `config get`, `config set` (lists too), `config migrate`, `capabilities candidates`, `doctor check`, `init settings`, `init template`, `init workflow` |
 
 Every command, what it reads and writes: [cli/README.md](plugins/sdd/cli/README.md). A new command is one file in `plugins/sdd/cli/commands/` with its logic in `plugins/sdd/core/`.
 

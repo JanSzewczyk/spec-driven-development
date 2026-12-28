@@ -73,7 +73,7 @@ uses:
 provides:
 - `<signature>` — <optional: who needs it>
 tests: none <only on a task that changes no behaviour>
-notes: <a constraint, a risk, a constitution rule that applies here>
+notes: <a constraint, a risk, a plan-review P2, a constitution rule that applies here; several → `- ` bullets>
 ````
 
 - Leave out `uses`, `provides` and `notes` when empty.
@@ -103,7 +103,8 @@ Skip when `planning.review` is `off`, or `auto` and the spec's `**Size:**` is `S
    (name, kind, path) and the clean `sdd task check` output.
 2. Fix every **P1** in `tasks.md` or `plan.md`, re-run `sdd task check` and review again, at most 2 fix
    rounds. A P1 still open → show it and ask the user: commit anyway or stop.
-3. P2/P3 go to the report, not into the files.
+3. Each P2 becomes a bullet under `notes:` of the task it concerns (none named: the task serving that
+   AC), so the implementer sees it; P3 goes to the report only.
 
 ## 6. Commit and report
 

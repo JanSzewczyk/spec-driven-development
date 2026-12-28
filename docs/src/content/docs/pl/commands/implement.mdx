@@ -16,11 +16,11 @@ Orkiestruje implementację: każde zadanie trafia do implementatora kodu, a pote
 |---|---|
 | Role | `code`: `skill:`, `agent:`, `command:` lub `in-session`. `tests`: `skill:`, `agent:`, `command:` lub `none`. Ustawiane per projekt albo jako `default`; skonfigurowani agenci startują bez pytania. |
 | Kolejność | Zależności muszą mieć `review` lub `done`. Niezależne zadania z osobnymi plikami idą jedną falą, do `implementation.parallel`. |
-| Sprawdzenia | Typecheck i lint po kodzie, potem tester, potem test, typecheck i lint jako bramka. Defekty z testów wracają do implementatora, najwyżej `fix_rounds` razy na zadanie. |
+| Sprawdzenia | Typecheck i lint po kodzie, potem tester, potem test, typecheck, lint i `e2e` jako bramka. Defekty z testów wracają do implementatora, najwyżej `fix_rounds` razy na zadanie. |
 | Commity | Jeden na zadanie, tylko jego pliki, z trailerem `Task: <EPIC>-T<n>`. Agenci nigdy nie commitują. Statusy zostają niezacommitowane do `/sdd:review`. |
 | Zatrzymania | Niezacommitowane zmiany poza `specs/`; implementator, który commituje albo edytuje `specs/`; nieudane zadanie (zostaje `in-progress`, kolejna fala nie startuje). |
 | Sąsiednie repo | Najpierw przełącza je na gałąź funkcji i tam commituje ich zadania. |
-| Ponowienie | `/sdd:implement T3` na zadaniu `review` dodaje do briefu blokery z review NOT READY. |
+| Ponowienie | Po review NOT READY zadania do poprawy są znów `in-progress`: `/sdd:implement` je bierze, a każdy brief niesie ich blokery. |
 | Pliki | Czyta i zapisuje przez [SDD CLI](/spec-driven-development/pl/reference/cli/) (`sdd context implement`, `sdd task brief`, `sdd task changes`, `sdd task status`, `sdd git trailer`); bez Node.js 22.18+ robi to samo ręcznie według `references/manual.md`. |
 
 <Aside type="tip">

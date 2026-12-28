@@ -12,10 +12,10 @@ Judges the result against the acceptance criteria and the project's rules. `/sdd
 
 <Steps>
 
-1. **In parallel:** the test suite once (`test` / `coverage` from constitution §2), `spec-verifier` over the whole feature diff (per-task commits, uncommitted and untracked changes, against the merge base), and every extra check you configured.
+1. **Verify:** in parallel the test suite (`test` / `coverage` from constitution §2), `spec-verifier` over the whole feature diff (per-task commits, uncommitted and untracked changes, against the merge base; of the stack parent on a stacked branch) and the audit agents; then `e2e` alone; then your extra checks one at a time, since each may start the app. A tracked file a run rewrote is restored.
 2. **`reviewer`** gets all results, checks the diff against each **WHAT NOT TO DO** rule, runs the domain audits and writes `specs/<slug>/review.md` with the verdict.
-3. **Accepting blockers.** When every blocker is one you may accept (an out-of-scope change, a constitution rule, a non-critical audit finding), you are asked once: fix, or accept with a reason. Accepted items go under `## Accepted` and are not raised again.
-4. **Acceptance criteria** are ticked `[x]` or unticked in `spec.md`; tasks with unmet criteria go back to `in-progress`.
+3. **Accepting blockers.** Severity decides. You may accept out-of-scope changes, constitution rule violations, minor findings and major ones that are neither security nor accessibility, whether an audit or a check found them: you are asked once, fix or accept with a reason. Accepted items go under `## Accepted` and are not raised again.
+4. **Acceptance criteria** are ticked `[x]` in `spec.md` only when `spec-verifier` and every check agree; on NOT READY, tasks with unmet criteria or a blocker left go back to `in-progress`.
 5. **Publish.**
 
 </Steps>
@@ -25,12 +25,12 @@ Judges the result against the acceptance criteria and the project's rules. `/sdd
     Shows the commit title, PR title and file list and asks (`publish: ask`). Then commits what is left (statuses, `review.md`) and opens the PR with `actions.commit` / `actions.pr`, or git and `gh` when none is set.
   </TabItem>
   <TabItem label="NOT READY">
-    Lists concrete blockers and, for each unmet criterion, the task to re-run, for example `/sdd:implement T3`.
+    Lists concrete blockers and the tasks that went back. `/sdd:implement` takes them, each with its blockers in the brief.
   </TabItem>
 </Tabs>
 
 <Aside type="caution" title="Cannot be accepted">
-Failing tests, unmet acceptance criteria, non-goal violations and failed checks always block READY.
+Failing tests, unmet acceptance criteria, non-goal violations, critical findings and major security or accessibility findings always block READY.
 </Aside>
 
 ## Configuration
@@ -50,4 +50,4 @@ actions:
   pr: skill:create-pull-request
 ```
 
-A check returns `PASS`, `FAIL` or `SKIPPED`. `FAIL` blocks READY; `SKIPPED` never does. All keys: [capabilities reference](/spec-driven-development/configuration/capabilities/).
+A check returns `PASS`, `FAIL` or `SKIPPED`, its findings with a severity and the criteria it saw unmet. A `FAIL` blocks READY until its findings are fixed or accepted; `SKIPPED` never does. A stacked branch (`git config branch.<name>.stack-parent`) gets its PR against the parent. All keys: [capabilities reference](/spec-driven-development/configuration/capabilities/).

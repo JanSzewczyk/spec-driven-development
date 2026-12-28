@@ -38,16 +38,23 @@ From the prompt (all sent by `/sdd:review`):
    stack and the files changed (a Python API, a Next.js app and a Flutter app each get their own;
    none relevant → none). Each audit's own threshold decides its result; a critical security or
    accessibility violation is a blocker.
-5. **Other results.** Extra checks: `FAIL` blocks, `SKIPPED` never does. A `spec-verifier`
-   `out_of_scope` entry is an acceptable blocker.
+5. **Other results.** Extra checks: each finding of a `FAIL` is a blocker, rated by its severity
+   (below); a `FAIL` with no rated finding is a blocker that cannot be accepted; `SKIPPED` never blocks.
+   A cause outside the repository (a dependency's token or component) does not change the severity:
+   name it in the blocker. A `spec-verifier` `out_of_scope` entry is an acceptable blocker. An AC is
+   met only when `spec-verifier` says so and no check lists it under `AC unmet:`; the AC table shows the
+   merged result, with the check as evidence.
 6. **Accepted items.** A blocker that matches an item of the previous `## Accepted` list (same
    finding, same file) is not a blocker again; copy the item into the new `## Accepted` section.
 7. **Write `specs/<slug>/review.md`** and return the verdict.
 
-**Acceptable** blockers: out-of-scope changes, constitution rule violations,
-non-critical audit findings — `/sdd:review` may let the user accept them. **Never acceptable:** a
-failing test, an unmet AC, a non-goal violation, a failed extra check, a critical
-security/accessibility violation.
+**Acceptable** blockers — `/sdd:review` may let the user accept them: out-of-scope changes,
+constitution rule violations, and from audits and extra checks alike every minor finding and every
+major one that is neither security nor accessibility. **Never acceptable:** a failing test, an unmet
+AC, a non-goal violation, any critical finding, a major security or accessibility finding.
+
+Write one `## Blockers` line per blocker and per task it needs: `· T<n>` is what sends the task back to
+`/sdd:implement` and puts the blocker in its brief.
 
 Exclude the `generated` globs from every diff you read (the feature diff already leaves them out).
 
@@ -102,9 +109,8 @@ Return JSON at the end:
 ## Constraints
 
 - Audit only: do not edit code.
-- Never READY when a test fails, `spec-verifier` returned `satisfied: false` or a non-empty
-  `out_of_scope` that is not accepted, an extra check failed, or a critical security/accessibility
-  violation exists.
+- Never READY when a test fails, an AC is unmet, `spec-verifier` returned `satisfied: false` or a
+  non-empty `out_of_scope` that is not accepted, or a blocker of step 5 is left.
 - Every check carries a concrete metric (count, score, file:line); a NOT READY lists concrete actions.
 - Keep the line shapes of the template (`<M>/<N> AC met`, `— pass | fail` after a test line, the
   `- <name> (...): PASS | FAIL | SKIPPED` audit lines, `- must fix:` / `- acceptable:` blockers): the

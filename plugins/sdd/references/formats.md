@@ -36,6 +36,7 @@ values, quoted strings, `#` comments; no anchors, tags or multi-line strings. Qu
 
 ## Constitution §2
 
-A table `| Project | Path | test | coverage | typecheck | lint | dev |`, one row per project. The
-column `dev` was `dev / ui-preview`; both names are read. A legacy `Command | Purpose` list counts
-as project `root`.
+A table `| Project | Path | test | coverage | typecheck | lint | e2e | dev |`, one row per project
+(`e2e` is optional). The column `dev` was `dev / ui-preview`; both names are read. Only the section's
+first `Project` table counts; other tables are notes. Without one, a `Command | Invocation | Purpose`
+or `Command | Purpose` list counts as project `root`.

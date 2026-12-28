@@ -10,7 +10,7 @@ commands; this page says what they enforce.
 | task in `tasks.md` | `draft` → `in-progress` → `review` → `done` | `/sdd:tasks` → `/sdd:implement` (hand-over, then code, tests and checks pass) → `/sdd:review` (READY) |
 
 - Only forward, never over a later status. Two moves go back (`sdd task status --reopen`):
-  `/sdd:review` sets a task with unmet acceptance criteria to `in-progress`, and a `/sdd:tasks` re-run
+  `/sdd:review` sets a task with unmet acceptance criteria or a blocker left to fix to `in-progress`, and a `/sdd:tasks` re-run
   sets a started task to `draft` when the change touches its scope.
 - An open task with `branch:` or `pr:` (written by an older version) stops `/sdd:implement` and
   `/sdd:review`; setting it to `review` removes both lines.

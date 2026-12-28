@@ -18,7 +18,8 @@ command is done as written here instead. Same rules, same results.
   `implementation.projects.<project>.<role>`, else `implementation.default.<role>`, else `in-session`
   (`code`) or `none` (`tests`). A single value instead of a mapping (format 3) is the `code` role. A
   task with `tests: none` has no tester.
-- **Commands:** the constitution §2 table, one row per project.
+- **Commands:** the constitution §2 table, one row per project (the section's first `Project` table,
+  else its first `Command` list).
 - **Research:** the files under `specs/<slug>/research/`. For `clarify`, `plan` and `tasks`, a note
   whose first line is `<!-- <agent> · <date> · <sha> · brief: <goal> -->` is **stale** when
   `git diff --name-only <sha>..HEAD` lists a path the note cites in backticks (`:line` dropped; a
@@ -51,14 +52,14 @@ migration, or a role of it is not an `agent:`. One task id → that task alone.
 Only forward, never over a later status (a later one stays). The first task to `in-progress` also
 moves spec and plan to `in-progress`; the last task to `done` moves both to `done`. `review` and `done`
 remove `branch:` / `pr:` lines an older version wrote. Two moves go back (`--reopen`): `/sdd:review` sets a
-task with unmet AC to `in-progress`; a `/sdd:tasks` re-run sets a started task to `draft`.
+task with unmet AC or an open blocker to `in-progress`; a `/sdd:tasks` re-run sets a started task to `draft`.
 
 ## `sdd task changes <id>… [--base <sha>]`
 
 `git diff --name-only <base or HEAD>` plus `git ls-files --others --exclude-standard` (also in each
 sibling repo a task belongs to, against its `HEAD`), `generated` files left out. List each task's own
 files (they match its `files`) and the ones outside every task. Problems: a commit in `<base>..HEAD`;
-a change under `specs/` other than the feature's `spec.md`, `plan.md`, `tasks.md`.
+a change under `specs/` other than the feature's `spec.md`, `plan.md`, `tasks.md`, `review.md`.
 
 ## `sdd task brief <id> [--role code|tests] [--wave]`
 
@@ -68,15 +69,18 @@ the ones the change breaks (`developer_tests: basic` → write basic tests of ea
 change application code, report a defect as a failing test (`basic` → add only missing cases).
 `--wave`: others work in the tree: change only the task's files and their tests (`tests`: only test
 files) and report any other needed; run
-checks on your own files only; report a failure elsewhere; no end-to-end run or fixed port.
+checks on your own files only; report a failure elsewhere; no end-to-end run or fixed port. With a tester and
+`developer_tests: none`, the task's test files are listed apart as the tester's.
 
 Then inline: the task (scope, files, notes; its `uses` items, each with the task whose `provides` has
 the same backticked signature, and its `provides` items), its `project` with path and stack (`repo:
 true` → the sibling repo); the text of the spec ACs it lists, the spec's Summary, edge cases and
 non-goals; the plan sections named in `plan:` plus *Testing*; the project's `test`, `coverage`,
-`typecheck`, `lint` from constitution §2 and the §5 rules. Then **Done means** and a **Report** block
+`typecheck`, `lint`, `e2e` (not with `--wave`) from constitution §2 and the §5 rules (also the ones
+written as blockquotes); after a NOT READY `review.md`, its blockers with `· T<n>` of this task and
+the Verdict actions naming it. Then **Done means** and a **Report** block
 to end the reply with: `code` — Status (done | partial | blocked), Files, AC → file:line, Checks,
-Provides, For the tester, Not done, Follow-ups; `tests` — Status, AC → test, Commands, Defects (table:
+Provides, Deviations, For the tester, Not done, Follow-ups; `tests` — Status, AC → test, Commands, Defects (table:
 test, AC, expected, actual, command), Not checked. `--role tests` without a tester is refused.
 
 ## `sdd task check`
@@ -92,8 +96,8 @@ without `(new)` that does not exist.
 
 ## `sdd task graph`
 
-`## Flow` (above the tasks): a Mermaid `flowchart LR`, one node per task `T<n>["T<n> <title, ≤5
-words>"]`, one edge `A --> B` per `depends_on` (B depends on A), unlinked tasks as bare nodes.
+`## Flow` (above the tasks): a Mermaid `flowchart LR`, one node per task `T<n>["T<n> <title, ≤60
+characters>"]`, one edge `A --> B` per `depends_on` (B depends on A), unlinked tasks as bare nodes.
 Last line: `Order: T1 → T2 ∥ T3 → T4` (each wave holds the tasks whose dependencies are in earlier
 waves). Rewrite both on every run.
 
@@ -180,7 +184,8 @@ the testing philosophy with the coverage targets. A new §5 entry goes after the
 
 Check with `git log -1 --format='%(trailers:key=<Key>,valueonly)'`; empty and not pushed →
 `git commit --amend --no-edit --trailer '<Key>: <value>'`. Documentation commit: on the feature branch
-only, `git status --short -- specs/<slug>/` not empty → `git add -- specs/<slug>/` and
+only, `git status --short -- specs/<slug>/` not empty (a `review.md` that is not READY is left out:
+`':(exclude)specs/<slug>/review.md'` on each command) → `git add -- specs/<slug>/` and
 `git commit -m 'docs(<slug>): add spec, plan and tasks' --trailer 'Epic: <EPIC>'`.
 
 ## `sdd repo prepare <project>`
