@@ -85,7 +85,7 @@ generated:
     | `review.publish` | `ask` · `off` | `ask` | Po READY: potwierdzenie, potem commit i otwarcie PR; `off`: ani jedno, ani drugie. |
     | `review.default` | `auto` · `skill:<name>` · `agent:<name>` | `auto` | Flow audytu; `auto` wybiera skille sesji według stacku. |
     | `review.projects.<project>` | `skill:<name>` · `agent:<name>` | `review.default` | Flow audytu dla tego projektu. |
-    | `review.checks` | lista `skill:<name>` / `agent:<name>` | `[]` | Uruchamiane przy każdym review; `FAIL` blokuje READY, dopóki ustalenia nie zostaną naprawione albo zaakceptowane, jeśli ich waga na to pozwala. |
+    | `review.checks` | lista `skill:<name>` / `agent:<name>` | `[]` | Uruchamiane przy każdym review; `FAIL` blokuje READY, dopóki ustalenia nie zostaną naprawione, zaakceptowane (jeśli ich waga na to pozwala) albo wykazane jako wcześniejsze niż zmiana (follow-upy). |
     | `review.evidence` | `reports` · `all` | `reports` | Co z `specs/<slug>/review/` jest commitowane: raporty agentów; `all`: także obrazy z ostatniego przebiegu. |
     | `review.ci` | `on` · `off` | nieustawione: init pyta | Czy potrzebny jest `.github/workflows/sdd-check.yml`. |
   </TabItem>

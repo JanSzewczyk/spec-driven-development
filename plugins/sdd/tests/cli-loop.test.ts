@@ -57,7 +57,7 @@ test('changes: the review.md of an earlier run is not an implementer\'s edit und
 test('commit-docs leaves out a review.md that is not READY', () => {
   const paths = 'specs/login/ :(exclude)specs/login/review.md'
   const calls: string[] = []
-  const r = commitDocs.run(fakeCtx(files(), 'feat/login', { [`git status --porcelain -- ${paths}`]: { stdout: ' M x\n' }, [`git add -- ${paths}`]: {}, [`git commit -m docs(login): add spec, plan and tasks --trailer Epic: LOG -- ${paths}`]: {}, 'git rev-parse --short HEAD': { stdout: 'a\n' } }, { calls }), [], {}) as any
+  const r = commitDocs.run(fakeCtx(files(), 'feat/login', { [`git status --porcelain -- ${paths}`]: { stdout: '?? specs/login/spec.md\n' }, [`git add -- ${paths}`]: {}, [`git commit -m docs(login): add spec, plan and tasks --trailer Epic: LOG -- ${paths}`]: {}, 'git rev-parse --short HEAD': { stdout: 'a\n' } }, { calls }), [], {}) as any
   expect(r.data.committed).toBe(true)
 })
 

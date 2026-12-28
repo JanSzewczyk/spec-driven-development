@@ -43,6 +43,16 @@ test('commit-docs commits only the feature folder with the Epic trailer, off-bra
   expect((commitDocs.run(fakeCtx(files(), 'main'), [], { feature: 'login' }) as any).error).toContain('not on the feature branch')
 })
 
+test('commit-docs: a re-run that only changes committed documents updates them', () => {
+  const message = (status: string) => {
+    const calls: string[] = []
+    commitDocs.run(fakeCtx(files(), 'feat/login', { 'git status --porcelain -- specs/login/': { stdout: status }, 'git add -- specs/login/': {} }, { calls }), [], {})
+    return calls.find((c) => c.startsWith('git commit')) ?? ''
+  }
+  for (const s of [' M specs/login/tasks.md\n', 'M  specs/login/plan.md\n?? specs/login/research/risks.md\n']) expect(message(s)).toContain('docs(login): update spec, plan and tasks')
+  for (const s of ['?? specs/login/\n', ' M specs/login/spec.md\n?? specs/login/tasks.md\n', 'A  specs/login/spec.md\n']) expect(message(s)).toContain('docs(login): add spec, plan and tasks')
+})
+
 test('repo prepare: already there, dirty tree stops, else the branch is created from the default branch', () => {
   const at = (cmd: string) => `[../mobile] ${cmd}`
   const there = repoPrepare.run(fakeCtx(files(), 'feat/login', { [at('git branch --show-current')]: { stdout: 'feat/login\n' } }), ['mobile'], {}) as any

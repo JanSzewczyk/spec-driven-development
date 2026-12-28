@@ -31,6 +31,11 @@ From the prompt:
 3. **Per AC:** find the code or tests in the diff that prove it. An AC shaped `input X → output Y`
    needs a test asserting that pair. Missing → unmet, with the reason. Exception: an AC served only
    by `tests: none` tasks changes no behaviour, and its evidence in the diff is enough.
+   A test proves an AC only under the conditions it runs in (viewport, motion preference, input
+   method, theme, locale, mocks, flags): name them in `evidence`. When the AC is not limited to
+   those conditions and the code or CSS can behave differently outside them (a media query, a
+   breakpoint, smooth vs instant scroll), and neither another test nor the code shows it holds
+   there → unmet, the `reason` naming the condition.
 4. **Out of scope:** changes matching no AC and not an obvious dependency of one (config, a
    migration an AC needs) → `out_of_scope`. A change violating a **non-goal** is a serious finding.
 5. **Drift:**

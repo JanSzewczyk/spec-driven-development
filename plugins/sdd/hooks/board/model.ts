@@ -429,7 +429,7 @@ export function reviewFlow(cfg: Config | null): ReviewFlow | undefined {
 // skill audits), then publish. `ran` = finished in this run, its result not written to review.md yet.
 export type CheckState = 'pass' | 'fail' | 'warn' | 'running' | 'ran' | 'queued' | 'skipped' | 'unknown'
 export type ReviewCheck = { key: string; stage: 1 | 2 | 3; name: string; source: string; state: CheckState; summary: string; findings: Finding[]; since?: number }
-export type ReviewView = { checks: ReviewCheck[]; isRunning: boolean; verdict: Verdict | null; blockers: Blocker[]; accepted: string[]; at?: number; commitsSince?: number; fixed: string[] }
+export type ReviewView = { checks: ReviewCheck[]; isRunning: boolean; verdict: Verdict | null; blockers: Blocker[]; accepted: string[]; followUps: number; at?: number; commitsSince?: number; fixed: string[] }
 
 const lastPart = (v: string) => v.replace(/^(agent|skill|command):/, '').split(':').pop() ?? v
 const sameAgent = (type: string, flow: string) => lastPart(type) === lastPart(flow)
@@ -559,5 +559,5 @@ export function reviewView(f: Feature, live: Live | null, running: string | null
     else if (d?.verdict === 'NOT READY') add(c, 'skipped', 'not run: verdict NOT READY')
     else add(c, 'queued')
   }
-  return { checks, isRunning, verdict: isRunning ? null : (d?.verdict ?? null), blockers: isRunning ? [] : (d?.blockers ?? []), accepted: d?.accepted ?? [], at: f.reviewAt, commitsSince: f.reviewCommits, fixed: f.fixedSince ?? [] }
+  return { checks, isRunning, verdict: isRunning ? null : (d?.verdict ?? null), blockers: isRunning ? [] : (d?.blockers ?? []), accepted: d?.accepted ?? [], followUps: d?.followUps.length ?? 0, at: f.reviewAt, commitsSince: f.reviewCommits, fixed: f.fixedSince ?? [] }
 }

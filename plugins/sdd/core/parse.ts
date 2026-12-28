@@ -244,6 +244,7 @@ export type ReviewDetail = {
   audits: ReviewAudit[]
   blockers: Blocker[]
   accepted: string[]
+  followUps: string[] // findings shown to be pre-existing: they do not block
 }
 
 // What the spec line says after `N/M AC met` (`— AC-3 has no test; 1 drift`), as ' · '-separated words.
@@ -253,10 +254,11 @@ function acNote(rest: string): string {
 
 const AT = /`([^`\s]+:\d[\d,\-–]*)`/ // `file:line` inside a finding
 
-// `([evidence](review/run-1/qa/01.png), [2](…))` at the end of a blocker or finding: a link into a review run.
-const EVIDENCE_LINK = /\[[^\]]*\]\((?:\.\/)?(review\/run-\d+\/[^)\s]+)\)/g
-const evidenceOf = (l: string) => [...l.matchAll(EVIDENCE_LINK)].map((m) => m[1])
-const withoutEvidence = (l: string) => (evidenceOf(l).length ? l.replace(EVIDENCE_LINK, '').replace(/\s*\([\s,;·]*\)/g, '').replace(/ {2,}(?=\S)/g, (s, at: number) => (at === 0 ? s : ' ')) : l)
+// `([evidence](review/run-1/qa/01.png), local: `review/run-1/qa/02.png`)` at the end of a blocker or
+// finding: a link into a review run, or the path of a file there that git does not keep.
+const EVIDENCE_LINK = /\[[^\]]*\]\((?:\.\/)?(review\/run-\d+\/[^)\s]+)\)|(?:\blocal:\s*)?`(?:\.\/)?(review\/run-\d+\/[^`\s]+)`/g
+const evidenceOf = (l: string) => [...l.matchAll(EVIDENCE_LINK)].map((m) => m[1] ?? m[2])
+export const withoutEvidence = (l: string) => (evidenceOf(l).length ? l.replace(EVIDENCE_LINK, '').replace(/\s*\([\s,;·]*\)/g, '').replace(/ {2,}(?=\S)/g, (s, at: number) => (at === 0 ? s : ' ')) : l)
 
 export function parseReviewDetail(text: string): ReviewDetail {
   const top = (title: string) => section(text, title).filter((l) => /^[-*]\s/.test(l)).map((l) => l.replace(/^[-*]\s+/, '').trim())
@@ -298,5 +300,7 @@ export function parseReviewDetail(text: string): ReviewDetail {
     return m ? [{ mustFix: m[1].toLowerCase() === 'must fix', text: m[2].trim(), check: (m[3] ?? '').trim(), task: m[4] && m[4].toLowerCase() !== 'none' ? m[4] : '', ...(evidence.length ? { evidence } : {}) }] : []
   })
   const accepted = top('Accepted').filter((a) => !/<[^>]+>/.test(a))
-  return { verdict: parseReview(text), ac: ac ? { met: Number(ac[1]), total: Number(ac[2]), note: acNote(ac[3]) } : null, tests, rules, audits, blockers, accepted }
+  // Findings quote markup (`<nav>`), so only the template's own line is a placeholder here.
+  const followUps = top('Follow-ups').filter((f) => !/^<severity>/i.test(f) && !/^none\.?$/i.test(f))
+  return { verdict: parseReview(text), ac: ac ? { met: Number(ac[1]), total: Number(ac[2]), note: acNote(ac[3]) } : null, tests, rules, audits, blockers, accepted, followUps }
 }

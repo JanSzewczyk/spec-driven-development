@@ -109,3 +109,15 @@ test('the runs\' reports wait for READY: not an implementer\'s edit, not in the 
   expect(status(REVIEW)).toBe('git status --porcelain -- specs/login/ :(exclude)specs/login/review.md :(exclude)specs/login/review')
   expect(status('# Review\n**Verdict:** READY\n')).toBe('git status --porcelain -- specs/login/')
 })
+
+test('review.md: a file git does not keep is named as a local path and still reaches the brief', () => {
+  const review = '# Review\n**Verdict:** NOT READY\n\n## Blockers\n- must fix: the menu closes on Tab ([report](review/run-1/qa-engineer/report.md), local: `review/run-1/qa-engineer/01.png`) — qa-engineer · T1\n- must fix: focus is lost (local: `review/run-1/qa-engineer/02.png`, `review/run-1/qa-engineer/axe.json`) — qa-engineer · T1\n'
+  const d = parseReviewDetail(review)
+  expect(d.blockers.map((b) => [b.text, b.check, b.task, b.evidence])).toEqual([
+    ['the menu closes on Tab', 'qa-engineer', 'T1', ['review/run-1/qa-engineer/report.md', 'review/run-1/qa-engineer/01.png']],
+    ['focus is lost', 'qa-engineer', 'T1', ['review/run-1/qa-engineer/02.png', 'review/run-1/qa-engineer/axe.json']],
+  ])
+  const text = (brief.run(fakeCtx({ ...base(), 'specs/login/review.md': review }, 'feat/login'), ['T1'], {}) as any).text
+  expect(text).toContain('`specs/login/review/run-1/qa-engineer/01.png`')
+  expect(text).toContain('`specs/login/review/run-1/qa-engineer/axe.json`')
+})

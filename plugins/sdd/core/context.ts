@@ -238,10 +238,11 @@ export function renderContext(c: ContextResult): string {
   if (c.next) {
     const n = c.next
     const set = n.settings
-    out.push('', '## Tasks to implement', `developer_tests ${set.developerTests} · parallel ${set.parallel} · fix_rounds ${set.fixRounds}${n.done ? ' · every task is review or done: next is `/sdd:review`' : ''}`)
+    out.push('', '## Tasks to implement', `developer_tests ${set.developerTests} · parallel ${set.parallel} · fix_rounds ${set.fixRounds}${n.done && n.wave.length === 0 ? ' · every task is review or done: next is `/sdd:review`' : ''}`)
     if (n.wave.length) out.push(`**Next:** ${n.wave.join(', ')}${n.wave.length > 1 ? ' at the same time (a wave)' : ''}`)
     for (const t of n.tasks) {
-      const state = t.ready ? 'ready' : `blocked by ${t.blockedBy.join(', ')}`
+      // Not ready and nothing blocks it: a review|done task named to be done again.
+      const state = t.ready ? 'ready' : t.blockedBy.length ? `blocked by ${t.blockedBy.join(', ')}` : 're-run (named)'
       out.push(`- ${t.fullId} ${t.title} · ${t.project}${t.repo ? ' (sibling repo)' : ''} · ${t.status} · ${state} · code \`${t.code}\` · tests \`${t.tests}\``)
     }
   }
