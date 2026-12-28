@@ -84,11 +84,11 @@ const REPORT: Record<Role, string[]> = {
 const TEST_FILE = /\.(test|spec|e2e)\.[^/]+$|(^|\/)(tests?|__tests__|e2e)\/|(^|\/)test_[^/]*\.py$|_test\.(go|py)$/
 
 // What a NOT READY review asks of one task: its blockers and the actions that name it.
-function reviewItems(review: string | null | undefined, id: string): string[] {
+function reviewItems(review: string | null | undefined, id: string, slug: string): string[] {
   if (!review) return []
   const d = parseReviewDetail(review)
   if (d.verdict !== 'NOT READY') return []
-  const blockers = d.blockers.filter((x) => x.task === id).map((x) => `- ${x.text}${x.check ? ` (${x.check})` : ''}`)
+  const blockers = d.blockers.filter((x) => x.task === id).map((x) => `- ${x.text}${x.check ? ` (${x.check})` : ''}${x.evidence ? ` · evidence, open it first: ${x.evidence.map((e) => `\`specs/${slug}/${e}\``).join(', ')}` : ''}`)
   const names = new RegExp(`/sdd:implement\\s+(?:[A-Z]{2,8}-)?${id}\\b`)
   const actions = (findSection(review, 'Verdict', 2)?.body ?? '').split('\n').filter((l) => /^\s*[-*]\s/.test(l) && names.test(l))
   return [...blockers, ...(actions.length ? ['', 'Suggested in review.md (verify before relying on it):', ...actions.map((l) => l.trim())] : [])]
@@ -159,7 +159,7 @@ export function buildBrief(b: BriefInput): { ok: true; text: string; data: Recor
     if (theirs.length) out.push('', `**The tester's files** (only update an existing one your change breaks): ${theirs.join(', ')}`)
   }
   if (fields.notes) out.push('', fields.notes.startsWith('-') ? `**Notes:**\n${fields.notes}` : `**Notes:** ${fields.notes}`)
-  const blockers = reviewItems(b.review, id)
+  const blockers = reviewItems(b.review, id, b.slug)
   if (blockers.length) out.push('', '## Review blockers to fix (review.md, NOT READY)', ...blockers)
   const all = parseTasks(b.tasks)
   const me = all.find((t) => t.id === id)

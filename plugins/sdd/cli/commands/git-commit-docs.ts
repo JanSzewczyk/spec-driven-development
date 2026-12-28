@@ -1,4 +1,5 @@
 // `sdd git commit-docs [--message <m>]`: commits specs/<slug>/ alone with the `Epic:` trailer.
+import { evidenceRoot } from '../../core/evidence.ts'
 import { parseEpicId, parseReview, parseSpec } from '../../core/parse.ts'
 import { featureFor, fail, git, isResult } from '../command.ts'
 import type { Command } from '../command.ts'
@@ -6,7 +7,7 @@ import type { Command } from '../command.ts'
 export const command: Command = {
   group: 'git',
   action: 'commit-docs',
-  summary: 'commit the uncommitted specs/<slug>/ (only that folder, without a review.md that is not READY) with trailer Epic: <EPIC>; nothing to commit → no commit; refused off the feature branch',
+  summary: 'commit the uncommitted specs/<slug>/ (only that folder, without a review.md that is not READY and its review/ reports) with trailer Epic: <EPIC>; nothing to commit → no commit; refused off the feature branch',
   usage: '[--message "<subject>"] [--feature <slug>]',
   readOnly: false,
   run(ctx, _args, flags) {
@@ -18,8 +19,11 @@ export const command: Command = {
     const epic = feature.tasks ? parseEpicId(feature.tasks) : ''
     if (!epic) return fail(2, `specs/${feature.slug}/tasks.md has no **Epic:** id: run \`/sdd:tasks\` first`)
     const dir = `specs/${feature.slug}/`
-    // A review.md that is not READY is never committed (/sdd:review's rule).
-    const paths = feature.review !== null && parseReview(feature.review) !== 'READY' ? [dir, `:(exclude)${dir}review.md`] : [dir]
+    // A review.md that is not READY is never committed (/sdd:review's rule), nor are the runs' reports before READY.
+    const ready = feature.review !== null && parseReview(feature.review) === 'READY'
+    const paths = [dir]
+    if (feature.review !== null && !ready) paths.push(`:(exclude)${dir}review.md`)
+    if (!ready && ctx.exists(evidenceRoot(feature.slug))) paths.push(`:(exclude)${evidenceRoot(feature.slug)}`)
     const st = git(ctx, ['git', 'status', '--porcelain', '--', ...paths])
     if (!st.ok) return fail(2, st.error)
     if (!st.out.trim()) return { ok: true, data: { committed: false, reason: `${dir} has no changes` } }

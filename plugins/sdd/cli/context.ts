@@ -1,7 +1,7 @@
 // The Ctx of a real run (see command.ts): the repository the CLI runs in, node:fs relative to its
 // root, git for the branch. The rules live in ../core (shared with the mod).
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -49,6 +49,21 @@ export class Context implements Ctx {
 
   exists(rel: string): boolean {
     return existsSync(resolve(this.root, rel))
+  }
+
+  mkdir(rel: string): void {
+    mkdirSync(resolve(this.root, rel), { recursive: true })
+  }
+
+  copy(from: string, rel: string): boolean {
+    try {
+      this.mkdir(dirname(rel))
+      copyFileSync(from, resolve(this.root, rel))
+    } catch {
+      return false
+    }
+    if (!this.changed.includes(rel)) this.changed.push(rel)
+    return true
   }
 
   readAbs(path: string): string | null {

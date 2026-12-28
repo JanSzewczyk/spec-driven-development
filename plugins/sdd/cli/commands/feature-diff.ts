@@ -1,5 +1,6 @@
 // `sdd feature diff`: the feature's changed files per repository since the merge base with the default branch.
 import { generatedPaths, loadCapabilities } from '../../core/capabilities.ts'
+import { evidenceRoot } from '../../core/evidence.ts'
 import { renderDiff, repoDiff } from '../../core/diff.ts'
 import type { RepoDiff } from '../../core/diff.ts'
 import { parseSpec, parseTasks } from '../../core/parse.ts'
@@ -42,7 +43,9 @@ export const command: Command = {
     const skipped: { name: string; why: string }[] = []
     const own = repoInput(ctx, 'spec repo', '.', base)
     if ('error' in own) return fail(2, own.error)
-    repos.push(repoDiff(own, generated, projects, tasks))
+    // The reports of earlier review runs are not the feature's work.
+    const evidence = evidenceRoot(feature.slug)
+    repos.push(repoDiff(own, ctx.exists(evidence) ? [...generated, `${evidence}/**`] : generated, projects, tasks))
     for (const p of projects.filter((x) => x.repo)) {
       const on = ctx.run(['git', 'branch', '--show-current'], p.path)
       if (!on || on.exitCode !== 0) skipped.push({ name: p.name, why: `\`${p.path}\` is not a git checkout` })

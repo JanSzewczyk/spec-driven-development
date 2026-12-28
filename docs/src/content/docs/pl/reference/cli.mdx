@@ -47,6 +47,8 @@ sdd config set review.checks --add agent:qa
 | `sdd spec new <typ> <opis>` | `specs/<slug>/spec.md` z szablonu dla bieżącej gałęzi. |
 | `sdd spec size <S\|M\|L>` | `**Size:**` w `spec.md`, ustawiany przez triage `/sdd:clarify`; XL odrzucony (podziel specyfikację). |
 | `sdd spec ac-tick <ids> [--untick <ids>]` | Checkboksy kryteriów akceptacji. |
+| `sdd review run` | Otwiera `specs/<slug>/review/run-<n>/` i jego `.gitignore`: dla każdego agenta plik raportu, jego pierwsza linia i folder na dowody. |
+| `sdd review collect` | Kopiuje obok raportów ostatniego przebiegu dowody, które wskazują w katalogu tymczasowym, poprawia linki i wypisuje brakujące. |
 | `sdd review accept <n,…> \| --all --reason "<dlaczego>"` | Przenosi akceptowalne blokery do `## Accepted`; gdy nie zostaje żaden → READY. |
 | `sdd constitution add-rule --title --why [--incident]` | Dopisuje wpis `### DO NOT` do §5. |
 | `sdd git trailer <Task\|Epic> [<id>]` / `sdd git commit-docs` | Trailer commita, dopisany przez amend, gdy go brak; commit dokumentacji `specs/<slug>/`. |

@@ -22,7 +22,7 @@ export function porcelainPaths(out: string): { path: string; untracked: boolean 
     .map((l) => ({ path: l.slice(3).split(' -> ').pop()!.replace(/^"|"$/g, ''), untracked: l.startsWith('??') }))
 }
 
-export function publishPlan(input: { slug: string; epic: string; spec: string; plan: string | null; porcelain: string; changedByTasks: string[]; detail: ReviewDetail | null; prBase?: string }): Publish {
+export function publishPlan(input: { slug: string; epic: string; spec: string; plan: string | null; porcelain: string; changedByTasks: string[]; detail: ReviewDetail | null; prBase?: string; evidence?: string | null }): Publish {
   const s = parseSpec(input.spec)
   const summary = tidy(findSection(input.spec, 'Summary', 2)?.body ?? '').replace(/\s+/g, ' ')
   const first = (summary.match(/^[^.!?]*[.!?]?/)?.[0] ?? summary).replace(/[.!?]$/, '').trim()
@@ -47,7 +47,7 @@ export function publishPlan(input: { slug: string; epic: string; spec: string; p
     '## Tests',
     ...(tests.length ? tests : ['(see review.md)']),
     '',
-    `Spec: \`specs/${input.slug}/spec.md\` · Review: \`specs/${input.slug}/review.md\``,
+    `Spec: \`specs/${input.slug}/spec.md\` · Review: \`specs/${input.slug}/review.md\`${input.evidence ? ` · Reports: \`${input.evidence}/\`` : ''}`,
   ].join('\n')
   return { stage, other, commitTitle: title, trailer: `Epic: ${input.epic}`, prTitle: title, prBody: body, prBase: input.prBase ?? '' }
 }
@@ -58,7 +58,7 @@ export function renderReview(d: ReviewDetail, p: Publish | null): string {
   if (d.rules.violated.length) out.push('', '## Constitution rules violated', ...d.rules.violated.map((r) => `- ${r.text}${r.at ? ` (${r.at})` : ''}`))
   const failing = d.audits.filter((a) => a.result !== 'PASS')
   if (failing.length) out.push('', '## Audits not passed', ...failing.map((a) => `- ${a.name}: ${a.result ?? '?'}${a.note ? ` — ${a.note}` : ''}${a.findings.length ? '\n' + a.findings.map((f) => `  - ${f.severity}: ${f.text}${f.at ? ` (${f.at})` : ''}`).join('\n') : ''}`))
-  out.push('', '## Blockers', ...(d.blockers.length ? d.blockers.map((b, i) => `${i + 1}. ${b.mustFix ? 'must fix' : 'acceptable'}: ${b.text}${b.check ? ` — ${b.check}` : ''}${b.task ? ` · ${b.task}` : ''}`) : ['- none']))
+  out.push('', '## Blockers', ...(d.blockers.length ? d.blockers.map((b, i) => `${i + 1}. ${b.mustFix ? 'must fix' : 'acceptable'}: ${b.text}${b.check ? ` — ${b.check}` : ''}${b.task ? ` · ${b.task}` : ''}${b.evidence ? ` · evidence: ${b.evidence.join(', ')}` : ''}`) : ['- none']))
   if (d.accepted.length) out.push('', '## Accepted', ...d.accepted.map((a) => `- ${a}`))
   if (p) {
     out.push('', '## Publish (READY)', `Commit: \`${p.commitTitle}\` + trailer \`${p.trailer}\``, `PR title: \`${p.prTitle}\``, ...(p.prBase ? [`PR base: \`${p.prBase}\` (stack parent, not the default branch)`] : []), '', 'Stage exactly:', ...(p.stage.length ? p.stage.map((f) => `- ${f}`) : ['- nothing (no commit)']))

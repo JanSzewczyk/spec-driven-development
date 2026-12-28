@@ -59,7 +59,7 @@ task with unmet AC or an open blocker to `in-progress`; a `/sdd:tasks` re-run se
 `git diff --name-only <base or HEAD>` plus `git ls-files --others --exclude-standard` (also in each
 sibling repo a task belongs to, against its `HEAD`), `generated` files left out. List each task's own
 files (they match its `files`) and the ones outside every task. Problems: a commit in `<base>..HEAD`;
-a change under `specs/` other than the feature's `spec.md`, `plan.md`, `tasks.md`, `review.md`.
+a change under `specs/` other than the feature's `spec.md`, `plan.md`, `tasks.md`, `review.md` and `review/`.
 
 ## `sdd task brief <id> [--role code|tests] [--wave]`
 
@@ -77,7 +77,7 @@ the same backticked signature, and its `provides` items), its `project` with pat
 true` → the sibling repo); the text of the spec ACs it lists, the spec's Summary, edge cases and
 non-goals; the plan sections named in `plan:` plus *Testing*; the project's `test`, `coverage`,
 `typecheck`, `lint`, `e2e` (not with `--wave`) from constitution §2 and the §5 rules (also the ones
-written as blockquotes); after a NOT READY `review.md`, its blockers with `· T<n>` of this task and
+written as blockquotes); after a NOT READY `review.md`, its blockers with `· T<n>` of this task (with the paths of their evidence) and
 the Verdict actions naming it. Then **Done means** and a **Report** block
 to end the reply with: `code` — Status (done | partial | blocked), Files, AC → file:line, Checks,
 Provides, Deviations, For the tester, Not done, Follow-ups; `tests` — Status, AC → test, Commands, Defects (table:
@@ -167,6 +167,21 @@ blocker left → `**Verdict:** READY`. Must-fix blockers cannot be accepted. To 
 uncommitted files of `specs/<slug>/` and the task files; commit `<type>(<slug>): <Summary>` with
 trailer `Epic: <EPIC>`; PR body: summary, the plan's approach, test results, a link to `spec.md`.
 
+A blocker or finding may link its evidence: `([evidence](review/run-1/qa-engineer/01.png))`.
+
+## `sdd review run`, `sdd review collect`
+
+`run`: the next number under `specs/<slug>/review/` (an empty last run is used again); create
+`run-<n>/`. Report files: `<agent>.md` for `spec-verifier` and each `agent:` of `review.default` and
+`review.projects`; `<agent>/report.md` for each `agent:` of `review.checks`, whose evidence goes into the
+same folder. `<agent>` is the name after the last colon. First line of a report:
+`<!-- <agent> · run <n> · <date> · <short HEAD sha> -->`. Write `specs/<slug>/review/.gitignore` with the
+lines `*`, `!*/`, `!.gitignore`, `!*.md`; with `review.evidence: all` also `!/run-<n>/**/*.png` (and
+`jpg`, `jpeg`, `webp`, `gif`).
+
+`collect`: for each report of the last run, copy the screenshots and logs it cites under a temp folder
+into the agent's folder, make the links relative to the report, and list the cited files that do not exist.
+
 ## `sdd constitution show`, `sdd constitution add-rule`
 
 §2 is the commands table, §5 the `### DO NOT …` entries (the template's example does not count), §6
@@ -184,8 +199,8 @@ the testing philosophy with the coverage targets. A new §5 entry goes after the
 
 Check with `git log -1 --format='%(trailers:key=<Key>,valueonly)'`; empty and not pushed →
 `git commit --amend --no-edit --trailer '<Key>: <value>'`. Documentation commit: on the feature branch
-only, `git status --short -- specs/<slug>/` not empty (a `review.md` that is not READY is left out:
-`':(exclude)specs/<slug>/review.md'` on each command) → `git add -- specs/<slug>/` and
+only, `git status --short -- specs/<slug>/` not empty (a `review.md` that is not READY is left out,
+with `review/`: `':(exclude)specs/<slug>/review.md' ':(exclude)specs/<slug>/review'` on each command) → `git add -- specs/<slug>/` and
 `git commit -m 'docs(<slug>): add spec, plan and tasks' --trailer 'Epic: <EPIC>'`.
 
 ## `sdd repo prepare <project>`

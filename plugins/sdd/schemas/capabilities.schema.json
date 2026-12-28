@@ -63,6 +63,7 @@
         "default": { "description": "Audit flow: auto picks skills by stack.", "type": ["string", "null"], "pattern": "^(?:auto|(?:skill|agent):\\S.*)$", "default": "auto" },
         "projects": { "description": "Audit flow per project.", "type": ["object", "null"], "additionalProperties": { "$ref": "#/$defs/skillOrAgent" } },
         "checks": { "description": "Run on every review; an agent returns PASS | FAIL | SKIPPED.", "type": ["array", "null"], "items": { "$ref": "#/$defs/skillOrAgent" } },
+        "evidence": { "description": "What of specs/<slug>/review/ is committed. reports: the agents' reports. all: also the images of the last run.", "enum": ["reports", "all", null], "default": "reports" },
         "ci": { "description": "Whether .github/workflows/sdd-check.yml is wanted.", "enum": ["on", "off", null] }
       }
     },

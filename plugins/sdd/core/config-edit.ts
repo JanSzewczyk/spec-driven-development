@@ -15,7 +15,7 @@ const FIXED: Record<string, string[]> = {
   planning: ['research', 'review', 'agents'],
   implementation: ['developer_tests', 'parallel', 'fix_rounds'],
   actions: ['branch', 'commit', 'pr'],
-  review: ['tests', 'publish', 'default', 'ci', 'checks'],
+  review: ['tests', 'publish', 'default', 'evidence', 'ci', 'checks'],
 }
 
 // Every value /sdd:implement, /sdd:review and the git actions use, by dotted key, set or default.

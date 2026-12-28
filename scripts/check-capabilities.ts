@@ -9,6 +9,7 @@ import {
   ACTION_KEYS,
   CI_VALUES,
   DEVELOPER_TESTS_VALUES,
+  EVIDENCE_VALUES,
   IMPLEMENTATION_SETTING_DEFAULTS,
   PLANNING_DEFAULTS,
   PLANNING_KEYS,
@@ -51,6 +52,7 @@ const KEYS: Record<string, { values: string[] | null; default: string | null }> 
   'review.default': { values: null, default: REVIEW_DEFAULTS.default },
   'review.projects.<project>': { values: null, default: null },
   'review.checks': { values: null, default: null },
+  'review.evidence': { values: EVIDENCE_VALUES, default: REVIEW_DEFAULTS.evidence },
   'review.ci': { values: CI_VALUES, default: null },
   generated: { values: null, default: null },
 }

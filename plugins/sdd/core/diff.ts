@@ -13,7 +13,7 @@ export type RepoDiff = {
   defaultBranch: string // what the base is measured against: the default branch, --base or the stack parent
   stacked: boolean // `defaultBranch` is the branch's stack-parent: the PR targets it
   files: ChangedFile[]
-  excluded: number // files left out by the generated globs
+  excluded: number // files left out: the generated globs, the review runs' reports
   diff: string // the git command that shows the patch
 }
 
@@ -82,7 +82,7 @@ const STATUS: Record<string, string> = { A: 'added', M: 'modified', D: 'deleted'
 export function renderDiff(repos: RepoDiff[], skipped: { name: string; why: string }[], opts: { byProject?: boolean; byTask?: boolean } = {}): string {
   const out: string[] = ['# Feature diff']
   for (const r of repos) {
-    out.push('', `## ${r.name} (\`${r.path}\`)`, `Base: \`${r.base.slice(0, 12)}\` (merge base with ${r.defaultBranch}${r.stacked ? ', the stack parent: the PR targets it' : ''}) · ${r.files.length} file(s)${r.excluded ? ` · ${r.excluded} generated left out` : ''}`, `Patch: \`${r.diff}\` (untracked files are new: read them whole)`)
+    out.push('', `## ${r.name} (\`${r.path}\`)`, `Base: \`${r.base.slice(0, 12)}\` (merge base with ${r.defaultBranch}${r.stacked ? ', the stack parent: the PR targets it' : ''}) · ${r.files.length} file(s)${r.excluded ? ` · ${r.excluded} left out (generated, review reports)` : ''}`, `Patch: \`${r.diff}\` (untracked files are new: read them whole)`)
     const line = (f: ChangedFile) => `- ${f.path} · ${STATUS[f.status] ?? f.status}${opts.byProject || !f.project ? '' : ` · ${f.project}`}${f.tasks.length ? ` · ${f.tasks.join(', ')}` : opts.byTask ? '' : ''}`
     if (opts.byProject) {
       const groups = new Map<string, ChangedFile[]>()

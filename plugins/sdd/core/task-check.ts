@@ -2,6 +2,7 @@
 // before it commits (and what spec-verifier calls drift); `checkTaskChanges` is what /sdd:implement
 // reads after an implementer reports back. Pure: git output is handed over by the host.
 import { acIds, cycleOf } from './check.ts'
+import { evidenceRoot } from './evidence.ts'
 import { fileList, matchesGlob } from './glob.ts'
 import { findSection, tidy } from './markdown.ts'
 import { parsePlanFiles, parseTasks } from './parse.ts'
@@ -129,7 +130,8 @@ export function checkTaskChanges(c: ChangesInput): TaskChanges {
   const problems: string[] = []
   if (c.commits.length) problems.push(`commit(s) made during the hand-over: ${c.commits.join('; ')}`)
   const docs = sessionDocs(c.slug)
-  const specs = c.files.filter((f) => f.startsWith('specs/') && !docs.includes(f))
+  // The reports of an earlier review run wait there for a READY one.
+  const specs = c.files.filter((f) => f.startsWith('specs/') && !docs.includes(f) && !f.startsWith(evidenceRoot(c.slug) + '/'))
   if (specs.length) problems.push(`changed under specs/: ${specs.join(', ')}`)
   const code = c.files.filter((f) => !f.startsWith('specs/') && !c.generated.some((g) => matchesGlob(f, g)))
   const tasks = c.tasks.map((t) => ({ id: t.id, files: code.filter((f) => t.files.some((g) => matchesGlob(f, g))) }))

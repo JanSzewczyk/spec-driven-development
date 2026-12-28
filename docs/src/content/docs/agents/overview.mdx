@@ -41,7 +41,7 @@ Final quality audit before the PR.
 2. Checks coverage against the targets in constitution §6.
 3. Checks the diff against every **WHAT NOT TO DO** rule, one line per rule.
 4. Runs the audit skills configured for each touched project, or with `auto` picks the ones the session has for its stack.
-5. Writes `specs/<slug>/review.md` with the verdict.
+5. Writes `specs/<slug>/review.md` with the verdict and links to the reports and screenshots of the run.
 
 It **never** returns READY if a test fails, a criterion is unmet, `spec-verifier` is not satisfied, or a blocker that was not accepted is left (critical findings and major security or accessibility ones cannot be).
 

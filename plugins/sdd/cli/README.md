@@ -48,6 +48,8 @@ with a `**STOP:**` line.
 | `spec new <type> <desc>` | ✓ | `specs/<slug>/spec.md` from the template |
 | `spec size <S\|M\|L>` | ✓ | `**Size:**` of spec.md (added after `**Type:**` when missing); XL refused |
 | `spec ac-tick <ids> [--untick <ids>]` | ✓ | AC checkboxes |
+| `review run` | ✓ | Opens `specs/<slug>/review/run-<n>/` and its `.gitignore`; report file, first line and evidence folder per agent |
+| `review collect` | ✓ | Copies evidence the last run's reports cite in a temp folder next to them, fixes the links, lists what is missing |
 | `review accept <n,…> \| --all --reason` | ✓ | Acceptable blockers → `## Accepted`; none left → READY |
 | `constitution add-rule --title --why [--incident]` | ✓ | A `### DO NOT` entry in §5 |
 | `git trailer <Task\|Epic> [<id>]` | ✓ | HEAD has the trailer; amended in when missing and unpushed |

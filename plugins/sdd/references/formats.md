@@ -26,7 +26,9 @@ Verdict: `READY` (no warn / fail) · `PARTIAL` (warns, or 1–2 fails) · `NOT_R
 `specs/<slug>/` holds the four documents (`spec.md`, `plan.md`, `tasks.md`, `review.md`; any one makes
 it a feature) and, optionally, `research/`: `source.md` (the description pasted into `/sdd:spec`) and
 the research notes (`codebase-<project>.md`, `history.md`, `docs.md`, `risks.md`, see
-[research-brief.md](research-brief.md)). The checks above read only the documents.
+[research-brief.md](research-brief.md)), and `review/`: one `run-<n>/` per `/sdd:review`, with every
+agent's report (`<agent>.md`; an extra check `<agent>/report.md` next to its screenshots). Its `.gitignore`
+keeps all but the reports out of git (`review.evidence`). The checks above read only the documents.
 
 ## `specs/capabilities.yml`
 

@@ -16,8 +16,8 @@ From the prompt (all sent by `/sdd:review`):
 - the feature diff (`sdd feature diff --by-project` output: base commit, changed files per project,
   the `git diff` command for the patch) with each project's kind and stack;
 - the **test results** from the pre-flight run (counts, coverage, failures) — or "skipped";
-- the **spec-verifier** result and the results of any extra checks
-  (agents the user configured, e.g. QA) and configured audit agents;
+- the **reports** of this run, files under `specs/<slug>/review/run-<n>/`: `spec-verifier`, the
+  configured audit agents and the extra checks (e.g. QA, with its screenshots). Read each one whole;
 - the **skill audits** to run (configured skills, or `auto`);
 - the `## Accepted` items of the previous `review.md` (blockers the user accepted), if any.
 
@@ -56,6 +56,10 @@ AC, a non-goal violation, any critical finding, a major security or accessibilit
 Write one `## Blockers` line per blocker and per task it needs: `· T<n>` is what sends the task back to
 `/sdd:implement` and puts the blocker in its brief.
 
+**Evidence.** End the text of a blocker or finding that a report backs with a link, relative to
+`review.md`: `([evidence](review/run-<n>/<agent>/<file>.png))`, the screenshot when there is one, else the
+report. Same in the Evidence column of the AC table. Link only files that exist.
+
 Exclude the `generated` globs from every diff you read (the feature diff already leaves them out).
 
 ## `review.md`
@@ -89,7 +93,7 @@ Exclude the `generated` globs from every diff you read (the feature diff already
 
 ## Blockers
 <!-- one line per blocker; the task to re-run, or none -->
-- must fix: <blocker> — <check> · T<n>
+- must fix: <blocker> ([evidence](review/run-<n>/<agent>/<file>)) — <check> · T<n>
 - acceptable: <blocker> — <check> · T<n>
 
 ## Accepted

@@ -35,6 +35,7 @@ review:
   default: auto # audit flow: auto (by stack) | skill:<name> | agent:<name>
   projects: {} # per project, e.g. `web: skill:react-review`
   checks: [] # run on every review, e.g. [agent:qa]
+  evidence: reports # what of specs/<slug>/review/ is committed: reports | all (also the last run's images)
   ci: null # on | off: the sdd-check GitHub workflow (/sdd:doctor init asks)
 
 generated: # globs left out of every diff and never flagged
