@@ -13,9 +13,6 @@ document where every rule carries its *Why*. This command operates only on `spec
 > 💰 **Recommended session model: Opus** — reconciling conventions and rationale is
 > judgement-heavy.
 
-If `specs/constitution.md` does not exist yet, instruct the user to run `/sdd:doctor init` first
-(it bootstraps the constitution from the bundled template).
-
 ## Steps
 
 ### 1. Verify constitution exists
@@ -26,7 +23,7 @@ instead.
 
 ### 2. Read constitution
 
-Read the full file so you have its current state in context.
+Read the full file.
 
 ### 3. Propose edits
 
@@ -60,9 +57,6 @@ Show the user:
 
 ## Constraints
 
-- ✅ The ONLY write target is `specs/constitution.md`. Always.
-- ✅ Every "WHAT NOT TO DO" entry should carry its rationale.
 - ⛔ DO NOT modify the project-root `CLAUDE.md` or any per-module `CLAUDE.md`. Both are
   user-owned and outside this command's write scope.
 - ⛔ DO NOT put changelog / ADR-style history here — that belongs in `docs/adr/` or `CHANGELOG.md`.
-- ⛔ DO NOT invent rationale (`**Why:**`) for a rule. Ask the user.

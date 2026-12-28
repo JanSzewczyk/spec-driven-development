@@ -25,9 +25,9 @@ and every agent uses that definition; agents may run `sdd feature diff` themselv
 
 ### 1. Pre-flight and configuration
 
-- Branch ≠ default branch. Run `sdd context review`: the feature, its acceptance criteria,
-  `projects`, the `review` and `actions` configuration and the §2 commands. **STOP:** → stop with it
-  (a task not `review|done`); a feature list → show it and ask which one.
+On the default branch → stop. `sdd context review`: the feature, its acceptance criteria, `projects`,
+the `review` and `actions` configuration and the §2 commands. **STOP:** → stop with it (a task not
+`review|done`); a feature list → show it and ask which one.
 
 ### 2. Verify — in parallel
 
@@ -94,7 +94,5 @@ Do not commit or open a PR. List the blockers and, for each unmet acceptance cri
 
 ## Constraints
 
-- Never commit the review outcome or open a PR on NOT READY, or without the user's confirmation when
-  `publish: ask`. Fixes after NOT READY are new commits with the same `Task:` trailer.
-- Never `git add -A` / `git add .`: stage the confirmed list only.
+- Fixes after NOT READY are new commits with the same `Task:` trailer.
 - Run each check once; do not loop them. Verification agents never flag the generated globs.
