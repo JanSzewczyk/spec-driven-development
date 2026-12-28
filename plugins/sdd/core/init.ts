@@ -2,7 +2,7 @@
 // Text in, text out. Pure.
 import { generatedPaths, headings, implementationProjects, isMap, parseCapabilities, parseLegacyCapabilities, reviewChecks, section, text as scalar } from './capabilities.ts'
 import type { Capabilities, Project } from './capabilities.ts'
-import { LEGACY_SECTIONS, SDD_FORMAT, WORKFLOW_MARKER } from './formats.ts'
+import { LEGACY_SECTIONS, SDD_FORMAT, SPEC_TEMPLATE_SECTIONS, SPEC_TEMPLATE_VERIFIED, WORKFLOW_MARKER } from './formats.ts'
 import { removeYamlKey, renderScalar, setYamlList, setYamlScalar, wrapYamlScalar } from './yaml-edit.ts'
 import type { YamlValue } from './yaml.ts'
 
@@ -76,8 +76,11 @@ export function migrateLegacy(md: string, template: string): Migration {
     out.text = replaceList(out.text, 'generated', gen)
     moved.push('generated')
   }
+  // `Stack profile` counts as moved only when its lines became the projects.
+  const titles = headings(md).map((h) => h.title)
   const known = new Set(Object.values(LEGACY_SECTIONS))
-  const dropped = headings(md).map((h) => h.title).filter((t) => !known.has(t) && !/^capabilities/i.test(t))
+  if (titles.includes(LEGACY_SECTIONS.projects) || caps.projects.length === 0) known.delete(LEGACY_SECTIONS.oldProjects)
+  const dropped = titles.filter((t) => !known.has(t) && !/^capabilities/i.test(t))
   if (/^\s*ui:/m.test(md)) dropped.push('ui:')
   return { text: out.text, moved, dropped, notes, errors: out.errors }
 }
@@ -179,4 +182,86 @@ export function workflowFrom(template: string, version: string, opts: { prOnly?:
     text = lines.join('\n')
   }
   return { text, prOnly, previous: prev }
+}
+
+// ---------- specs/template.md from an older version ----------
+
+// The `## <title>` block of a Markdown file: heading up to the next `## ` or `---`; null when absent.
+function templateBlock(lines: string[], title: string): [number, number] | null {
+  const start = lines.findIndex((l) => l.startsWith('## ') && l.toLowerCase().includes(title.toLowerCase()))
+  if (start < 0) return null
+  let end = start + 1
+  while (end < lines.length && !/^(## |---\s*$)/.test(lines[end])) end++
+  return [start, end]
+}
+
+// An older template's `## Testing guidelines` whose Unit / Integration / E2E lines were never filled:
+// no step writes it.
+export function unfilledTestingSection(template: string): boolean {
+  const lines = template.split('\n')
+  const at = templateBlock(lines, 'Testing guidelines')
+  if (!at) return false
+  const slots = lines.slice(...at).filter((l) => /^[-*]\s+(Unit|Integration|E2E):/.test(l))
+  return slots.length > 0 && slots.every((l) => /:\s*$/.test(l))
+}
+
+// The project's template with what this version needs added from the plugin's: the `**Size:**` line,
+// missing sections (before the next one of the plugin's order) and "verified by" on the AC. Nothing
+// the user wrote is replaced, apart from the AC comment and the template's own placeholder lines.
+export function updateTemplate(project: string, plugin: string): { text: string; added: string[]; removed: string[] } {
+  const lines = project.split('\n')
+  const source = plugin.split('\n')
+  const added: string[] = []
+  const removed: string[] = []
+  if (!lines.some((l) => l.startsWith('**Size:**'))) {
+    const size = source.find((l) => l.startsWith('**Size:**'))
+    const at = ['Type', 'Status', 'Branch'].map((k) => lines.findIndex((l) => l.startsWith(`**${k}:**`))).find((i) => i >= 0)
+    if (size && at !== undefined) {
+      lines.splice(at + 1, 0, size)
+      added.push('**Size:**')
+    }
+  }
+  const order = source.filter((l) => l.startsWith('## ')).map((l) => l.slice(3))
+  order.forEach((heading, i) => {
+    const name = SPEC_TEMPLATE_SECTIONS.find((s) => heading.toLowerCase().includes(s.toLowerCase()))
+    if (!name || templateBlock(lines, name)) return
+    const from = templateBlock(source, name)!
+    const block = source.slice(...from)
+    while (block.length && block[block.length - 1].trim() === '') block.pop()
+    const next = order.slice(i + 1).map((h) => templateBlock(lines, SPEC_TEMPLATE_SECTIONS.find((s) => h.toLowerCase().includes(s.toLowerCase())) ?? h)).find(Boolean)
+    if (next) lines.splice(next[0], 0, ...block, '')
+    else {
+      while (lines.length && lines[lines.length - 1].trim() === '') lines.pop()
+      lines.push('', ...block, '')
+    }
+    added.push(`## ${heading}`)
+  })
+  const ac = templateBlock(lines, 'Acceptance criteria')
+  const from = templateBlock(source, 'Acceptance criteria')
+  if (ac && from && !SPEC_TEMPLATE_VERIFIED.test(lines.slice(...ac).join('\n'))) {
+    const block = lines.slice(...ac)
+    const comment = (b: string[]): [number, number] | null => {
+      const a = b.findIndex((l) => l.includes('<!--'))
+      const z = a < 0 ? -1 : b.findIndex((l, i) => i >= a && l.includes('-->'))
+      return z < 0 ? null : [a, z]
+    }
+    const theirs = comment(block)
+    const ours = source.slice(...from)
+    const mine = comment(ours)
+    if (mine) {
+      const text = ours.slice(mine[0], mine[1] + 1)
+      if (theirs) block.splice(theirs[0], theirs[1] - theirs[0] + 1, ...text)
+      else block.splice(1, 0, '', ...text)
+    }
+    const next = block.map((l) => (/^- \[ \] AC1: given input X/.test(l) ? l + ' — verified by <test | manual steps>' : l))
+    lines.splice(ac[0], ac[1] - ac[0], ...next)
+    added.push('verified by')
+  }
+  if (unfilledTestingSection(lines.join('\n'))) {
+    const at = templateBlock(lines, 'Testing guidelines')!
+    lines.splice(at[0], at[1] - at[0])
+    while (lines.length > 1 && lines[lines.length - 1].trim() === '' && lines[lines.length - 2].trim() === '') lines.pop()
+    removed.push('## Testing guidelines')
+  }
+  return { text: lines.join('\n'), added, removed }
 }

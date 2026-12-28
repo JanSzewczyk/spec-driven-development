@@ -20,7 +20,7 @@ sdd config set review.checks --add agent:qa
 | Command | What it does |
 |---|---|
 | `sdd context <skill> [<arg>]` | The feature of the current branch (or the one named), its statuses, acceptance criteria and tasks, its research notes (for clarify, plan and tasks a note is marked stale when a file it cites changed since the sha in its header), the configuration and §2 commands the skill uses, what to run first and the references to read now. A skill that must stop gets a `**STOP:**` line. |
-| `sdd feature diff [--by-project \| --by-task]` | The feature diff per repository: merge base with the default branch, changed, uncommitted and untracked files with their project and task, generated globs left out, the `git diff` command for the patch. |
+| `sdd feature diff [--by-project \| --by-task]` | The feature diff per repository: merge base with the default branch (or with the branch's `stack-parent`, which the PR then targets), changed, uncommitted and untracked files with their project and task, generated globs left out, the `git diff` command for the patch. |
 | `sdd task next [<id> \| all]` | The open tasks in dependency order with `ready`, `blockedBy` and their `code` and `tests` roles, and the wave to hand over now. |
 | `sdd task show <id>` | One task's fields and its full id `<EPIC>-T<n>`. |
 | `sdd task brief <id> [--role code\|tests] [--wave]` | The brief `/sdd:implement` hands over: the rules of the role, the task with the signatures it uses and provides, the AC texts, the spec's summary, edge cases and non-goals, the plan sections it names, the §2 checks, the §5 rules, what done means and the report to end with; `--wave` adds the rules of a shared tree. |
@@ -51,6 +51,7 @@ sdd config set review.checks --add agent:qa
 | `sdd constitution add-rule --title --why [--incident]` | Appends a `### DO NOT` entry to §5. |
 | `sdd git trailer <Task\|Epic> [<id>]` / `sdd git commit-docs` | The commit trailer, amended in when missing; the documentation commit of `specs/<slug>/`. |
 | `sdd repo prepare <project>` | A sibling repository on the feature branch. |
+| `sdd init template` | Adds to an older `specs/template.md` what this version needs (`**Size:**`, missing sections, "verified by"), drops a never-filled "Testing guidelines"; your text stays. |
 | `sdd init settings` / `sdd init workflow [--pr-only]` | Sibling paths in `.claude/settings.json`; the `sdd-check` workflow pinned to this version. |
 
 ## Output

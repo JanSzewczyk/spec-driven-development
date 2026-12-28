@@ -20,7 +20,7 @@ sdd config set review.checks --add agent:qa
 | Komenda | Co robi |
 |---|---|
 | `sdd context <skill> [<arg>]` | Funkcja bieżącej gałęzi (albo wskazana), jej statusy, kryteria akceptacji i zadania, jej notatki researchu (dla clarify, plan i tasks notatka jest oznaczona jako nieaktualna, gdy plik, który cytuje, zmienił się od sha w jej nagłówku), konfiguracja i komendy §2 używane przez skill, co uruchomić najpierw i pliki do przeczytania. Skill, który musi się zatrzymać, dostaje linię `**STOP:**`. |
-| `sdd feature diff [--by-project \| --by-task]` | Diff funkcji per repozytorium: baza scalenia z gałęzią domyślną, zmienione, niezacommitowane i nieśledzone pliki z projektem i zadaniem, bez globów `generated`, komenda `git diff` z łatką. |
+| `sdd feature diff [--by-project \| --by-task]` | Diff funkcji per repozytorium: baza scalenia z gałęzią domyślną (lub ze `stack-parent` gałęzi, do którego wtedy celuje PR), zmienione, niezacommitowane i nieśledzone pliki z projektem i zadaniem, bez globów `generated`, komenda `git diff` z łatką. |
 | `sdd task next [<id> \| all]` | Otwarte zadania w kolejności zależności z `ready`, `blockedBy` i rolami `code` i `tests` oraz fala do przekazania teraz. |
 | `sdd task show <id>` | Pola jednego zadania i pełne id `<EPIC>-T<n>`. |
 | `sdd task brief <id> [--role code\|tests] [--wave]` | Brief, który przekazuje `/sdd:implement`: reguły roli, zadanie z sygnaturami, których używa i które udostępnia, treść AC, podsumowanie, przypadki brzegowe i non-goals specu, wskazane sekcje planu, sprawdzenia z §2, reguły §5, definicja „gotowe" i raport na koniec; `--wave` dodaje reguły wspólnego drzewa. |
@@ -51,6 +51,7 @@ sdd config set review.checks --add agent:qa
 | `sdd constitution add-rule --title --why [--incident]` | Dopisuje wpis `### DO NOT` do §5. |
 | `sdd git trailer <Task\|Epic> [<id>]` / `sdd git commit-docs` | Trailer commita, dopisany przez amend, gdy go brak; commit dokumentacji `specs/<slug>/`. |
 | `sdd repo prepare <projekt>` | Repozytorium siostrzane na gałęzi funkcji. |
+| `sdd init template` | Dodaje do starszego `specs/template.md` to, czego wymaga ta wersja (`**Size:**`, brakujące sekcje, „verified by”), usuwa nigdy niewypełnione „Testing guidelines”; Twój tekst zostaje. |
 | `sdd init settings` / `sdd init workflow [--pr-only]` | Ścieżki repozytoriów siostrzanych w `.claude/settings.json`; workflow `sdd-check` przypięty do tej wersji. |
 
 ## Wynik

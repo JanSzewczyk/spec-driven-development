@@ -25,7 +25,7 @@ with a `**STOP:**` line.
 | Command | Writes | What it does |
 |---|:-:|---|
 | `context <skill> [<arg>]` | | Everything a skill reads first: feature, statuses, AC, research notes (stale ones marked), configuration it uses, §2 commands, the references to read now, what to run first, or why it stops |
-| `feature diff [--by-project \| --by-task]` | | Changed, uncommitted and untracked files per repository since the merge base, generated globs left out, project and task per file, the `git diff` command |
+| `feature diff [--by-project \| --by-task]` | | Changed, uncommitted and untracked files per repository since the merge base (default branch or `stack-parent`), generated globs left out, project and task per file, the `git diff` command |
 | `task next [<id> \| all]` | | Open tasks in dependency order with ready / blocked by, `code` and `tests` roles, and the wave to hand over now |
 | `task show <id>` | | One task's fields and full id |
 | `task brief <id> [--role code\|tests] [--wave]` | | The hand-over brief: rules of the role (`--wave`: of a shared tree), AC texts, plan sections, `uses`/`provides` signatures, §2 checks and §5 rules inlined, the report to end with |
@@ -54,6 +54,7 @@ with a `**STOP:**` line.
 | `git commit-docs [--message]` | ✓ | Commits `specs/<slug>/` alone with `Epic:` |
 | `repo prepare <project>` | ✓ | A sibling repository on the feature branch |
 | `init settings [--add-dir]` | ✓ | Sibling paths in `.claude/settings.json` |
+| `init template` | ✓ | Adds to an older `specs/template.md` what this version needs |
 | `init workflow [--pr-only]` | ✓ | `.github/workflows/sdd-check.yml` pinned to this version |
 
 ## Layout

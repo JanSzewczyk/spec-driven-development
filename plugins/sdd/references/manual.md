@@ -199,6 +199,15 @@ that starts with a YAML indicator (`@`, `*`, `[` …) or holds `: ` / ` #`; `rev
 
 See steps 4 and 6 of `skills/doctor/references/init.md`.
 
+## `sdd init template`
+
+In `specs/template.md`, add only what is missing, copied from
+`skills/doctor/templates/specs/template.md`: the `**Size:**` line after `**Type:**`; a missing section
+(Summary, User stories, Acceptance criteria, Edge cases, Non-goals, Decisions, Open questions) before
+the next one in the plugin's order; "verified by" (the Acceptance criteria comment, and the suffix on
+the untouched placeholder line). Delete `## Testing guidelines` only when its Unit, Integration and E2E
+lines are all empty. Change nothing else.
+
 ## `sdd capabilities candidates`, `sdd doctor check`
 
 Candidates: `claude plugin list` (or `~/.claude/plugins/installed_plugins.json`), then the frontmatter

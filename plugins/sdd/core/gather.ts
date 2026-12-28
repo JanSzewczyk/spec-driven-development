@@ -7,6 +7,7 @@ import { flowRefs } from './config.ts'
 import { readFeatures } from './features.ts'
 import { CAPABILITIES_PATH, LEGACY_CAPABILITIES_PATH, WORKFLOW_PATH } from './formats.ts'
 import type { Io } from './io.ts'
+import { porcelainPaths } from './review.ts'
 
 export type GatherOptions = { mode?: Mode; offline?: boolean }
 
@@ -87,6 +88,8 @@ export async function gather(io: Io, options: GatherOptions = {}): Promise<Snaps
     legacy,
     features: await readFeatures(io),
     settings: await io.read('.claude/settings.json'),
+    localSettings: await io.read('.claude/settings.local.json'),
+    userSettings: null,
     git: { isRepo: true, clean: null, gh: null, ghAuth: null },
     paths: {},
     tools: {},
@@ -96,9 +99,11 @@ export async function gather(io: Io, options: GatherOptions = {}): Promise<Snaps
 
   const isRepo = await io.exists('.git')
   let clean: boolean | null = null
+  let dirty: string[] = []
   if (isRepo) {
-    const st = await io.run(['git', 'status', '--porcelain'])
+    const st = await io.run(['git', 'status', '--porcelain', '--untracked-files=all'])
     clean = st ? st.exitCode === 0 && st.stdout.trim() === '' : null
+    if (st && clean === false) dirty = porcelainPaths(st.stdout).map((p) => p.path)
   }
   let gh: boolean | null = null
   let ghAuth: boolean | null = null
@@ -120,12 +125,13 @@ export async function gather(io: Io, options: GatherOptions = {}): Promise<Snaps
     if (refs.length > 0) {
       const home = (await io.run(['sh', '-c', 'printf %s "$HOME"']))?.stdout.trim() ?? ''
       const plugins = home ? await installedPlugins(io, home) : null
+      if (home) base.userSettings = await io.read(home + '/.claude/settings.json')
       for (const r of refs) {
         const key = r.kind + ':' + r.name
         if (!(key in base.flows)) base.flows[key] = await flowResolves(io, r.kind as 'skill' | 'agent', r.name, home, plugins)
       }
     }
   }
-  base.git = { isRepo, clean, gh, ghAuth }
+  base.git = { isRepo, clean, gh, ghAuth, dirty }
   return base
 }

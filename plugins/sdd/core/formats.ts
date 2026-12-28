@@ -14,7 +14,9 @@ export const CONSTITUTION_SECTIONS: [string, RegExp][] = [
 ]
 
 // Sections of specs/template.md (the base of every spec.md).
-export const SPEC_TEMPLATE_SECTIONS = ['Summary', 'User stories', 'Acceptance criteria', 'Edge cases', 'Non-goals', 'Open questions']
+export const SPEC_TEMPLATE_SECTIONS = ['Summary', 'User stories', 'Acceptance criteria', 'Edge cases', 'Non-goals', 'Decisions', 'Open questions']
+// Each AC of a spec says how it is verified.
+export const SPEC_TEMPLATE_VERIFIED = /verified by/i
 // Substituted by `/sdd:spec` with sed; a template without them yields a broken spec.
 export const SPEC_TEMPLATE_PLACEHOLDERS = ['{{feature_title}}', '{{feature_slug}}', '{{type}}']
 
@@ -97,6 +99,9 @@ export const SDD_FORMAT_MARKER = /<!--\s*sdd-format:\s*(\d+)\s*-->/
 
 // Epic id in tasks.md: 2-8 capital letters from the slug (ULOG). Older ids carry a
 // dash and 4 hex characters (ULOG-7f3a); ids never change, so those stay valid.
+// Files `/sdd:doctor init` writes: uncommitted ones do not make the tree dirty for check 4.
+export const SDD_SETUP_FILES = /^(?:specs\/(?:_?constitution\.md|_?template\.md|capabilities\.(?:yml|md)|[^/]+\/tasks\.md)|\.claude\/(?:capabilities\.md|settings\.json)|\.github\/workflows\/sdd-check\.yml)$/
+
 export const EPIC_ID = /^[A-Z]{2,8}(?:-[0-9a-f]{4})?$/
 // The sdd-check workflow the doctor installs; its first lines carry `# sdd-workflow: <n>`.
 export const WORKFLOW_PATH = '.github/workflows/sdd-check.yml'
