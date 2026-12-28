@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.11.0] — 2026-12-28
+
+`sdd` goes to 2.11.0.
+
+### Added
+
+- `/sdd:plan` has `plan-reviewer` check the drafted plan before you approve it. Every P1 is fixed and reviewed again, at most twice; a P1 left after that goes to Open questions.
+
+### Changed
+
+- `planning.review` controls the review in `/sdd:plan` as well as in `/sdd:tasks` (`auto`: sizes M and L).
+- `/sdd:tasks` reports every change it makes to the approved `plan.md`.
+
 ## [2.10.0] — 2026-12-27
 
 `sdd` goes to 2.10.0.
