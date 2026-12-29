@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.13.1] — 2026-12-29
+
+### Added
+
+- `## Follow-ups` in `review.md`: findings `reviewer` shows to be older than the change. They show in `sdd review show`, the PR body and the board, and do not block READY.
+
+### Changed
+
+- A finding in code the change does not touch no longer blocks `/sdd:review` when it is shown to be pre-existing, whatever its severity. Unmet acceptance criteria and failing tests still block.
+- `spec-verifier` marks an acceptance criterion unmet when its test covers only some conditions (viewport, motion preference) and nothing shows it holds in the others.
+- `review.md` links only the files git keeps and names the rest as local paths.
+- The documentation commit of a re-run says `update spec, plan and tasks`.
+
+### Fixed
+
+- `sdd context implement <task>` printed an empty `blocked by` and pointed to `/sdd:review` while a task was next.
+- `/sdd:review` did not say which skill audits to run when a project's audit flow is an agent.
+
 ## [2.13.0] — 2026-12-28
 
 `sdd` goes to 2.13.0.
