@@ -15,7 +15,7 @@ Ocenia wynik względem kryteriów akceptacji i reguł projektu. `/sdd:implement`
 1. **Weryfikacja:** równolegle zestaw testów (`test` / `coverage` z konstytucji §2), `spec-verifier` na całym diffie funkcji (commity zadań, zmiany niezacommitowane i nieśledzone, względem merge base; dla gałęzi stackowanej względem rodzica) i agenci audytu; potem samo `e2e`; potem dodatkowe sprawdzenia po jednym, bo każde może uruchomić aplikację. Śledzony plik nadpisany przez przebieg jest przywracany.
 2. **Zapis raportów.** Odpowiedź każdego agenta trafia słowo w słowo do `specs/<slug>/review/run-<n>/`, jeden folder na review.
 3. **`reviewer`** dostaje wszystkie wyniki, sprawdza diff względem każdej reguły **WHAT NOT TO DO**, uruchamia audyty domenowe i zapisuje `specs/<slug>/review.md` z werdyktem i linkami do dowodów.
-4. **Akceptowanie blokerów.** Decyduje waga. Możesz zaakceptować zmiany poza zakresem, naruszenia reguł konstytucji, ustalenia drobne (minor) oraz poważne (major) niedotyczące bezpieczeństwa ani dostępności, niezależnie od tego, czy znalazł je audyt, czy sprawdzenie: pytany jesteś raz, napraw albo zaakceptuj z uzasadnieniem. Zaakceptowane elementy trafiają do `## Accepted` i nie są podnoszone ponownie.
+4. **Akceptowanie blokerów.** Decyduje waga. Możesz zaakceptować zmiany poza zakresem, naruszenia reguł konstytucji, ustalenia drobne (minor) oraz poważne (major) niedotyczące bezpieczeństwa ani dostępności, niezależnie od tego, czy znalazł je audyt, czy sprawdzenie: pytany jesteś raz, napraw albo zaakceptuj z uzasadnieniem. Zaakceptowane elementy trafiają do `## Accepted` i nie są podnoszone ponownie. Ustalenie, o którym `reviewer` wykaże, że jest starsze niż zmiana (ono i jego przyczyna leżą poza diffem albo odtwarza się na commicie bazowym), nie jest blokerem: trafia do `## Follow-ups`, do raportu i do opisu PR.
 5. **Kryteria akceptacji** są odhaczane `[x]` w `spec.md` tylko wtedy, gdy zgadzają się `spec-verifier` i każde sprawdzenie; przy NOT READY zadania z niespełnionymi kryteriami lub pozostałym blokerem wracają do `in-progress`.
 6. **Publikacja.**
 
@@ -31,7 +31,7 @@ Ocenia wynik względem kryteriów akceptacji i reguł projektu. `/sdd:implement`
 </Tabs>
 
 <Aside type="caution" title="Nie można zaakceptować">
-Niezaliczone testy, niespełnione kryteria akceptacji, naruszenia non-goals, ustalenia krytyczne oraz poważne z bezpieczeństwa lub dostępności zawsze blokują READY.
+Niezaliczonych testów, niespełnionych kryteriów akceptacji, naruszeń non-goals, ustaleń krytycznych oraz poważnych z bezpieczeństwa lub dostępności nie można zaakceptować. Niezaliczone testy i niespełnione kryteria blokują nawet wtedy, gdy przyczyna jest stara; ustalenie wykazane jako wcześniejsze niż zmiana staje się follow-upem.
 </Aside>
 
 ## Raporty i zrzuty ekranu
@@ -52,7 +52,7 @@ Niezaliczone testy, niespełnione kryteria akceptacji, naruszenia non-goals, ust
 
 Przebieg to jeden stan kodu: pierwsza linia każdego raportu ma datę i commit. Zrzuty, które agent zostawił w katalogu tymczasowym, są kopiowane obok jego raportu.
 
-Raporty wszystkich przebiegów są commitowane z funkcją przy READY. Zrzuty ekranu, trace'y i logi zostają na Twoim komputerze: szybko powiększają historię i mogą pokazywać prywatne dane. `evidence: all` commituje też obrazy z ostatniego przebiegu.
+Raporty wszystkich przebiegów są commitowane z funkcją przy READY. Zrzuty ekranu, trace'y i logi zostają na Twoim komputerze: szybko powiększają historię i mogą pokazywać prywatne dane. `review.md` podaje je jako ścieżki lokalne i linkuje tylko to, co trzyma git. `evidence: all` commituje też obrazy z ostatniego przebiegu.
 
 ## Konfiguracja
 
@@ -72,4 +72,4 @@ actions:
   pr: skill:create-pull-request
 ```
 
-Sprawdzenie zwraca `PASS`, `FAIL` albo `SKIPPED`, ustalenia z wagą i kryteria, które uznało za niespełnione. `FAIL` blokuje READY, dopóki ustalenia nie zostaną naprawione lub zaakceptowane; `SKIPPED` nigdy nie blokuje. Gałąź stackowana (`git config branch.<nazwa>.stack-parent`) dostaje PR do rodzica. Wszystkie klucze: [referencja capabilities](/spec-driven-development/pl/configuration/capabilities/).
+Sprawdzenie zwraca `PASS`, `FAIL` albo `SKIPPED`, ustalenia z wagą i kryteria, które uznało za niespełnione. `FAIL` blokuje READY, dopóki ustalenia nie zostaną naprawione, zaakceptowane albo wykazane jako wcześniejsze niż zmiana; `SKIPPED` nigdy nie blokuje. Gałąź stackowana (`git config branch.<nazwa>.stack-parent`) dostaje PR do rodzica. Wszystkie klucze: [referencja capabilities](/spec-driven-development/pl/configuration/capabilities/).

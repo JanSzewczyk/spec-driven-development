@@ -55,7 +55,8 @@ evidence there, not in a temp folder, with names that say what they show (`menu-
 cite the file at each finding and flow; no secrets or personal data in them".
 
 A check returns `PASS | FAIL | SKIPPED`, its findings, each with a severity (`critical`, `major` or
-`minor`; "low" is minor), and `AC unmet: <ids>` or `AC unmet: none`. `skill:` entries are not run here: pass them to the reviewer.
+`minor`; "low" is minor) and, when it can tell, its cause (`file:line`) and whether it also happens at
+the base commit (never by checking that out: the tree is shared), and `AC unmet: <ids>` or `AC unmet: none`. `skill:` entries are not run here: pass them to the reviewer.
 
 **Save the reports.** As each agent returns, write its whole reply verbatim to its report file, under the
 first line `sdd review run` gave (an agent that did not run gets no file). After the last one,
@@ -70,11 +71,19 @@ Run `git status` again: a file that was clean before and is changed now was rewr
 Invoke `reviewer` (Agent tool) once with: the feature folder and `review.md` path, the
 `sdd feature diff --by-project` output (changed files per project, with kind and stack from
 `projects`), the test and `e2e` results, the paths of this run's reports (it reads them; do not repeat
-them in the prompt), the skill audits to run (`skill:` values from `review`, or `auto`), and the
-`## Accepted` list of the previous `review.md` (`sdd review show`) if there is one. It checks the constitution's rules, runs the skill audits, writes `review.md` and returns
-`{verdict, blockers, warnings}`; each blocker says whether the user may accept it.
+them in the prompt), the skill audits to run, and the `## Accepted` and `## Follow-ups` lists of the
+previous `review.md` (`sdd review show`) if there are any. It checks the constitution's rules, runs the
+skill audits, writes `review.md` and returns `{verdict, blockers, follow_ups, warnings}`; each blocker
+says whether the user may accept it.
 
-**Accepting blockers.** Severity decides what the user may accept. Never: a failing test, an unmet AC,
+**Skill audits**, per touched project by its flow (`review.projects.<project>`, else `review.default`):
+`skill:` → that skill; `auto` → `auto`; `agent:` → none, the agent ran in step 2. `skill:` entries of
+`review.checks` are always added. Nothing left → tell it "skill audits: none".
+
+**Follow-ups.** A finding the reviewer shows to be older than the change goes to `## Follow-ups` and
+does not block, whatever its severity. An unmet AC and a failing test always block.
+
+**Accepting blockers.** Severity decides what the user may accept of the blockers. Never: a failing test, an unmet AC,
 a non-goal violation, any critical finding, a major security or accessibility finding, a failed check
 that rates no finding. Acceptable (from an audit or a check alike): out-of-scope changes, constitution
 rule violations, other major findings and every minor one.
@@ -99,7 +108,7 @@ carries it). Then `sdd review show`: it adds the files to stage (uncommitted `sp
 `review.md`, the reports of every run and task files `/sdd:implement` did not commit), the files that are not the feature's, the
 commit and PR titles and the PR body. Per `publish:`:
 
-- `off` → stop; report the verdict and `review.md`.
+- `off` → stop; report the verdict, the follow-ups and `review.md`.
 - `ask` (default) → show the commit title (when something is left to commit), the PR title and the
   exact list of files to stage, via `AskUserQuestion` ("Commit and open PR" (Recommended),
   "Commit only", "Stop here"). Never stage anything else — never `git add -A` (it sweeps in untracked
@@ -117,11 +126,13 @@ covered only what is above the parent. The parent is not on `origin` → say so 
 **Several repositories:** confirm once for all, then commit and open a PR in every touched repo (the
 spec repo's PR also carries `specs/<slug>/`) and add a "Related PRs" list to every PR body.
 
+Report the verdict, the commit and PR, and the follow-ups.
+
 ### 6. NOT READY
 
 Do not commit or open a PR. List the blockers and the tasks that went back. Next: `/sdd:implement`
 (it takes them, with their blockers), then `/sdd:review`; a blocker with no task is the user's to fix.
-Report briefly: verdict, blockers, the paths of `review.md` and the run folder.
+Report briefly: verdict, blockers, follow-ups, the paths of `review.md` and the run folder.
 
 ## Constraints
 

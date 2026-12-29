@@ -28,7 +28,7 @@ sdd config set review.checks --add agent:qa
 | `sdd task changes <id>… [--base <sha>]` | What changed since the hand-over: each task's own files, the ones outside every task, commits made meanwhile and edits under `specs/`. |
 | `sdd research brief <agent> [--project <name>]` | The four-part brief of a research agent (`codebase-surveyor`, `history-analyst`, `docs-researcher`, `risk-analyst` or a `planning.agents` entry): feature Summary and acceptance criteria or `research/source.md`, the project, where to start, boundaries; the goal is left to fill in. Also the note file and its first line with the HEAD sha. `codebase-surveyor` needs `--project` when there are several projects. |
 | `sdd task new-id` / `sdd spec ac-next` | The next task id; the next AC id, never one the spec used before. |
-| `sdd review show` | `review.md`: verdict, tests, violated rules, failed audits, numbered blockers, accepted items; on READY the files to stage and the commit and PR text. |
+| `sdd review show` | `review.md`: verdict, tests, violated rules, failed audits, numbered blockers, accepted items, follow-ups; on READY the files to stage and the commit and PR text. |
 | `sdd constitution show [--section 2\|5\|6]` | §2 commands, §5 WHAT NOT TO DO rules, §6 testing and coverage targets. |
 | `sdd epic suggest [<slug>]` | The Epic id from the slug, unique across specs. |
 | `sdd capabilities candidates` | Skills and agents of installed plugins (enabled or not), `~/.claude` and `.claude`. |

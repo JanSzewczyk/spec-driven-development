@@ -12,7 +12,7 @@ Komendy wywołują agentów przez narzędzie Agent; nigdy nie wywołujesz ich be
 
 ## spec-verifier
 
-Jedno odczytanie diffu funkcji względem dokumentacji: każde kryterium akceptacji (spełnione lub nie, z dowodem), naruszenia non-goals, zmiany poza zakresem, rozjazdy między `spec.md`, `plan.md`, `tasks.md` i kodem oraz kompletność każdego zadania. AC, któremu służą tylko zadania `tests: none`, nie wymaga testu, wystarczy kod w diffie.
+Jedno odczytanie diffu funkcji względem dokumentacji: każde kryterium akceptacji (spełnione lub nie, z dowodem), naruszenia non-goals, zmiany poza zakresem, rozjazdy między `spec.md`, `plan.md`, `tasks.md` i kodem oraz kompletność każdego zadania. AC, któremu służą tylko zadania `tests: none`, nie wymaga testu, wystarczy kod w diffie. Test dowodzi AC tylko w warunkach, w których działa (szerokość widoku, preferencja ruchu, …): gdy kod poza nimi może działać inaczej i nic nie pokazuje, że AC tam zachodzi, AC jest niespełnione.
 
 **Wywoływany przez** [`/sdd:review`](/spec-driven-development/pl/commands/review/) i [`/sdd:analyze`](/spec-driven-development/pl/commands/analyze/). **Wynik:** JSON.
 
@@ -41,11 +41,12 @@ Końcowy audyt jakości przed PR.
 2. Sprawdza pokrycie względem celów w konstytucji §6.
 3. Sprawdza diff względem każdej reguły **WHAT NOT TO DO**, jedna linia na regułę.
 4. Uruchamia skille audytowe skonfigurowane dla każdego dotkniętego projektu lub, z `auto`, wybiera te, które sesja ma dla danego stacku.
-5. Zapisuje `specs/<slug>/review.md` z werdyktem i linkami do raportów i zrzutów z przebiegu.
+5. Ustalenie, o którym potrafi wykazać, że jest starsze niż zmiana, przenosi do `## Follow-ups`, które nie blokują.
+6. Zapisuje `specs/<slug>/review.md` z werdyktem, linkami do raportów i ścieżkami lokalnych zrzutów.
 
 **Nigdy** nie zwraca READY, jeśli test nie przechodzi, kryterium jest niespełnione, `spec-verifier` nie jest usatysfakcjonowany albo został niezaakceptowany bloker (ustaleń krytycznych oraz poważnych z bezpieczeństwa i dostępności zaakceptować nie można).
 
-**Wynik:** JSON `{verdict: "READY" | "NOT_READY", blockers: [...], warnings: [...]}`.
+**Wynik:** JSON `{verdict: "READY" | "NOT_READY", blockers: [...], follow_ups: [...], warnings: [...]}`.
 
 ## Agenci researchu
 

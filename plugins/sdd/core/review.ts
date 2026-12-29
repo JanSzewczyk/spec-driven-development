@@ -1,7 +1,7 @@
 // review.md for the skills: the verdict and what blocks it (`sdd review show`), what READY publishes
 // (files to stage, commit and PR titles, PR body), and the AC ids still free in spec.md. Pure.
 import { findSection, tidy } from './markdown.ts'
-import { parseSpec } from './parse.ts'
+import { parseSpec, withoutEvidence } from './parse.ts'
 import type { ReviewDetail } from './parse.ts'
 
 export type Publish = {
@@ -37,6 +37,8 @@ export function publishPlan(input: { slug: string; epic: string; spec: string; p
   }
   const approach = input.plan ? tidy(findSection(input.plan, 'High-level approach', 2)?.body ?? '') : ''
   const tests = input.detail?.tests.map((t) => `- ${t.project}: ${t.text}${t.passed === null ? '' : t.passed ? ' — pass' : ' — fail'}`) ?? []
+  // Evidence paths are relative to review.md: dead links in a PR body.
+  const followUps = input.detail?.followUps.map((f) => `- ${withoutEvidence(f)}`) ?? []
   const body = [
     '## Summary',
     summary || s.title,
@@ -46,6 +48,7 @@ export function publishPlan(input: { slug: string; epic: string; spec: string; p
     '',
     '## Tests',
     ...(tests.length ? tests : ['(see review.md)']),
+    ...(followUps.length ? ['', '## Follow-ups', 'Found by the review, older than this change and not fixed here:', ...followUps] : []),
     '',
     `Spec: \`specs/${input.slug}/spec.md\` · Review: \`specs/${input.slug}/review.md\`${input.evidence ? ` · Reports: \`${input.evidence}/\`` : ''}`,
   ].join('\n')
@@ -60,6 +63,7 @@ export function renderReview(d: ReviewDetail, p: Publish | null): string {
   if (failing.length) out.push('', '## Audits not passed', ...failing.map((a) => `- ${a.name}: ${a.result ?? '?'}${a.note ? ` — ${a.note}` : ''}${a.findings.length ? '\n' + a.findings.map((f) => `  - ${f.severity}: ${f.text}${f.at ? ` (${f.at})` : ''}`).join('\n') : ''}`))
   out.push('', '## Blockers', ...(d.blockers.length ? d.blockers.map((b, i) => `${i + 1}. ${b.mustFix ? 'must fix' : 'acceptable'}: ${b.text}${b.check ? ` — ${b.check}` : ''}${b.task ? ` · ${b.task}` : ''}${b.evidence ? ` · evidence: ${b.evidence.join(', ')}` : ''}`) : ['- none']))
   if (d.accepted.length) out.push('', '## Accepted', ...d.accepted.map((a) => `- ${a}`))
+  if (d.followUps.length) out.push('', '## Follow-ups (pre-existing, not blocking)', ...d.followUps.map((f) => `- ${f}`))
   if (p) {
     out.push('', '## Publish (READY)', `Commit: \`${p.commitTitle}\` + trailer \`${p.trailer}\``, `PR title: \`${p.prTitle}\``, ...(p.prBase ? [`PR base: \`${p.prBase}\` (stack parent, not the default branch)`] : []), '', 'Stage exactly:', ...(p.stage.length ? p.stage.map((f) => `- ${f}`) : ['- nothing (no commit)']))
     if (p.other.length) out.push('', 'Not the feature\'s (never staged without asking):', ...p.other.map((f) => `- ${f}`))

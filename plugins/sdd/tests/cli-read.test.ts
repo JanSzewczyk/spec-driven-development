@@ -9,7 +9,8 @@ import { buildBrief } from '../core/brief.ts'
 import { parseCapabilities } from '../core/capabilities.ts'
 import { checkTaskChanges, checkTasks } from '../core/task-check.ts'
 import { suggestEpic } from '../core/epic.ts'
-import { nextAcId, porcelainPaths, publishPlan } from '../core/review.ts'
+import { nextAcId, porcelainPaths, publishPlan, renderReview } from '../core/review.ts'
+import { acceptBlockers } from '../core/doc-edit.ts'
 import { parseReviewDetail, parseTasks } from '../core/parse.ts'
 import { enabledPlugins, frontmatter, installedFromRegistry } from '../core/candidates.ts'
 import { renderReport } from '../core/report.ts'
@@ -546,6 +547,34 @@ test('review show reads blockers; READY adds the publish plan', () => {
   expect(p.data.publish.other).toEqual(['README.md', '.env'])
   expect(p.data.publish.commitTitle).toBe('feat(user-login): users sign in with email and password')
   expect(p.data.publish.trailer).toBe('Epic: ULOG')
+})
+
+test('follow-ups: parsed with their markup, never blockers, shown, kept by accept and put in the PR body', () => {
+  const line = 'major: the `<nav>` has no name (`src/nav.tsx:4`) (local: `review/run-1/qa/01.png`) — qa · pre-existing: src/nav.tsx is not in the diff'
+  const review = `# Review\n**Verdict:** NOT READY\n\n## Follow-ups\n<!-- one line each -->\n- ${line}\n- <severity>: <finding> (\`file:line\`) — <check> · pre-existing: <how>\n\n## Blockers\n- acceptable: restyle — spec-verifier · none\n`
+  const d = parseReviewDetail(review)
+  expect(d.followUps).toEqual([line])
+  expect(d.blockers.length).toBe(1)
+  expect(parseReviewDetail('## Follow-ups\n- none\n').followUps).toEqual([])
+  const accepted = acceptBlockers(review, 'all', 'fine')
+  if (!accepted.ok) throw new Error(accepted.error)
+  expect(accepted.ready).toBe(true)
+  expect(parseReviewDetail(accepted.text).followUps).toEqual([line])
+  const p = publishPlan({ slug: 's', epic: 'E', spec: SPEC, plan: PLAN, porcelain: '', changedByTasks: [], detail: d })
+  expect(p.prBody).toContain('## Follow-ups\n')
+  expect(p.prBody).toContain('- major: the `<nav>` has no name (`src/nav.tsx:4`) — qa · pre-existing')
+  expect(p.prBody).not.toContain('01.png')
+  expect(renderReview(d, null)).toContain('## Follow-ups (pre-existing, not blocking)')
+})
+
+test('context: a finished task named to be done again is not blocked, and review is not next', () => {
+  const f: Record<string, string> = { ...files(), 'specs/user-login/tasks.md': TASKS.replace(/^status: .*$/gm, 'status: review') }
+  const r = context.run(fakeCtx(f), ['implement', 'T1'], {}) as any
+  expect(r.text).toContain('**Next:** T1')
+  expect(r.text).toContain('· review · re-run (named) ·')
+  expect(r.text).not.toContain('blocked by')
+  expect(r.text).not.toContain('/sdd:review')
+  expect((context.run(fakeCtx(f), ['implement'], {}) as any).text).toContain('next is `/sdd:review`')
 })
 
 test('publishPlan and porcelainPaths', () => {

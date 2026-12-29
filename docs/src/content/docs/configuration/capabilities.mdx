@@ -85,7 +85,7 @@ A format-2 `specs/capabilities.md` is still read with a migrate warning; `/sdd:d
     | `review.publish` | `ask` · `off` | `ask` | After READY: confirm, then commit and open the PR; `off`: neither. |
     | `review.default` | `auto` · `skill:<name>` · `agent:<name>` | `auto` | Audit flow; `auto` picks the session's skills by stack. |
     | `review.projects.<project>` | `skill:<name>` · `agent:<name>` | `review.default` | Audit flow for that project. |
-    | `review.checks` | list of `skill:<name>` / `agent:<name>` | `[]` | Run on every review; a `FAIL` blocks READY until its findings are fixed, or accepted where their severity allows. |
+    | `review.checks` | list of `skill:<name>` / `agent:<name>` | `[]` | Run on every review; a `FAIL` blocks READY until its findings are fixed, accepted where their severity allows, or shown to be pre-existing (follow-ups). |
     | `review.evidence` | `reports` · `all` | `reports` | What of `specs/<slug>/review/` is committed: the agents' reports; `all`: also the images of the last run. |
     | `review.ci` | `on` · `off` | unset: init asks | Whether `.github/workflows/sdd-check.yml` is wanted. |
   </TabItem>

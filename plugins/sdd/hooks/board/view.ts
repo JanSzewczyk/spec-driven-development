@@ -423,7 +423,7 @@ function doneCard(el: any, ctx: Ctx) {
     children: [
       Text({ color: 'success', weight: 'semibold', children: ['Feature done · review ready'] }),
       Text({ dimColor: true, wrap: 'wrap', size: 'footnote', children: [doneNote(ctx.current?.pr)] }),
-      ...(rv && rv.verdict ? [checksBar(el, ctx, rv.checks), Text({ key: 'rv-tally', size: 'caption', dimColor: true, wrap: 'wrap', children: [tally(rv.checks) + (rv.at ? ' · review.md ' + ago(rv.at, ctx.now) : '') + (rv.accepted.length ? ' · ' + rv.accepted.length + ' accepted' : '')] })] : []),
+      ...(rv && rv.verdict ? [checksBar(el, ctx, rv.checks), Text({ key: 'rv-tally', size: 'caption', dimColor: true, wrap: 'wrap', children: [tally(rv.checks) + (rv.at ? ' · review.md ' + ago(rv.at, ctx.now) : '') + (rv.accepted.length ? ' · ' + rv.accepted.length + ' accepted' : '') + (rv.followUps ? ' · ' + rv.followUps + (rv.followUps === 1 ? ' follow-up' : ' follow-ups') : '')] })] : []),
       canStartSpec(ctx) ? Button({ key: 'fill-empty', label: 'Start a new spec', plain: true, onPress: () => ctx.actions.fill('/sdd:spec feat ') }) : null,
     ].filter(Boolean),
   })

@@ -12,7 +12,7 @@ Commands invoke agents through the Agent tool; you never call them directly. The
 
 ## spec-verifier
 
-One read of the feature diff against the documentation: every acceptance criterion (met or unmet, with evidence), non-goal violations, out-of-scope changes, drift between `spec.md`, `plan.md`, `tasks.md` and code, and the completeness of each task. An AC served only by `tests: none` tasks needs no test, the code in the diff is enough.
+One read of the feature diff against the documentation: every acceptance criterion (met or unmet, with evidence), non-goal violations, out-of-scope changes, drift between `spec.md`, `plan.md`, `tasks.md` and code, and the completeness of each task. An AC served only by `tests: none` tasks needs no test, the code in the diff is enough. A test proves an AC only under the conditions it runs in (viewport, motion preference, …): where the code can behave differently outside them and nothing shows it holds, the AC is unmet.
 
 **Called by** [`/sdd:review`](/spec-driven-development/commands/review/) and [`/sdd:analyze`](/spec-driven-development/commands/analyze/). **Output:** JSON.
 
@@ -41,11 +41,12 @@ Final quality audit before the PR.
 2. Checks coverage against the targets in constitution §6.
 3. Checks the diff against every **WHAT NOT TO DO** rule, one line per rule.
 4. Runs the audit skills configured for each touched project, or with `auto` picks the ones the session has for its stack.
-5. Writes `specs/<slug>/review.md` with the verdict and links to the reports and screenshots of the run.
+5. Moves a finding it can show to be older than the change to `## Follow-ups`, which does not block.
+6. Writes `specs/<slug>/review.md` with the verdict, linking the reports and naming local screenshots by path.
 
 It **never** returns READY if a test fails, a criterion is unmet, `spec-verifier` is not satisfied, or a blocker that was not accepted is left (critical findings and major security or accessibility ones cannot be).
 
-**Output:** JSON `{verdict: "READY" | "NOT_READY", blockers: [...], warnings: [...]}`.
+**Output:** JSON `{verdict: "READY" | "NOT_READY", blockers: [...], follow_ups: [...], warnings: [...]}`.
 
 ## Research agents
 

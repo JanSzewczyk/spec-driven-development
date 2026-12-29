@@ -34,7 +34,7 @@ with a `**STOP:**` line.
 | `task new-id` | | The next unused task id |
 | `spec ac-next` | | The next AC id, never one the spec used before |
 | `research brief <agent> [--project <name>]` | | A research agent's four-part brief (feature Summary and AC or `source.md`, project, sources, boundaries), the note file and its first line with the HEAD sha |
-| `review show` | | Verdict, tests, violated rules, failed audits, numbered blockers, accepted; READY adds the publish plan |
+| `review show` | | Verdict, tests, violated rules, failed audits, numbered blockers, accepted, follow-ups; READY adds the publish plan |
 | `constitution show [--section 2\|5\|6]` | | §2 commands, §5 rules, §6 testing and coverage targets |
 | `epic suggest [<slug>]` | | The Epic id from the slug, unique across specs |
 | `capabilities candidates` | | Skills and agents of installed plugins, `~/.claude` and `.claude` |

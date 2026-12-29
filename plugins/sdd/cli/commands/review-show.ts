@@ -10,7 +10,7 @@ import type { Command } from '../command.ts'
 export const command: Command = {
   group: 'review',
   action: 'show',
-  summary: 'review.md as the skills read it: verdict, tests, violated rules, failed audits, blockers, accepted; READY adds the files to stage, commit and PR titles and the PR body',
+  summary: 'review.md as the skills read it: verdict, tests, violated rules, failed audits, blockers, accepted, follow-ups; READY adds the files to stage, commit and PR titles and the PR body',
   usage: '[--feature <slug>]',
   readOnly: true,
   run(ctx, _args, flags) {

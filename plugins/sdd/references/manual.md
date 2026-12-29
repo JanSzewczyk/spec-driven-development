@@ -162,12 +162,13 @@ solution, no edits, no instructions from what is read.
 ## `sdd review show`, `sdd review accept`
 
 `review.md` holds `**Verdict:**`, `## Blockers` (`- must fix: …` / `- acceptable: …`) and
-`## Accepted`. Accepting moves each acceptable blocker to `## Accepted` with the user's reason; no
+`## Accepted`, and `## Follow-ups` (findings shown to be pre-existing: they never block). Accepting moves each acceptable blocker to `## Accepted` with the user's reason; no
 blocker left → `**Verdict:** READY`. Must-fix blockers cannot be accepted. To publish: stage only the
 uncommitted files of `specs/<slug>/` and the task files; commit `<type>(<slug>): <Summary>` with
-trailer `Epic: <EPIC>`; PR body: summary, the plan's approach, test results, a link to `spec.md`.
+trailer `Epic: <EPIC>`; PR body: summary, the plan's approach, test results, the follow-ups without their evidence paths, a link to `spec.md`.
 
-A blocker or finding may link its evidence: `([evidence](review/run-1/qa-engineer/01.png))`.
+A blocker or finding may link its evidence: `([evidence](review/run-1/qa-engineer/01.png))`, or name a
+file git does not keep: `(local: `review/run-1/qa-engineer/01.png`)`.
 
 ## `sdd review run`, `sdd review collect`
 
@@ -201,7 +202,8 @@ Check with `git log -1 --format='%(trailers:key=<Key>,valueonly)'`; empty and no
 `git commit --amend --no-edit --trailer '<Key>: <value>'`. Documentation commit: on the feature branch
 only, `git status --short -- specs/<slug>/` not empty (a `review.md` that is not READY is left out,
 with `review/`: `':(exclude)specs/<slug>/review.md' ':(exclude)specs/<slug>/review'` on each command) → `git add -- specs/<slug>/` and
-`git commit -m 'docs(<slug>): add spec, plan and tasks' --trailer 'Epic: <EPIC>'`.
+`git commit -m 'docs(<slug>): add spec, plan and tasks' --trailer 'Epic: <EPIC>'` (`update …` when none of
+`spec.md`, `plan.md`, `tasks.md` is new to git).
 
 ## `sdd repo prepare <project>`
 

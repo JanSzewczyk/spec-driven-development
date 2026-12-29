@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-D97757?logo=anthropic&logoColor=white)](https://claude.com/claude-code)
-[![Version](https://img.shields.io/badge/version-2.13.0-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.13.1-blue.svg)](CHANGELOG.md)
 [![GitHub stars](https://img.shields.io/github/stars/JanSzewczyk/spec-driven-development?style=social)](https://github.com/JanSzewczyk/spec-driven-development/stargazers)
 
 **Spec-Driven Development for Claude Code — spec is the source of truth, code is its consequence.**
@@ -526,7 +526,7 @@ Phase 6 — judges the result against the acceptance criteria and the project's 
 1. In parallel: the test suite once (`test`/`coverage` from `specs/constitution.md` §2), `spec-verifier` over the whole feature diff (the per-task commits, uncommitted and untracked changes, against the merge base; with the stack parent on a stacked branch, which the PR then targets) and the audit agents; then `e2e` alone, then every extra check you configured, one at a time (see below)
 2. Every agent's report is saved verbatim under `specs/<slug>/review/run-<n>/`, an extra check's screenshots next to its report. The reports are committed on READY; screenshots stay local unless `review.evidence: all`
 3. `reviewer` gets all results, checks the diff against each **WHAT NOT TO DO** rule of the constitution, runs the domain audits and writes `specs/<slug>/review.md` with the verdict READY / NOT READY and links to the evidence
-4. Severity decides what you may accept, from audits and checks alike: out-of-scope changes, constitution rules, minor findings and major ones that are neither security nor accessibility. You are asked once: fix them, or accept them with a reason — accepted items go under `## Accepted` in `review.md` and are not raised again. Failing tests, unmet acceptance criteria, non-goal violations, critical findings and major security or accessibility findings cannot be accepted
+4. Severity decides what you may accept, from audits and checks alike: out-of-scope changes, constitution rules, minor findings and major ones that are neither security nor accessibility. You are asked once: fix them, or accept them with a reason — accepted items go under `## Accepted` in `review.md` and are not raised again. A finding shown to be older than the change does not block: it goes under `## Follow-ups`, into the report and the PR body. Failing tests, unmet acceptance criteria, non-goal violations, critical findings and major security or accessibility findings cannot be accepted
 5. Whatever the verdict: acceptance criteria are ticked `[x]` / unticked in `spec.md` (met only when `spec-verifier` and every check agree)
 6. READY: shows the commit title, PR title and file list and asks (`publish: ask`); then commits what is left (statuses, `review.md`) and opens the PR with `actions.commit` / `actions.pr`, or with git and `gh` when none is set
 7. NOT READY: concrete blockers; the tasks they name go back to `in-progress`, and `/sdd:implement` takes them with the blockers in their briefs
@@ -549,7 +549,7 @@ actions:
   pr: skill:create-pull-request
 ```
 
-`actions.branch` is used by `/sdd:spec`. A check returns `PASS | FAIL | SKIPPED`, its findings with a severity and the criteria it saw unmet; a `FAIL` blocks READY until its findings are fixed or accepted, `SKIPPED` never does.
+`actions.branch` is used by `/sdd:spec`. A check returns `PASS | FAIL | SKIPPED`, its findings with a severity and the criteria it saw unmet; a `FAIL` blocks READY until its findings are fixed, accepted or shown to be pre-existing, `SKIPPED` never does.
 
 ### 🔁 `/sdd:retro`
 
@@ -589,7 +589,7 @@ This framework introduces **7 agents**: four research the code before the spec a
 
 ### 🛡️ `spec-verifier`
 
-**Purpose:** One read of the feature diff against the documentation: every acceptance criterion (met / unmet with evidence), non-goal violations, out-of-scope changes, drift between `spec.md`, `plan.md`, `tasks.md` and the code, and the completeness of each task. An AC served only by `tests: none` tasks needs no test.
+**Purpose:** One read of the feature diff against the documentation: every acceptance criterion (met / unmet with evidence), non-goal violations, out-of-scope changes, drift between `spec.md`, `plan.md`, `tasks.md` and the code, and the completeness of each task. An AC served only by `tests: none` tasks needs no test. A test proves an AC only under the conditions it runs in (viewport, motion preference, …).
 
 **Called by:** `/sdd:review` and `/sdd:analyze`.
 
@@ -620,10 +620,10 @@ Pipeline:
 2. Check coverage against the targets in `specs/constitution.md` §6
 3. Check the diff against every **WHAT NOT TO DO** rule in the constitution (one line per rule)
 4. Run the audit skills configured for each touched project, or — with `auto` — pick the ones the session has for its stack
-5. Write `specs/<slug>/review.md` with the verdict
-6. Never return READY if a test fails, `spec-verifier` is not satisfied, an extra check failed, or a critical security/accessibility violation exists
+5. Move findings shown to be older than the change to `## Follow-ups` (they do not block), then write `specs/<slug>/review.md` with the verdict
+6. Never return READY if a test fails, a criterion is unmet, `spec-verifier` is not satisfied, or a blocker that was not accepted is left
 
-**Output:** JSON `{verdict: "READY" | "NOT_READY", blockers: [...], warnings: [...]}`
+**Output:** JSON `{verdict: "READY" | "NOT_READY", blockers: [...], follow_ups: [...], warnings: [...]}`
 
 ### 🗺️ Research agents: `codebase-surveyor`, `history-analyst`, `docs-researcher`, `risk-analyst`
 

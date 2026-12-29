@@ -28,7 +28,7 @@ sdd config set review.checks --add agent:qa
 | `sdd task changes <id>… [--base <sha>]` | Co zmieniło się od przekazania: pliki każdego zadania, pliki spoza wszystkich zadań, commity zrobione w międzyczasie i edycje w `specs/`. |
 | `sdd research brief <agent> [--project <nazwa>]` | Czteroczęściowy brief agenta researchu (`codebase-surveyor`, `history-analyst`, `docs-researcher`, `risk-analyst` albo wpis z `planning.agents`): Summary i kryteria akceptacji funkcji albo `research/source.md`, projekt, punkt startu, granice; cel zostaje do wypełnienia. Do tego plik notatki i jej pierwsza linia z sha HEAD. `codebase-surveyor` wymaga `--project`, gdy projektów jest kilka. |
 | `sdd task new-id` / `sdd spec ac-next` | Następne id zadania; następne id AC, nigdy takie, którego specyfikacja już używała. |
-| `sdd review show` | `review.md`: werdykt, testy, złamane reguły, nieudane audyty, ponumerowane blokery, zaakceptowane pozycje; przy READY pliki do commita oraz tekst commita i PR. |
+| `sdd review show` | `review.md`: werdykt, testy, złamane reguły, nieudane audyty, ponumerowane blokery, zaakceptowane pozycje, follow-upy; przy READY pliki do commita oraz tekst commita i PR. |
 | `sdd constitution show [--section 2\|5\|6]` | Komendy §2, reguły WHAT NOT TO DO z §5, testy i progi pokrycia z §6. |
 | `sdd epic suggest [<slug>]` | Id epika ze sluga, unikalne wśród specyfikacji. |
 | `sdd capabilities candidates` | Skille i agenci zainstalowanych pluginów (włączonych lub nie), `~/.claude` i `.claude`. |

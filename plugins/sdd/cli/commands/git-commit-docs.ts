@@ -29,7 +29,9 @@ export const command: Command = {
     if (!st.out.trim()) return { ok: true, data: { committed: false, reason: `${dir} has no changes` } }
     const add = git(ctx, ['git', 'add', '--', ...paths])
     if (!add.ok) return fail(2, add.error)
-    const message = typeof flags.message === 'string' ? flags.message : `docs(${feature.slug}): add spec, plan and tasks`
+    // Added only while the documents are new to git; a re-run that changes statuses updates them.
+    const isNew = st.out.split('\n').some((l) => /^(\?\?|A.) /.test(l) && (l.slice(3) === dir || /^(spec|plan|tasks)\.md$/.test(l.slice(3 + dir.length))))
+    const message = typeof flags.message === 'string' ? flags.message : `docs(${feature.slug}): ${isNew ? 'add' : 'update'} spec, plan and tasks`
     const c = git(ctx, ['git', 'commit', '-m', message, '--trailer', `Epic: ${epic}`, '--', ...paths])
     if (!c.ok) return fail(2, c.error)
     const sha = ctx.run(['git', 'rev-parse', '--short', 'HEAD'])?.stdout.trim() ?? ''
